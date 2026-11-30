@@ -384,3 +384,10 @@ tfoot td, tfoot th { font-weight: 650; border-bottom: 0; }
   th, td { padding-inline: 3px; }
   canvas { height: 180px; }
 }
+#bank-funding-form { margin-block: 16px; }
+#bank-funding-form textarea { display: block; margin-block: 8px; }
+#bank-funding-form button { margin-top: 10px; }
+#bank-funding-status:empty { display: none; }
+#bank-funding-results figure { margin-top: 18px; }
+#bank-funding-table { white-space: nowrap; }
+#bank-funding-metric { width: auto; max-width: 100%; margin-bottom: 10px; }

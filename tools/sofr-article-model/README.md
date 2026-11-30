@@ -39,6 +39,14 @@ To replace the rates, choose **Upload rates** and select an Excel .xlsx workbook
 
 Select any figure in **Rates analysis** to see its source data below. The maximum and minimum show every matching date. The average lists all the quotes used in the mean. For an annualized return, the details show the start date, end date, actual days, source decimal and growth factor for each accrual, plus the annualization formula. **Download source rates** exports the exact dated rate inputs used by the model.
 
+### Bank USD funding curves
+
+In **Rates**, paste tab-separated rows copied from a spreadsheet to compare up to five banks on one market date. Use **Bank**, **Date**, **Tenor**, **Days**, **USD funding (%)**, **EUR funding (%)**, **EUR/USD spot**, **EUR/USD outright forward** and optional **Deposit adjustment (bp)**, in that order. Supported tenors are ON, 1M, 3M, 6M and 12M. Omit a tenor when comparable inputs are unavailable. The input and results stay in the current browser session.
+
+Enter tenor-matched senior funding proxies as annual simple ACT/360 rates. Use the relevant entity's bond curve or short-term paper where available. The EUR route calculates USD proceeds at spot and USD repayment at the maturity forward, then annualizes their ratio. The theoretical funding cost is the lower available route. Include a route only if the entity can access it on comparable terms. Enter a signed adjustment calibrated from comparable deposits to plot an indicative client quote. The historical allocation results use the confirmed historical rate dataset.
+
+Public starting points are [FINRA TRACE](https://www.finra.org/finra-data/fixed-income), [EUR/USD forwards](https://www.investing.com/currencies/eur-usd-forward-rates) and [DTCC public trade reports](https://pddata.dtcc.com/ppd/secdashboard). CDS can cross-check the bond-implied credit spread. Rates entered here are estimates from the supplied snapshot.
+
 ## Reconciliation
 
 | Figure | July article and source workbook | Calculated with the source rates |

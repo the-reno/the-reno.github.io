@@ -350,6 +350,7 @@ function drawActiveChart() {
     );
     drawPlot($("history-rates-chart"), lines, { formatX: dateAxis, formatY: percentAxis });
     setLegend("rate-legend", lines);
+    drawBankFundingChart();
   } else if (activeStep === "history" && defaults.history.count) {
     const timeline = historyView === "timeline";
     const { windows, history } = defaults;
@@ -469,3 +470,111 @@ $("scatter-view").addEventListener("click", () => setHistoryView("scatter"));
 $("decision-date").addEventListener("change", selectDecision);
 window.addEventListener("resize", drawActiveChart);
 openRateDataset();
+
+const fundingTenors = new Map([["ON", 0], ["1M", 1], ["3M", 3], ["6M", 6], ["12M", 12]]);
+let bankFundingCurves = [];
+
+function calculateBankFunding(input) {
+  const rows = input.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+  if (rows[0]?.split("\t")[0].trim().toLowerCase() === "bank") rows.shift();
+  if (!rows.length) throw new Error("Paste at least one bank and tenor.");
+  const banks = new Map();
+  let snapshot;
+  rows.forEach((line, index) => {
+    const cells = line.split("\t").map((value) => value.trim());
+    const [bank, date, tenorText, dayText] = cells;
+    const tenor = tenorText?.toUpperCase();
+    const days = Number(dayText);
+    const fail = (message) => { throw new Error("Data row " + (index + 1) + ". " + message); };
+    if (cells.length < 4 || cells.length > 9 || !bank) fail("Check the spreadsheet columns and bank name.");
+    const parsed = new Date(date + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+parsed) ||
+        parsed.toISOString().slice(0, 10) !== date) fail("Enter a valid snapshot date.");
+    snapshot ??= date;
+    if (snapshot !== date) fail("Use one snapshot date for all rows.");
+    if (!fundingTenors.has(tenor) || !Number.isInteger(days) || days < 1 || days > 370) {
+      fail("Enter a supported tenor and the actual number of days.");
+    }
+    function readNumber(column, label, isRate = false) {
+      const value = cells[column];
+      if (!value) return null;
+      const numeric = isRate ? value.replace(/%$/, "").trim() : value;
+      const number = Number(numeric);
+      if (!numeric || !Number.isFinite(number)) fail("Enter a numeric " + label + ".");
+      return number;
+    }
+    const usd = readNumber(4, "USD funding rate", true);
+    const eur = readNumber(5, "EUR funding rate", true);
+    const spot = readNumber(6, "EUR/USD spot rate");
+    const forward = readNumber(7, "EUR/USD outright forward rate");
+    const adjustment = readNumber(8, "deposit adjustment");
+    const fraction = days / 360;
+    let swapped = null;
+    if ([eur, spot, forward].some((value) => value !== null)) {
+      if (eur === null || !(spot > 0) || !(forward > 0) || 1 + eur / 100 * fraction <= 0) {
+        fail("Enter the EUR funding rate, positive spot and positive outright forward together.");
+      }
+      swapped = ((1 + eur / 100 * fraction) * (forward / spot) - 1) / fraction * 100;
+      if (!Number.isFinite(swapped)) fail("The swapped rate is out of range.");
+    }
+    if (usd === null && swapped === null) fail("Enter at least one complete funding route.");
+    if (usd !== null && 1 + usd / 100 * fraction <= 0) fail("The USD funding rate is out of range.");
+    const useUsd = usd !== null && (swapped === null || usd <= swapped);
+    const cost = useUsd ? usd : swapped;
+    const deposit = adjustment === null ? null : cost + adjustment / 100;
+    if (!banks.has(bank)) banks.set(bank, new Map());
+    if (banks.size > palette.length) fail("Compare up to five banks at a time.");
+    const points = banks.get(bank);
+    if (points.has(tenor)) fail("Each bank and tenor can appear only once.");
+    points.set(tenor, { tenor, days, usd, eur, swapped, cost, deposit, adjustment, useUsd });
+  });
+  const curves = Array.from(banks, ([bank, points]) => ({
+    bank, points: [...points.values()].sort((a, b) => fundingTenors.get(a.tenor) - fundingTenors.get(b.tenor))
+  }));
+  return { snapshot, curves };
+}
+
+function drawBankFundingChart() {
+  const metric = $("bank-funding-metric").value;
+  const lines = bankFundingCurves.flatMap(({ bank, points }, index) => {
+    const available = points.filter((point) => point[metric] !== null);
+    if (!available.length) return [];
+    return [series(bank, palette[index],
+      available.map((point) => [fundingTenors.get(point.tenor), point[metric]]),
+      { dots: available.length === 1 })];
+  });
+  drawPlot($("bank-funding-chart"), lines, {
+    formatX: (months) => months === 0 ? "ON" : Number(months.toFixed(2)) + "M",
+    formatY: (rate) => rate.toFixed(2) + "%"
+  });
+  setLegend("bank-funding-legend", lines);
+}
+
+$("bank-funding-metric").addEventListener("change", drawBankFundingChart);
+
+$("bank-funding-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const results = $("bank-funding-results");
+  const status = $("bank-funding-status");
+  try {
+    const { snapshot, curves } = calculateBankFunding($("bank-funding-input").value);
+    bankFundingCurves = curves;
+    const metric = $("bank-funding-metric");
+    const hasDeposits = curves.some(({ points }) => points.some(({ deposit }) => deposit !== null));
+    metric.options[1].disabled = !hasDeposits;
+    if (!hasDeposits) metric.value = "cost";
+    const format = (value) => value === null ? "—" : value.toFixed(4) + "%";
+    document.querySelector("#bank-funding-table tbody").replaceChildren(...curves.flatMap(({ bank, points }) =>
+      points.map((node) => row(bank, [node.tenor, node.days, format(node.usd), format(node.eur),
+        format(node.swapped), format(node.cost), node.useUsd ? "Direct USD" : "EUR via FX swap",
+        node.adjustment === null ? "—" : signedBp(node.adjustment), format(node.deposit)]))
+    ));
+    status.textContent = "Market snapshot · " + prettyDate(snapshot);
+    results.hidden = false;
+    drawBankFundingChart();
+  } catch (error) {
+    bankFundingCurves = [];
+    results.hidden = true;
+    status.textContent = error.message;
+  }
+});
