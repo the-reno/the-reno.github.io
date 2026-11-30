@@ -550,6 +550,25 @@ function drawBankFundingChart() {
   setLegend("bank-funding-legend", lines);
 }
 
+const bankFundingInput = $("bank-funding-input");
+const bnpFundingSources = $("bnp-funding-sources");
+$("load-bnp-funding").addEventListener("click", () => {
+  const bnpCdMaturities = [
+    { tenor: "1M", days: 30, low: [9, 3.94], high: [52, 3.99], eur: [] },
+    { tenor: "3M", days: 92, low: [61, 4.00], high: [159, 4.26], eur: [] },
+    { tenor: "6M", days: 181, low: [159, 4.26], high: [193, 4.25], eur: [4.38, 1.119776, 1.1282] }
+  ];
+  bankFundingInput.value = bnpCdMaturities.map(({ tenor, days, low: [lo, lower], high: [hi, upper], eur }) => {
+    const usd = lower + (upper - lower) * (days - lo) / (hi - lo);
+    return ["BNP Paribas", "2026-10-31", tenor, days, usd.toFixed(6), ...eur].join("\t");
+  }).join("\n");
+  bnpFundingSources.hidden = false;
+  $("bank-funding-form").requestSubmit();
+});
+bankFundingInput.addEventListener("input", () => {
+  bnpFundingSources.hidden = true;
+});
+
 $("bank-funding-metric").addEventListener("change", drawBankFundingChart);
 
 $("bank-funding-form").addEventListener("submit", (event) => {

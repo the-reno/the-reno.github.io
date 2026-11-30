@@ -45,6 +45,8 @@ In **Rates**, paste tab-separated rows copied from a spreadsheet to compare up t
 
 Enter tenor-matched senior funding proxies as annual simple ACT/360 rates. Use the relevant entity's bond curve or short-term paper where available. The EUR route calculates USD proceeds at spot and USD repayment at the maturity forward, then annualizes their ratio. The theoretical funding cost is the lower available route. Include a route only if the entity can access it on comparable terms. Enter a signed adjustment calibrated from comparable deposits to plot an indicative client quote. The historical allocation results use the confirmed historical rate dataset.
 
+**Load BNP Paribas snapshot** fills the October 31, 2026 example, based on New York Branch CD holdings and a lower-confidence six-month EUR bond proxy. Its source notes show the instruments, dates and assumptions. The example leaves the corporate pricing adjustment empty.
+
 Public starting points are [FINRA TRACE](https://www.finra.org/finra-data/fixed-income), [EUR/USD forwards](https://www.investing.com/currencies/eur-usd-forward-rates) and [DTCC public trade reports](https://pddata.dtcc.com/ppd/secdashboard). CDS can cross-check the bond-implied credit spread. Rates entered here are estimates from the supplied snapshot.
 
 ## Reconciliation

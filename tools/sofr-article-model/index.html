@@ -116,7 +116,18 @@
             <textarea id="bank-funding-input" rows="4" required maxlength="16000" aria-describedby="bank-funding-columns bank-funding-method" spellcheck="false"></textarea>
             <p id="bank-funding-method" class="hint">Use tenor-matched annualized simple ACT/360 rates derived from comparable bonds or short-term funding. Enter spot and outright forward in USD per EUR. Leave an unavailable route blank. Enter 0 for a zero deposit adjustment.</p>
             <button type="submit">Calculate curves</button>
+            <button type="button" id="load-bnp-funding">Load BNP Paribas snapshot</button>
           </form>
+          <details id="bnp-funding-sources" hidden>
+            <summary>BNP Paribas snapshot sources and assumptions</summary>
+            <p>USD uses BNP Paribas New York Branch CD yields disclosed in SEC money-market fund holdings dated October 31, 2026. The model linearly interpolates between maturity dates.</p>
+            <ul>
+              <li>1M uses 05593DMH3 (November 9, 3.94%) and 05593DP31 (December 22, 3.99%). <a href="https://www.sec.gov/Archives/edgar/data/915092/000119312526451273/primary_doc.xml">SEC holdings</a></li>
+              <li>3M uses 05593DPW7 (December 31, 4.00%) and 05593DR70 (April 8, 4.26%). 6M uses 05593DR70 and 05593DRT2 (May 12, 4.25%). <a href="https://www.sec.gov/Archives/edgar/data/774412/000119312526451135/primary_doc.xml">SEC holdings</a></li>
+              <li>6M EUR uses the October 30 indicative 4.38% yield on the parent’s floating-rate note XS2466405649, due April 19, 2027, as a rough annualized funding proxy. October 30 six-month EUR/USD outright was 1.1282, with 84.24 forward pips implying approximate spot of 1.119776. <a href="https://www.atlantisdatasolutions.com/bond/XS2466405649">EUR bond data</a> · <a href="https://cbonds.com/indexes/165549/">Outright forward</a> · <a href="https://cbonds.com/indexes/164917/">Forward points</a></li>
+            </ul>
+            <p>ON and 12M USD and other EUR tenors lack matched inputs in this snapshot. An indicative corporate deposit curve requires a separate pricing adjustment.</p>
+          </details>
           <p id="bank-funding-status" class="hint" role="status"></p>
           <div id="bank-funding-results" hidden>
             <figure>
