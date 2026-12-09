@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Applications Tracker</title>
+<style>
+:root{--bg:#0c0e11;--panel:#14171c;--panel2:#191d24;--inset:#101318;--border:#262c36;--text:#e9ebee;--muted:#98a1ad;--faint:#6b7480;--accent:#8fb4ec;--btn:#bcd4f7;--btntext:#12233f;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}
+button,input,select,textarea{font:inherit}
+a:hover{text-decoration:underline}
+.topbar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.topbar .logo{width:18px;height:18px;border:1.5px solid var(--muted);border-radius:4px;display:inline-block}
+.topbar h1{font-size:16px;margin:0;font-weight:600}
+.topbar .snap{margin-left:auto;color:var(--faint);font-size:12px}
+.tabs{display:flex;gap:26px;padding:14px 18px 0}
+.tab{padding:8px 14px;border:1px solid transparent;border-radius:8px;color:var(--text);cursor:pointer;font-size:15px;background:none}
+.tab.active{border-color:var(--accent);background:rgba(120,160,230,.08)}
+.wrap{padding:14px 18px 26px}
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input[type=text],.toolbar select{background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:14px}
+.toolbar input[type=text]{width:300px}
+.spacer{flex:1}
+.btn{background:var(--btn);color:var(--btntext);border:none;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;font-weight:500}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:none;color:#e06c5f;border:1px solid #5a2e29}
+.split{display:flex;gap:0;align-items:flex-start}
+.listpane{flex:1;min-width:0;border:1px solid var(--border);border-radius:10px;background:var(--panel);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-weight:500;white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid #1d222a;vertical-align:top}
+tr.sel td{background:#1b2740}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#171c26}
+tr.sel:hover td{background:#1b2740}
+.frow select{width:100%;background:var(--inset);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:5px 6px;font-size:13px}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;white-space:nowrap}
+.pill.Submitted{background:#123324;color:#3fb96f;border:1px solid #1e5c38}
+.pill.ResumeTailored{background:#3d2408;color:#f0a832;border:1px solid #6e4a12}
+.pill.ApplicationPrepared{background:#40200a;color:#f07f2e;border:1px solid #7a3c10}
+.pill.Found{background:#232c3d;color:#9db4d8;border:1px solid #35445e}
+.pill.Closed{background:#26262a;color:#9a9aa2;border:1px solid #3a3a40}
+.pill.Interview{background:#1d2c4d;color:#7aa5ec;border:1px solid #2f4a7d}
+.detail{width:390px;flex:none;margin-left:16px;border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:16px}
+.detail h2{font-size:17px;margin:0 0 10px;line-height:1.35}
+.detail .srow{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.detail .sdate{margin-left:auto;color:var(--muted);font-size:13px}
+.kv{margin:10px 0}
+.kv .k{color:var(--muted);font-size:13px;margin-bottom:4px}
+.box{background:var(--inset);border:1px solid var(--border);border-radius:8px;padding:8px 11px;min-height:36px}
+.dates{display:flex;gap:10px}
+.dates .kv{flex:1}
+.small{font-size:13px}
+.muted{color:var(--muted)}
+textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-height:64px}
+.detail .actions{display:flex;gap:10px;margin-top:14px}
+.editlink{color:var(--accent);font-size:13px;cursor:pointer;margin-top:8px;display:inline-block}
+/* Daily check */
+.dc{display:flex;gap:0;align-items:flex-start}
+.companies{width:300px;flex:none;border-right:1px solid var(--border);padding-right:14px}
+.comp{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--text)}
+.comp:hover{background:#151a21}
+.comp.sel{background:#1b2740;border:1px solid #33507e}
+.comp .cnt{background:#232a35;color:#aeb9c6;border-radius:12px;padding:0 9px;font-size:12px}
+.comp.sel .cnt{background:#2c4a75;color:#cfe0f7}
+.dcpanel{flex:1;padding-left:18px;min-width:0}
+.dcpanel h2{font-size:19px;margin:2px 0 4px;display:flex;align-items:baseline;gap:12px}
+.dcpanel h2 .portal{font-size:13px;font-weight:400;margin-left:auto}
+.loginrow{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.savedpill{background:#123324;color:#3fb96f;border:1px solid #1e5c38;border-radius:12px;padding:0 8px;font-size:11px}
+.notpill{background:#2a2d33;color:#9a9aa2;border:1px solid #3a3a40;border-radius:12px;padding:0 8px;font-size:11px}
+.secthead{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-weight:600}
+.secthead .cnt{background:#232a35;color:#aeb9c6;border-radius:12px;padding:0 9px;font-size:12px;font-weight:400}
+.secthead .right{margin-left:auto;font-weight:400;font-size:13px}
+.poswrap{display:flex;gap:16px;align-items:flex-start}
+.postable{flex:1;border:1px solid var(--border);border-radius:10px;background:var(--panel);overflow:hidden;max-width:640px}
+.posdetail{width:400px;flex:none;border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:14px 16px}
+.posdetail h3{margin:0 0 12px;font-size:16px;line-height:1.35}
+.grid2{display:flex;gap:12px}
+.grid2 .kv{flex:1}
+.posactions{display:flex;gap:14px;align-items:center;margin-top:12px;font-size:13.5px}
+.posactions .btn{padding:6px 12px;font-size:13px}
+.addpos{margin-top:22px;max-width:700px}
+.addpos .grid2 .kv input{width:100%;background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 11px;font-size:14px}
+.notesbox{max-width:700px;color:var(--muted)}
+.hidden{display:none}
+@media print{.tab,.toolbar .btn{display:none}}
+</style></head>
+<body>
+<div class="topbar"><span class="logo"></span><h1>Job Applications Tracker</h1><span class="snap">HTML snapshot &middot; December 9, 2026 &middot; read-only copy of the tracker</span></div>
+<div class="tabs">
+ <button class="tab active" id="tab-apps" onclick="showView('apps')">Applications</button>
+ <button class="tab" id="tab-dc" onclick="showView('dc')">Daily Check</button>
+</div>
+
+<div class="wrap" id="view-apps">
+ <div class="toolbar">
+  <input type="text" id="appsearch" placeholder="Search company, area, position..." oninput="renderApps()">
+  <select id="apparea" onchange="renderApps()"><option value="">All areas</option></select>
+  <div class="spacer"></div>
+  <button class="btn ghost">Columns</button>
+  <button class="btn">Add application</button>
+ </div>
+ <div class="split">
+  <div class="listpane"><table>
+   <thead><tr><th style="width:16%">Company</th><th style="width:15%">Area</th><th>Position</th><th style="width:11%">Date</th><th style="width:13%">Status</th></tr>
+   <tr class="frow"><td><select id="f-company" onchange="renderApps()"><option>All</option></select></td><td><select id="f-area" onchange="renderApps()"><option>All</option></select></td><td></td><td><select id="f-date" onchange="renderApps()"><option>All</option></select></td><td><select id="f-status" onchange="renderApps()"><option>All</option></select></td></tr></thead>
+   <tbody id="apps-body"></tbody>
+  </table></div>
+  <div class="detail" id="app-detail"></div>
+ </div>
+</div>
+
+<div class="wrap hidden" id="view-dc">
+ <div class="dc">
+  <div class="companies" id="companies"></div>
+  <div class="dcpanel" id="dcpanel"></div>
+ </div>
+</div>
+
+<script>
+const DATA = {"companies": [{"name": "Atlas North", "url": "https://example.com/item/1049", "login": "Not set up", "notes": "", "last_checked": "18 Feb 2027", "count": 3, "id": 1}, {"name": "Cobalt Ridge Bank", "url": "https://example.com/item/1043", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 6, "id": 2}, {"name": "Northbridge Bank", "url": "https://example.com/item/1041", "login": "Saved", "notes": "", "last_checked": "18 Feb 2027", "count": 0, "id": 3}, {"name": "Sterling & Vance", "url": "https://example.com/item/1045", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 2, "id": 4}], "positions": [[4, "", "FX-as-a-Service (FXaaS) Sales Strat, Vice President", "New York, NY", "$100 to $100", "2027-02-19", null, "https://example.com/item/1066"], [2, "", "Senior LATAM Sales/Relationship Manager, ETFs (DWS/Xtrackers)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1068"], [2, "", "US Rates Insurance Sales, Institutional Client Group Rates Sales Americas (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1069"], [2, "", "Emerging Markets Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1070"], [2, "", "Foreign Exchange Prime Brokerage, Product Specialist (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1071"], [2, "", "Flow FX LATAM, Global Emerging Markets Local Markets FX Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1072"], [1, "", "Derivatives/Middle Office Trade Support, Associate/AVP", "New York, NY", "$100 to $100", "2027-02-18", null, "https://example.com/item/1074"], [1, "", "Corporate & Commercial Loan Middle Office, Vice President", "Tampa, FL", "$100 to $100", "2027-02-18", null, "https://example.com/item/1075"], [1, "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "$100 to $100", "2027-02-20", "Found", "https://example.com/item/1097"], [2, "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "$100 to $100", "2027-02-19", "Resume Tailored", "https://example.com/item/1018"], [4, "Structuring", "LatAm Structuring Vice President", "New York", "$100 - $100", "2027-02-15", "Submitted", "https://example.com/item/1000"]], "applications": [["Atlas North", "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "2027-02-20", "", "", "Found", "2027-02-20", "$100 to $100", "https://example.com/item/1097", "", "", ""], ["Cobalt Ridge Bank", "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "2027-02-19", "2027-02-12", "", "Resume Tailored", "2027-02-19", "$100 to $100", "https://example.com/item/1018", "Daniel Costa - Cobalt Ridge Bank - GEM Local Markets FX Trader Director - Resume.pdf", "https://example.com/item/1019", "Review tailored resume, then create Cobalt Ridge Bank Workday account (no reset email arrived) and fill, stop at review"], ["Northbridge", "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "2027-02-18", "2027-01-23", "2027-01-18", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1026", "Daniel Costa - Northbridge - Commercial Bank FX Salesperson - Resume.pdf", "https://example.com/item/1027", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1024", "Daniel Costa - Northbridge - Services Global Solution Sales Director - Resume.pdf", "https://example.com/item/1025", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1016", "Daniel Costa - Northbridge - Payables Finance Director - Resume.pdf", "https://example.com/item/1017", "Submitted by Dan on Dec 8, 2026; confirmation received. Awaiting a response."], ["Northbridge", "FX Products", "Director, Product Management - FX Payments", "New York, NY", "2027-02-18", "2027-02-11", "2027-02-18", "Submitted", "2027-02-18", "$100 to $100", "https://example.com/item/1014", "Daniel Costa - Northbridge - FX Payments Director - Resume.pdf", "https://example.com/item/1015", "Submitted Dec 7, 2026; confirmation received. Awaiting a response."], ["Sterling & Vance", "Structuring", "LatAm Structuring Vice President", "New York", "2027-02-15", "", "", "Submitted", "2026-10-12", "$100 - $100", "https://example.com/item/1000", "Daniel Costa - Sterling & Vance - LatAm Structuring VP - Resume.pdf", "https://example.com/item/1001", "Already applied July 31, 2026 (portal blocks duplicate). No response since. Next: direct outreach to the LatAm Structuring team or recruiter."]]};
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dslash(iso){ if(!iso) return ""; const[a,b,c]=iso.split("-"); return c+"/"+b+"/"+a; }
+function dmon(iso){ if(!iso) return ""; const[a,b,c]=iso.split("-"); return c+" "+MONTHS[parseInt(b,10)-1]; }
+function dlong(iso){ if(!iso) return ""; const[a,b,c]=iso.split("-"); return c+"-"+MONTHS[parseInt(b,10)-1]+"-"+a; }
+function pill(s){ if(!s) return '<span class="muted">Noted</span>'; return '<span class="pill '+s.replace(/ /g,"")+'">'+s+'</span>'; }
+function esc(t){ return (t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+/* ---------- Applications view ---------- */
+let selApp = 0;
+function fillFilter(id, values){ const el=document.getElementById(id); const cur=el.value; el.innerHTML="<option>All</option>"+values.map(v=>'<option'+(v===cur?" selected":"")+'>'+esc(v)+'</option>').join(""); }
+function renderApps(){
+  const q=(document.getElementById("appsearch").value||"").toLowerCase();
+  const areaSel=document.getElementById("apparea").value;
+  const fc=document.getElementById("f-company").value, fa=document.getElementById("f-area").value,
+        fd=document.getElementById("f-date").value, fs=document.getElementById("f-status").value;
+  const rows=DATA.applications.map((a,i)=>({a,i})).filter(({a})=>{
+    if(q && !(a[0]+" "+a[1]+" "+a[2]).toLowerCase().includes(q)) return false;
+    if(areaSel && a[1]!==areaSel) return false;
+    if(fc!=="All" && a[0]!==fc) return false;
+    if(fa!=="All" && a[1]!==fa) return false;
+    if(fd!=="All" && dslash(a[4])!==fd) return false;
+    if(fs!=="All" && a[7]!==fs) return false;
+    return true;
+  });
+  document.getElementById("apps-body").innerHTML = rows.map(({a,i})=>
+    '<tr class="row'+(i===selApp?" sel":"")+'" onclick="selApp='+i+';renderApps()">'+
+    "<td><b>"+esc(a[0])+"</b></td><td>"+esc(a[1])+"</td><td>"+esc(a[2])+"</td><td>"+dslash(a[4])+"</td><td>"+pill(a[7])+"</td></tr>").join("");
+  renderAppDetail();
+}
+function renderAppDetail(){
+  const a=DATA.applications[selApp]; if(!a){document.getElementById("app-detail").innerHTML="";return;}
+  const host=a[10]? a[10].replace(/^https?:\/\//,"").split("/")[0] : "";
+  document.getElementById("app-detail").innerHTML =
+   "<h2>"+esc(a[0])+" &mdash; "+esc(a[2])+"</h2>"+
+   '<div class="srow">'+pill(a[7])+'<span class="sdate">'+dmon(a[8])+"</span></div>"+
+   '<div class="small">'+(a[11]? 'Resume: <a href="'+a[12]+'" target="_blank">'+esc(a[11])+"</a>" : '<span class="muted">Resume: No resume file yet</span>')+"</div>"+
+   '<div class="small" style="margin-top:4px">'+(a[10]? 'Posting: <a href="'+a[10]+'" target="_blank">'+host+"</a>" : "")+"</div>"+
+   '<div class="dates"><div class="kv"><div class="k">Date found</div><div class="box">'+dlong(a[4])+'</div></div>'+
+   '<div class="kv"><div class="k">Published</div><div class="box">'+dlong(a[5])+'</div></div>'+
+   '<div class="kv"><div class="k">Deadline</div><div class="box">'+dlong(a[6])+"</div></div></div>"+
+   '<div class="grid2"><div class="kv"><div class="k">Location</div><div class="box">'+esc(a[3])+'</div></div>'+
+   '<div class="kv"><div class="k">Area</div><div class="box">'+esc(a[1])+"</div></div></div>"+
+   '<div class="kv"><div class="k">Salary (as posted, if stated)</div><div class="box">'+esc(a[9])+"</div></div>"+
+   '<div class="kv"><div class="k">Next step</div><textarea class="box" rows="3">'+esc(a[13])+"</textarea></div>"+
+   '<span class="editlink">&#9656; Edit company, role and links</span>'+
+   '<div class="actions"><button class="btn">Save changes</button><button class="btn danger">Remove</button></div>';
+}
+
+/* ---------- Daily Check view ---------- */
+let selCompany = 10, selPos = 0;
+function renderCompanies(){
+  document.getElementById("companies").innerHTML = DATA.companies.map(c=>
+   '<div class="comp'+(c.id===selCompany?" sel":"")+'" onclick="selCompany='+c.id+';selPos=0;renderCompanies();renderCompany()">'+
+   "<span>"+esc(c.name)+'</span><span class="cnt">'+c.count+"</span></div>").join("");
+}
+function renderCompany(){
+  const c=DATA.companies.find(x=>x.id===selCompany);
+  const pos=DATA.positions.filter(p=>p[0]===selCompany);
+  const noted=pos.filter(p=>!p[6]).length, applied=pos.length-noted;
+  const p=pos[selPos];
+  document.getElementById("dcpanel").innerHTML =
+   "<h2>"+esc(c.name)+'<a class="portal" href="'+c.url+'" target="_blank">Portal link &#8599;</a></h2>'+
+   '<div class="loginrow">Login '+(c.login==="Saved"? '<span class="savedpill">Saved</span>' : '<span class="notpill">Not set up</span>')+"</div>"+
+   '<div class="small muted">'+pos.length+" noted positions &middot; Last checked "+(c.last_checked||"09 Dec 2026")+"</div>"+
+   '<div class="secthead">&#9656; Notes</div><div class="notesbox small">'+esc(c.notes||"")+"</div>"+
+   '<div class="secthead">&#9662; Positions <span class="cnt">'+pos.length+'</span><span class="muted small" style="font-weight:400">All positions: '+noted+" noted, "+applied+' applied</span><span class="right"><a href="#" onclick="return false">Hide</a></span></div>'+
+   '<div class="poswrap"><div class="postable"><table><thead><tr><th style="width:22%">Area</th><th>Position</th><th style="width:14%">Date</th><th style="width:17%">Status</th></tr></thead><tbody>'+
+   pos.map((x,i)=>'<tr class="row'+(i===selPos?" sel":"")+'" onclick="selPos='+i+';renderCompany()"><td>'+esc(x[1])+"</td><td><b>"+esc(x[2])+"</b></td><td>"+dslash(x[5])+"</td><td>"+pill(x[6])+"</td></tr>").join("")+
+   "</tbody></table></div>"+
+   (p? '<div class="posdetail"><h3>'+esc(p[2])+'</h3>'+
+     '<div class="grid2"><div class="kv"><div class="k">Area</div><div class="box">'+esc(p[1])+'</div></div>'+
+     '<div class="kv"><div class="k">Location</div><div class="box">'+esc(p[3])+"</div></div></div>"+
+     '<div class="grid2"><div class="kv"><div class="k">Salary</div><div class="box">'+esc(p[4])+'</div></div>'+
+     '<div class="kv"><div class="k">Date found</div><div class="box">'+dmon(p[5])+" "+p[5].split("-")[0]+"</div></div></div>"+
+     '<div class="posactions"><a href="'+p[7]+'" target="_blank">Open posting &#8599;</a>'+(p[6]? '<button class="btn">Open in Applications</button>' : '<button class="btn">Add application</button>')+'<a href="#" onclick="return false">Archive</a></div></div>' : "")+
+   "</div>"+
+   '<div class="addpos"><div class="secthead" style="margin-top:0">Add a position</div>'+
+   '<div class="grid2"><div class="kv"><div class="k">Role title</div><input type="text"></div><div class="kv"><div class="k">Area</div><input type="text" placeholder="e.g. Structuring"></div></div>'+
+   '<div class="grid2"><div class="kv"><div class="k">Location</div><input type="text"></div><div class="kv"><div class="k">Salary (as posted, if stated)</div><input type="text" placeholder="e.g. $100 - $100"></div></div>'+
+   '<div class="kv"><div class="k">Date found</div><input type="text" value="09-Dec-2026" style="max-width:300px"></div>'+
+   '<div class="kv"><div class="k">Job posting link</div><input type="text" placeholder="https://..."></div>'+
+   '<button class="btn">Add position</button></div>';
+}
+function showView(v){
+  document.getElementById("view-apps").classList.toggle("hidden", v!=="apps");
+  document.getElementById("view-dc").classList.toggle("hidden", v!=="dc");
+  document.getElementById("tab-apps").classList.toggle("active", v==="apps");
+  document.getElementById("tab-dc").classList.toggle("active", v==="dc");
+}
+/* init */
+(function(){
+  const areas=[...new Set(DATA.applications.map(a=>a[1]).filter(Boolean))].sort();
+  document.getElementById("apparea").innerHTML='<option value="">All areas</option>'+areas.map(a=>"<option>"+esc(a)+"</option>").join("");
+  fillFilter("f-company",[...new Set(DATA.applications.map(a=>a[0]))].sort());
+  fillFilter("f-area",areas);
+  fillFilter("f-date",[...new Set(DATA.applications.map(a=>dslash(a[4])))].sort().reverse());
+  fillFilter("f-status",[...new Set(DATA.applications.map(a=>a[7]))].sort());
+  renderApps(); renderCompanies(); renderCompany();
+  if(new URLSearchParams(location.search).get("view")==="dc") showView("dc");
+})();
+</script>
+</body></html>

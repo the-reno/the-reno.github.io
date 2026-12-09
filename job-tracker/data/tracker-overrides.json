@@ -1,0 +1,30 @@
+{
+ "applications": [
+  [
+   "Atlas North",
+   "Corporate Banking",
+   "LatAm Planning & Portfolio Management Administrator, Associate, GCIB",
+   "New York, NY",
+   "2027-02-20",
+   "",
+   "",
+   "Found",
+   "2027-02-20",
+   "$100 to $100",
+   "https://example.com/item/1097",
+   "",
+   "",
+   ""
+  ]
+ ],
+ "note": "Rows that live only in the tracker so far, not in the Sheet yet. Add them to the Sheet (Applications / Daily Check tabs) and delete them here. build.py prints every override it uses.",
+ "positions": [],
+ "areas": {
+  "https://example.com/item/1092": "Wealth Management",
+  "https://example.com/item/1090": "EM Trading",
+  "https://example.com/item/1091": "EM Trading",
+  "https://example.com/item/1089": "Corporate Banking",
+  "https://example.com/item/1093": "Project Finance",
+  "https://example.com/item/1094": "Credit Risk"
+ }
+}
