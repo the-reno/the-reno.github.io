@@ -98,7 +98,7 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
 #apps-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #apps-table td:nth-child(3){white-space:normal}
 #apps-table th{position:relative}
-#apps-table .rz{position:absolute;right:0;top:0;width:9px;height:100%;cursor:col-resize}
+#apps-table .rz{position:absolute;right:-6px;top:0;width:16px;height:100%;cursor:col-resize;z-index:9}
 #apps-table.hide-loc .c4,#apps-table.hide-pub .c5,#apps-table.hide-dl .c6{display:none}
 .portal{margin-left:10px}
 .editform{margin-top:10px;display:flex;flex-direction:column;gap:8px}
@@ -123,7 +123,7 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
 #pos-table thead th{position:sticky;top:0;background:var(--panel);z-index:7}
 #pos-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pos-table td:nth-child(2){white-space:normal}
-#pos-table .rz{position:absolute;right:0;top:0;width:9px;height:100%;cursor:col-resize;z-index:8}
+#pos-table .rz{position:absolute;right:-6px;top:0;width:16px;height:100%;cursor:col-resize;z-index:9}
 .statusslot{cursor:pointer;display:inline-block}
 #pos-status-sel{background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:13px}
 .coform select,.coform textarea{background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;width:100%}
@@ -131,7 +131,7 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
 .posform input{width:100%;background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 11px;font-size:14px}
 </style></head>
 <body>
-<div class="topbar"><span class="logo"></span><h1>Job Applications Tracker</h1><span class="snap">HTML Interactive demo &middot; changes save in this browser</span><button class="btn" style="margin-left:12px" onclick="if(confirm('Reset the demo to its original data?')){localStorage.removeItem('jt-demo-v1');location.reload();}">Reset demo</button></div>
+<div class="topbar"><span class="logo"></span><h1>Job Applications Tracker</h1><span class="snap">HTML Interactive demo &middot; changes save in this browser</span><button class="btn" style="margin-left:12px" onclick="resetDemo()">Reset demo</button></div>
 <div class="tabs">
  <button class="tab active" id="tab-apps" onclick="showView('apps')">Applications</button>
  <button class="tab" id="tab-dc" onclick="showView('dc')">Daily Check</button>
@@ -171,7 +171,11 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
 </div>
 
 <script>
-let DATA = (function(){ try{ const s = localStorage.getItem("jt-demo-v1"); if(s){ return JSON.parse(s); } }catch(e){} return {"companies": [{"name": "Atlas North", "url": "https://example.com/item/1049", "login": "Not set up", "notes": "", "last_checked": "18 Feb 2027", "count": 3, "id": 1}, {"name": "Cobalt Ridge Bank", "url": "https://example.com/item/1043", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 6, "id": 2}, {"name": "Northbridge Bank", "url": "https://example.com/item/1041", "login": "Saved", "notes": "", "last_checked": "18 Feb 2027", "count": 4, "id": 3}, {"name": "Sterling & Vance", "url": "https://example.com/item/1045", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 2, "id": 4}], "positions": [[4, "", "FX-as-a-Service (FXaaS) Sales Strat, Vice President", "New York, NY", "$100 to $100", "2027-02-19", null, "https://example.com/item/1066"], [2, "", "Senior LATAM Sales/Relationship Manager, ETFs (DWS/Xtrackers)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1068"], [2, "", "US Rates Insurance Sales, Institutional Client Group Rates Sales Americas (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1069"], [2, "", "Emerging Markets Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1070"], [2, "", "Foreign Exchange Prime Brokerage, Product Specialist (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1071"], [2, "", "Flow FX LATAM, Global Emerging Markets Local Markets FX Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1072"], [1, "", "Derivatives/Middle Office Trade Support, Associate/AVP", "New York, NY", "$100 to $100", "2027-02-18", null, "https://example.com/item/1074"], [1, "", "Corporate & Commercial Loan Middle Office, Vice President", "Tampa, FL", "$100 to $100", "2027-02-18", null, "https://example.com/item/1075"], [1, "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "$100 to $100", "2027-02-20", "Found", "https://example.com/item/1097"], [2, "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "$100 to $100", "2027-02-19", "Resume Tailored", "https://example.com/item/1018"], [3, "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1026"], [3, "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1024"], [3, "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1016"], [3, "FX Products", "Director, Product Management - FX Payments", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1014"], [4, "Structuring", "LatAm Structuring Vice President", "New York", "$100 - $100", "2027-02-15", "Submitted", "https://example.com/item/1000"]], "applications": [["Atlas North", "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "2027-02-20", "", "", "Found", "2027-02-20", "$100 to $100", "https://example.com/item/1097", "", "", ""], ["Cobalt Ridge Bank", "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "2027-02-19", "2027-02-12", "", "Resume Tailored", "2027-02-19", "$100 to $100", "https://example.com/item/1018", "Daniel Costa - Cobalt Ridge Bank - GEM Local Markets FX Trader Director - Resume.pdf", "https://example.com/item/1019", "Review tailored resume, then create Cobalt Ridge Bank Workday account (no reset email arrived) and fill, stop at review"], ["Northbridge", "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "2027-02-18", "2027-01-23", "2027-01-18", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1026", "Daniel Costa - Northbridge - Commercial Bank FX Salesperson - Resume.pdf", "https://example.com/item/1027", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1024", "Daniel Costa - Northbridge - Services Global Solution Sales Director - Resume.pdf", "https://example.com/item/1025", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1016", "Daniel Costa - Northbridge - Payables Finance Director - Resume.pdf", "https://example.com/item/1017", "Submitted by Dan on Dec 8, 2026; confirmation received. Awaiting a response."], ["Northbridge", "FX Products", "Director, Product Management - FX Payments", "New York, NY", "2027-02-18", "2027-02-11", "2027-02-18", "Submitted", "2027-02-18", "$100 to $100", "https://example.com/item/1014", "Daniel Costa - Northbridge - FX Payments Director - Resume.pdf", "https://example.com/item/1015", "Submitted Dec 7, 2026; confirmation received. Awaiting a response."], ["Sterling & Vance", "Structuring", "LatAm Structuring Vice President", "New York", "2027-02-15", "", "", "Submitted", "2026-10-12", "$100 - $100", "https://example.com/item/1000", "Daniel Costa - Sterling & Vance - LatAm Structuring VP - Resume.pdf", "https://example.com/item/1001", "Already applied July 31, 2026 (portal blocks duplicate). No response since. Next: direct outreach to the LatAm Structuring team or recruiter."]]}})();
+const SEED_DATA = {"companies": [{"name": "Atlas North", "url": "https://example.com/item/1049", "login": "Not set up", "notes": "", "last_checked": "18 Feb 2027", "count": 3, "id": 1}, {"name": "Cobalt Ridge Bank", "url": "https://example.com/item/1043", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 6, "id": 2}, {"name": "Northbridge Bank", "url": "https://example.com/item/1041", "login": "Saved", "notes": "", "last_checked": "18 Feb 2027", "count": 4, "id": 3}, {"name": "Sterling & Vance", "url": "https://example.com/item/1045", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 2, "id": 4}], "positions": [[4, "", "FX-as-a-Service (FXaaS) Sales Strat, Vice President", "New York, NY", "$100 to $100", "2027-02-19", null, "https://example.com/item/1066"], [2, "", "Senior LATAM Sales/Relationship Manager, ETFs (DWS/Xtrackers)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1068"], [2, "", "US Rates Insurance Sales, Institutional Client Group Rates Sales Americas (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1069"], [2, "", "Emerging Markets Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1070"], [2, "", "Foreign Exchange Prime Brokerage, Product Specialist (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1071"], [2, "", "Flow FX LATAM, Global Emerging Markets Local Markets FX Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1072"], [1, "", "Derivatives/Middle Office Trade Support, Associate/AVP", "New York, NY", "$100 to $100", "2027-02-18", null, "https://example.com/item/1074"], [1, "", "Corporate & Commercial Loan Middle Office, Vice President", "Tampa, FL", "$100 to $100", "2027-02-18", null, "https://example.com/item/1075"], [1, "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "$100 to $100", "2027-02-20", "Found", "https://example.com/item/1097"], [2, "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "$100 to $100", "2027-02-19", "Resume Tailored", "https://example.com/item/1018"], [3, "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1026"], [3, "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1024"], [3, "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1016"], [3, "FX Products", "Director, Product Management - FX Payments", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1014"], [4, "Structuring", "LatAm Structuring Vice President", "New York", "$100 - $100", "2027-02-15", "Submitted", "https://example.com/item/1000"]], "applications": [["Atlas North", "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "2027-02-20", "", "", "Found", "2027-02-20", "$100 to $100", "https://example.com/item/1097", "", "", ""], ["Cobalt Ridge Bank", "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "2027-02-19", "2027-02-12", "", "Resume Tailored", "2027-02-19", "$100 to $100", "https://example.com/item/1018", "Daniel Costa - Cobalt Ridge Bank - GEM Local Markets FX Trader Director - Resume.pdf", "https://example.com/item/1019", "Review tailored resume, then create Cobalt Ridge Bank Workday account (no reset email arrived) and fill, stop at review"], ["Northbridge", "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "2027-02-18", "2027-01-23", "2027-01-18", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1026", "Daniel Costa - Northbridge - Commercial Bank FX Salesperson - Resume.pdf", "https://example.com/item/1027", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1024", "Daniel Costa - Northbridge - Services Global Solution Sales Director - Resume.pdf", "https://example.com/item/1025", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1016", "Daniel Costa - Northbridge - Payables Finance Director - Resume.pdf", "https://example.com/item/1017", "Submitted by Dan on Dec 8, 2026; confirmation received. Awaiting a response."], ["Northbridge", "FX Products", "Director, Product Management - FX Payments", "New York, NY", "2027-02-18", "2027-02-11", "2027-02-18", "Submitted", "2027-02-18", "$100 to $100", "https://example.com/item/1014", "Daniel Costa - Northbridge - FX Payments Director - Resume.pdf", "https://example.com/item/1015", "Submitted Dec 7, 2026; confirmation received. Awaiting a response."], ["Sterling & Vance", "Structuring", "LatAm Structuring Vice President", "New York", "2027-02-15", "", "", "Submitted", "2026-10-12", "$100 - $100", "https://example.com/item/1000", "Daniel Costa - Sterling & Vance - LatAm Structuring VP - Resume.pdf", "https://example.com/item/1001", "Already applied July 31, 2026 (portal blocks duplicate). No response since. Next: direct outreach to the LatAm Structuring team or recruiter."]]};
+let DATA = (function(){ try{ const s = localStorage.getItem("jt-demo-v1"); if(s){ return JSON.parse(s); } }catch(e){} return JSON.parse(JSON.stringify(SEED_DATA)); })();
+function resetDemo(){ try{ Object.keys(localStorage).filter(function(k){ return k.indexOf("jt-demo")===0; }).forEach(function(k){ localStorage.removeItem(k); }); localStorage.setItem("jt-demo-v1", JSON.stringify(SEED_DATA)); }catch(e){} location.reload(); }
+function linkedApp(p){ if(!p || !p[7]) return null; return DATA.applications.find(function(a){ return a[10]===p[7]; }) || null; }
+function posStatus(p){ const a = linkedApp(p); return a ? a[7] : (p ? (p[6]||null) : null); }
 function saveData(){ try{ localStorage.setItem("jt-demo-v1", JSON.stringify(DATA)); }catch(e){} }
 function todayISO(){ return new Date().toISOString().slice(0,10); }
 const STATUSES = ["Found","Resume Tailored","Application Prepared","Ready to Submit","Submitted","Interview","Closed"];
@@ -222,14 +226,7 @@ function resetCols(){
   ["loc","pub","dl"].forEach(k=>{ const cb = document.getElementById("cv-"+k); if(cb) cb.checked = false; });
   renderApps();
 }
-function startResize(e, idx){
-  e.preventDefault(); e.stopPropagation();
-  const th = e.target.parentElement, table = document.getElementById("apps-table");
-  const startX = e.clientX, startW = th.offsetWidth;
-  function mv(ev){ const w = Math.max(50, startW + ev.clientX - startX); COLW[idx] = w+"px"; table.style.setProperty("--w"+idx, w+"px"); }
-  function up(){ document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); saveColW(); }
-  document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
-}
+function startResize(e, idx){ beginColDrag(e, "apps-table", "--w", COLW, saveColW); }
 let sortKey = null, sortDir = 1;
 function setSort(k){ if(sortKey===k){ sortDir = -sortDir; } else { sortKey = k; sortDir = 1; } renderApps(); }
 const SORTVAL = { company:function(a){ return a[0].toLowerCase(); }, area:function(a){ return a[1].toLowerCase(); }, position:function(a){ return a[2].toLowerCase(); }, deadline:function(a){ return a[6]||""; }, date:function(a){ return a[4]||""; }, status:function(a){ return a[7].toLowerCase(); } };
@@ -271,7 +268,7 @@ function renderApps(){
 
 let editOpen = false;
 function toggleEdit(){ editOpen = !editOpen; renderAppDetail(); }
-function autoStatus(v){ const a = DATA.applications[selApp]; if(!a) return; if(v!==a[7]){ a[7]=v; a[8]=todayISO(); } saveData(); renderApps(); }
+function autoStatus(v){ const a = DATA.applications[selApp]; if(!a) return; if(v!==a[7]){ a[7]=v; a[8]=todayISO(); DATA.positions.forEach(function(p){ if(p[7] && p[7]===a[10]) p[6]=v; }); } saveData(); renderApps(); }
 function autoNext(v){ const a = DATA.applications[selApp]; if(!a) return; a[13]=v; saveData(); }
 function editField(idx, v){ const a = DATA.applications[selApp]; if(!a) return; a[idx]=v; saveData(); renderApps(); }
 function newApp(){
@@ -323,7 +320,7 @@ function addCompany(){
 function renderCompany(){
   const c=DATA.companies.find(x=>x.id===selCompany);
   const pos=DATA.positions.filter(p=>p[0]===selCompany);
-  const noted=pos.filter(p=>!p[6]).length, applied=pos.length-noted;
+  const noted=pos.filter(p=>!posStatus(p)).length, applied=pos.length-noted;
   const p=pos[selPos];
   document.getElementById("dcpanel").innerHTML =
    "<h2>"+esc(c.name)+'<a class="portal" href="'+c.url+'" target="_blank">Portal link &#8599;</a></h2>'+
@@ -332,7 +329,7 @@ function renderCompany(){
    '<div class="secthead">&#9656; Notes</div><textarea class="notesbox small" rows="2" onchange="saveNotes(this.value)">'+esc(c.notes||"")+"</textarea>"+
    '<div class="secthead">&#9662; Positions <span class="cnt">'+pos.length+'</span><span class="muted small" style="font-weight:400">All positions: '+noted+" noted, "+applied+' applied</span></div>'+
    '<div class="poswrap"><div class="postable"><table id="pos-table"><thead><tr><th style="width:var(--pw1,22%)">Area<span class="rz" onmousedown="startResizePos(event,1)"></span></th><th style="width:var(--pw2,44%)">Position<span class="rz" onmousedown="startResizePos(event,2)"></span></th><th style="width:var(--pw3,15%)">Date<span class="rz" onmousedown="startResizePos(event,3)"></span></th><th style="width:var(--pw4,19%)">Status<span class="rz" onmousedown="startResizePos(event,4)"></span></th></tr></thead><tbody>'+
-   pos.map((x,i)=>'<tr class="row'+(i===selPos?" sel":"")+'" onclick="selPos='+i+';renderCompany()"><td>'+esc(x[1])+"</td><td><b>"+esc(x[2])+"</b></td><td>"+dslash(x[5])+"</td><td>"+pill(x[6])+"</td></tr>").join("")+
+   pos.map((x,i)=>'<tr class="row'+(i===selPos?" sel":"")+'" onclick="selPos='+i+';renderCompany()"><td>'+esc(x[1])+"</td><td><b>"+esc(x[2])+"</b></td><td>"+dslash(x[5])+"</td><td>"+pill(posStatus(x))+"</td></tr>").join("")+
    "</tbody></table></div>"+
    (p? '<div class="posdetail"><h3>'+esc(p[2])+'</h3>'+
      '<div class="grid2"><div class="kv"><div class="k">Area</div><div class="box">'+esc(p[1])+'</div></div>'+
@@ -365,14 +362,7 @@ function applyPosW(){
   const t = document.getElementById("pos-table"); if(!t) return;
   try{ const w = JSON.parse(localStorage.getItem("jt-demo-posw")||"{}"); Object.keys(w).forEach(function(k){ POSW[k]=w[k]; t.style.setProperty("--pw"+k, w[k]); }); }catch(e){}
 }
-function startResizePos(e, idx){
-  e.preventDefault(); e.stopPropagation();
-  const th = e.target.parentElement, table = document.getElementById("pos-table");
-  const startX = e.clientX, startW = th.offsetWidth;
-  function mv(ev){ const w = Math.max(46, startW + ev.clientX - startX); POSW[idx] = w+"px"; table.style.setProperty("--pw"+idx, w+"px"); }
-  function up(){ document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); try{ localStorage.setItem("jt-demo-posw", JSON.stringify(POSW)); }catch(e){} }
-  document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
-}
+function startResizePos(e, idx){ beginColDrag(e, "pos-table", "--pw", POSW, savePosW); }
 const _resetColsV2 = resetCols;
 resetCols = function(){
   _resetColsV2();
@@ -383,14 +373,14 @@ resetCols = function(){
 function renderPosStatusSlot(){
   const slot = document.getElementById("pos-status-slot"); if(!slot) return;
   const p = posList()[selPos]; if(!p) return;
-  slot.innerHTML = '<span class="statusslot" onclick="editPosStatus()" title="Click to change status">' + pill(p[6]) + ' <span class="small muted">&#9662;</span></span>';
+  slot.innerHTML = '<span class="statusslot" onclick="editPosStatus()" title="Click to change status">' + pill(posStatus(p)) + ' <span class="small muted">&#9662;</span></span>';
 }
 function editPosStatus(){
   const slot = document.getElementById("pos-status-slot"); if(!slot) return;
   const p = posList()[selPos]; if(!p) return;
   const opts = [""].concat(STATUSES);
   slot.innerHTML = '<select id="pos-status-sel" onchange="applyPosStatus(this.value)" onblur="renderPosStatusSlot()">' +
-    opts.map(function(s){ return '<option value="'+s+'"'+(s===(p[6]||"")?" selected":"")+'>'+(s||"Noted")+'</option>'; }).join("") + '</select>';
+    opts.map(function(s){ return '<option value="'+s+'"'+(s===(posStatus(p)||"")?" selected":"")+'>'+(s||"Noted")+'</option>'; }).join("") + '</select>';
   const sel = document.getElementById("pos-status-sel"); if(sel) sel.focus();
 }
 function applyPosStatus(v){
@@ -471,5 +461,53 @@ function addCompany(){
 const _renderCompanyV2 = renderCompany;
 renderCompany = function(){ _renderCompanyV2(); applyPosW(); injectPosExtras(); injectPosForm(); };
 renderCompany();
+</script>
+<style>.rz:hover{background:rgba(143,180,236,.28)}</style>
+<script>
+/* ---- v4 bug fixes: robust column dragging ---- */
+window.__rzUntil = 0;
+document.addEventListener("click", function(e){ if(window.__rzUntil && Date.now() < window.__rzUntil){ e.preventDefault(); e.stopPropagation(); } }, true);
+function savePosW(){ try{ localStorage.setItem("jt-demo-posw", JSON.stringify(POSW)); }catch(e){} }
+function beginColDrag(e, tableId, prefix, store, saveFn){
+  e.preventDefault(); e.stopPropagation();
+  const handle = e.target;
+  const th = handle.closest ? handle.closest("th") : handle.parentElement;
+  const table = document.getElementById(tableId);
+  if(!th || !table) return;
+  const ths = Array.prototype.slice.call(table.querySelectorAll("thead tr:first-child th"));
+  const di = ths.indexOf(th); if(di < 0) return;
+  /* Read ALL rendered widths first, then write: interleaving reads and
+     writes corrupts the capture, because fixing one column to px changes
+     the percentage slack of the columns not yet read. */
+  const widths = ths.map(function(t){ return t.offsetWidth; });
+  const visible = widths.map(function(w){ return w > 0; });
+  /* Freeze every visible column at its rendered px width: with
+     table-layout:fixed the widths are then honoured exactly, because
+     their total stays equal to the table width (no slack to redistribute). */
+  ths.forEach(function(t, i){ if(visible[i]){ store[i+1] = widths[i] + "px"; table.style.setProperty(prefix + (i+1), store[i+1]); } });
+  /* Compensation neighbour: next visible column, else the previous one
+     (the last column trades width with its left neighbour). */
+  let ni = -1;
+  for(let i = di + 1; i < ths.length; i++){ if(visible[i]){ ni = i; break; } }
+  if(ni < 0){ for(let i = di - 1; i >= 0; i--){ if(visible[i]){ ni = i; break; } } }
+  if(ni < 0) return;
+  const startX = e.clientX;
+  const startD = widths[di], startN = widths[ni], total = startD + startN;
+  const prevCursor = document.body.style.cursor, prevSelect = document.body.style.userSelect;
+  document.body.style.cursor = "col-resize"; document.body.style.userSelect = "none";
+  function mv(ev){
+    let w = startD + (ev.clientX - startX);
+    w = Math.max(46, Math.min(total - 46, w));
+    store[di+1] = w + "px"; table.style.setProperty(prefix + (di+1), store[di+1]);
+    store[ni+1] = (total - w) + "px"; table.style.setProperty(prefix + (ni+1), store[ni+1]);
+  }
+  function up(){
+    document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up);
+    document.body.style.cursor = prevCursor; document.body.style.userSelect = prevSelect;
+    window.__rzUntil = Date.now() + 350; /* swallow the click the drag would otherwise fire */
+    saveFn();
+  }
+  document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+}
 </script>
 </body></html>
