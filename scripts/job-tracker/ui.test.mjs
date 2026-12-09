@@ -81,16 +81,19 @@ import {onRequest} from '../../docs/job-tracker/functions/api/tracker.js';
 const db=new LocalD1(),origin='https://jobs.ronu.one',name='cloud-test';
 const phrase=crypto.randomUUID()+crypto.randomUUID();
 function client(){
- let cookie='',offline=false;
+ let cookie='',offline=false,dropReply=false;
+ const calls=[];
+ const AI={async run(model,{messages}){calls.push(messages);return {response:'<b>Assistant reply</b> '+calls.length}}};
  const params={location:{protocol:'https:',hostname:'jobs.ronu.one',reload(){}},
  async fetch(url,opts){
    if(offline)throw new Error('offline');
    const request=new Request(origin+url,{...opts,headers:{...opts.headers,origin,cookie}});
-   const r=await onRequest({request,env:{JOBS_DB:db}});
+   const r=await onRequest({request,env:{JOBS_DB:db,AI}});
+   if(dropReply){dropReply=false;throw new Error('lost reply')}
    if(r.headers.has('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0];
    return r;
  }};
- return {boot:()=>boot('',params),offline:v=>{offline=v}};
+ return {boot:()=>boot('',params),offline:v=>{offline=v},calls,loseNext:()=>{dropReply=true}};
 }
 async function auth(ui,signup){
  await ui.run('started');ui.run('authDialog('+signup+')');
@@ -132,6 +135,44 @@ assert.ok(first.$('save-alert').textContent.includes('newer'));
 const reloadA=deviceA.boot();await reloadA.run('started');
 assert.equal(reloadA.run('DATA.applications[0][7]'),'Interview');
 assert.equal(storage.get('jt-demo-v1'),before);
+const speak=async (ui,msg)=>{
+ ui.$('chat-text').value=msg;
+ await ui.run('sendChat({preventDefault(){}})');
+};
+await reloadA.run('loadChat()');
+await speak(reloadA,' <img src=x>\nMy fictional application ');
+assert.match(reloadA.$('chat-log').innerHTML,/&lt;img src=x&gt;/);
+assert.match(reloadA.$('chat-log').innerHTML,/&lt;b&gt;Assistant reply/);
+assert.doesNotMatch(reloadA.$('chat-log').innerHTML,/<img/);
+assert.equal(reloadA.$('chat-text').value,'');
+assert.equal(reloadA.run('conversation.latest'),2);
+assert.ok(!JSON.stringify(deviceA.calls).includes('Private Firm'));
+await other.run('loadChat()');
+assert.equal(other.run('conversation.latest'),2);
+deviceB.offline(true);
+await speak(other,'My second message');
+assert.equal(other.$('chat-text').value,'My second message');
+assert.equal(other.run('conversation.latest'),2);
+deviceB.offline(false);
+deviceB.loseNext();await speak(other,'My second message');
+assert.equal(other.$('chat-text').value,'My second message');
+await speak(other,'My second message');
+assert.equal(deviceB.calls.length,1);
+assert.equal(other.run('conversation.latest'),4);
+assert.equal(other.$('chat-text').value,'');
+assert.match(other.$('chat-log').innerHTML,/My fictional application/);
+assert.ok(!JSON.stringify([...storage]).includes('My fictional application'));
+await speak(reloadA,'Message from a stale tab');
+assert.equal(reloadA.run('chatStale'),true);
+assert.equal(reloadA.$('chat-text').value,'Message from a stale tab');
+await reloadA.run('loadChat()');
+assert.equal(reloadA.run('conversation.latest'),4);
+reloadA.$('chat-text').value='';
+await reloadA.run('clearChat()');
+assert.equal(reloadA.run('conversation.latest'),0);
+assert.equal(reloadA.run('DATA.applications[0][7]'),'Interview');
+assert.equal(storage.get('jt-demo-v1'),before);
+console.log('Passed chat UI, safe rendering, two-device history, offline draft, lost reply, stale tab, clear and storage isolation.');
 await reloadA.run('logOut()');
 const guest=deviceA.boot();await guest.run('started');
 assert.equal(guest.run('signedIn'),null);assert.equal(guest.run("DATA.companies.some(c=>c.name==='Private Firm')"),false);

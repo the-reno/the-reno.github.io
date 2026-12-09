@@ -1,5 +1,6 @@
 import {initialize} from '../../database/schema.js';
 import {Problem,loadAccount,saveAccount} from '../../database/state.js';
+import {chat} from '../../database/chat.js';
 
 const SITE='https://jobs.ronu.one';
 const NAME='__Host-ronu_jobs';
@@ -33,12 +34,12 @@ async function readBody(request){
   let body;try{body=JSON.parse(raw+decoder.decode())}catch{}
   requireThat(body&&typeof body.action==='string');return body;
 }
-async function throttle(db,scope,who,max,period,now){
+async function throttle(db,scope,who,max,period,now,message='Too many attempts. Please wait and try again later.'){
   const bucket=await hash(scope+':'+who+':'+Math.floor(now/period));
   const hit=await db.prepare(`INSERT INTO auth_limits(bucket,hits,expires_at) VALUES(?,1,?)
     ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits`)
     .bind(bucket,now+period,max).first();
-  requireThat(hit,429,'Too many attempts. Please wait and try again later.');
+  requireThat(hit,429,message);
 }
 async function sessionFor(request,db,now){
   const token=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(NAME+'='))?.slice(NAME.length+1);
@@ -92,6 +93,9 @@ export async function onRequest({request,env}){
     const session=await sessionFor(request,db,now);
     if(request.method==='GET')return send(session?await loadAccount(db,session):{user:null});
     const body=await readBody(request);
+    if(['chatHistory','chatSend','chatClear'].includes(body.action)){
+      return send(await chat(db,env.AI,session,body,now,throttle));
+    }
     if(body.action==='logout'){
       if(session){
         requireThat(body.userId===session.user_id,409,'The active account has changed. Reload this page.');

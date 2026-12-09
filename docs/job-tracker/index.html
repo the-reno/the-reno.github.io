@@ -240,6 +240,47 @@ body:has(#editbox[open]){overflow:hidden}
 #start-empty{padding:14px 6px;line-height:1.6}
 #start-empty h2{margin:0 0 8px;font-size:17px}
 #start-empty .btn{margin-top:10px}
+/* Private chat uses the same palette, type and controls as the tracker. */
+.chat-shell{width:min(790px,100%);margin:0 auto;height:calc(100dvh - 164px);min-height:360px;display:flex;flex-direction:column}
+.chat-shell [hidden]{display:none!important}
+.chat-shell.empty{justify-content:center;padding-bottom:clamp(0px,8vh,78px)}
+.chat-shell.empty .chat-head,.chat-shell.empty .chat-scroll,.chat-shell:not(.empty) .chat-intro{display:none}
+.chat-intro{text-align:center;padding:8px 0 22px}
+.chat-icon{display:inline-flex;align-items:center;justify-content:center;color:var(--accent);background:#19263b;border:1px solid #304869;border-radius:12px;width:46px;height:46px}
+.chat-intro h2{font-size:clamp(21px,3vw,26px);font-weight:600;line-height:1.25;margin:15px 0 9px;letter-spacing:-.4px}
+.chat-intro p{margin:0;color:var(--muted)}
+.chat-head{display:flex;gap:10px;align-items:center;padding:7px 0 13px;border-bottom:1px solid var(--border)}
+.chat-head h2{font-weight:600;font-size:16px;margin:0}
+.chat-head svg{color:var(--accent)}
+.chat-head .plain{margin-left:auto}
+.chat-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;padding:16px 6px 10px 2px}
+#chat-older{display:block;margin:0 auto 20px;padding:6px 14px}
+.chat-msg{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 18px;gap:5px}
+.chat-msg.mine{align-items:flex-end}
+.chat-by{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}
+.chat-by b{font-size:13px;font-weight:600;color:var(--accent)}
+.chat-msg.mine b{color:var(--text)}
+.chat-msg p{max-width:min(92%,690px);padding:11px 15px;line-height:1.55;background:var(--panel);border:1px solid var(--border);border-radius:3px 13px 13px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.chat-msg.mine p{background:#1b2740;border-color:#2f4569;border-radius:13px 3px 13px 13px}
+.chat-input{border:1px solid #394658;border-radius:12px;background:var(--panel);padding:14px}
+.chat-input:focus-within{border-color:var(--accent)}
+#chat-text{display:block;resize:none;background:none;color:var(--text);padding:0 2px;margin:0;width:100%;border:0;outline:0;font:inherit;font-size:15px;line-height:1.5;min-height:48px;max-height:min(25dvh,210px)}
+#chat-text::placeholder{color:var(--muted);opacity:.95}
+.chat-actions{display:flex;align-items:center;gap:10px;margin-top:8px}
+.chat-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-left:auto;min-width:92px;padding:8px 16px}
+.chat-shell button:disabled{opacity:.58;cursor:default}
+.chat-actions small,.chat-note,#chat-status{font-size:12px;color:var(--muted)}
+.chat-note{text-align:center;margin:9px 0 0;line-height:1.5}
+#chat-status:not(:empty){padding:9px 0;text-align:center;color:var(--accent);font-size:13px}
+#chat-problem{color:#f1ae9c;padding:8px 0;font-size:13px}
+#chat-problem .plain{margin-left:8px}
+#chat-clear-dialog{padding:20px;width:min(405px,92vw);color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:10px}
+#chat-clear-dialog::backdrop{background:#05080db0}
+#chat-clear-dialog h2{margin:0;font-size:17px}
+#chat-clear-dialog .lightrow{justify-content:flex-end;margin-top:18px}
+@media(max-width:760px){.chat-shell{height:calc(100dvh - 194px);min-height:330px}.chat-shell.empty{padding-bottom:4vh}.chat-input{padding:12px}#chat-text{font-size:16px}.chat-msg p{max-width:95%}.chat-note{padding-inline:6px}.chat-intro p{font-size:13px}}
+@media(max-width:440px){.tabs{gap:5px}.tab{padding-inline:9px}.chat-actions small{font-size:11px}.chat-intro{padding-bottom:16px}}
+@media(max-height:560px){.chat-shell.empty{padding-bottom:0}.chat-intro .chat-icon{display:none}}
 @media(max-width:760px){#account-nav{margin-left:auto;gap:8px}#account-nav .btn{font-size:13px;padding:7px 10px;margin:0!important}.topbar h1{flex:1;min-width:172px}.topbar .snap{font-size:12px}}
 
 </style></head>
@@ -248,6 +289,7 @@ body:has(#editbox[open]){overflow:hidden}
 <div class="tabs">
  <button class="tab active" id="tab-apps" onclick="showView('apps')">Applications</button>
  <button class="tab" id="tab-dc" onclick="showView('dc')">Daily Check</button>
+ <button class="tab" id="tab-chat" onclick="showView('chat')">Chat</button>
 </div>
 <div role="alert" id="save-alert" hidden></div>
 
@@ -284,6 +326,41 @@ body:has(#editbox[open]){overflow:hidden}
  </div>
 </div>
 
+<div class="wrap hidden" id="view-chat">
+ <section id="chat-shell" class="chat-shell empty" aria-label="AI chat">
+  <div class="chat-intro">
+   <span class="chat-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M7 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4z"/><path d="M7.5 9h9m-9 4h5"/></svg></span>
+   <h2>How can I help with your job search?</h2>
+   <p>Paste a job description, practice an interview, or draft a follow-up.</p>
+  </div>
+  <div class="chat-head">
+   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M7 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4z"/></svg>
+   <h2>Job search assistant</h2>
+   <button class="plain" type="button" id="chat-clear" onclick="$('chat-clear-dialog').showModal()">Clear chat</button>
+  </div>
+  <div class="chat-scroll" id="chat-scroll" tabindex="0" aria-label="Conversation history">
+   <button class="btn ghost small" id="chat-older" type="button" onclick="loadChat(true)" hidden>Show earlier messages</button>
+   <div id="chat-log" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions"></div>
+  </div>
+  <div id="chat-status" role="status"></div>
+  <div id="chat-problem" role="alert" hidden><span id="chat-error"></span><button id="chat-reload" type="button" class="plain" onclick="loadChat()" hidden>Refresh chat</button></div>
+  <form id="chat-form" autocomplete="off" novalidate>
+   <div class="chat-input">
+    <textarea id="chat-text" rows="2" aria-label="Message" aria-describedby="chat-note" placeholder="Type a message or paste a job description…" required></textarea>
+    <div class="chat-actions">
+     <small id="chat-help">Enter to send · Shift + Enter for a new line</small>
+     <button class="btn" id="chat-send" type="submit"><span id="chat-send-label">Send</span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
+    </div>
+   </div>
+  </form>
+  <p class="chat-note" id="chat-note"></p>
+ </section>
+</div>
+<dialog id="chat-clear-dialog" aria-labelledby="chat-clear-title">
+ <h2 id="chat-clear-title">Clear this conversation?</h2>
+ <p class="muted">This removes all your chat messages and AI replies on every device. Your applications and contacts stay as they are.</p>
+ <div class="lightrow"><button type="button" class="btn ghost" onclick="$('chat-clear-dialog').close()" autofocus>Cancel</button><button type="button" class="btn danger" onclick="clearChat()">Clear messages</button></div>
+</dialog>
 <dialog id="auth-dialog" aria-labelledby="auth-title">
   <form id="auth-form" method="post">
    <div class="formhead"><h2 id="auth-title">Sign in</h2><div class="spacer"></div><button id="auth-close" type="button" class="plain" onclick="closeAuth()">Cancel</button></div>
@@ -737,9 +814,16 @@ function applyPosStatus(v){
  saveData();renderApps();renderCompany();
 }
 function showView(v){
- for(const k of ["apps","dc"]){
+ if(typeof history!=='undefined' && v!==activeView && (v==='chat'||activeView==='chat')){
+  const address=new URL(location.href);
+  if(v==='apps')address.searchParams.delete('view');else address.searchParams.set('view',v);
+  history.replaceState(null,'',address);
+ }
+ activeView=v;
+ for(const k of ["apps","dc","chat"]){
   $("view-"+k).classList.toggle("hidden",v!==k);$("tab-"+k).classList.toggle("active",v===k);$("tab-"+k).setAttribute("aria-pressed",String(v===k));
  }
+ if(v==="chat"){void loadChat();return}
  if(v==="dc"){renderCompanies();renderCompany()}else renderApps();
 }
 let POSW = {};
@@ -836,7 +920,7 @@ let signedIn=null,version=0,unsaved=false,saving=null,saveTimer,authBusy=false,a
 const hint=txt=>$('sync-status').textContent=txt;
 const notifyTabs=databaseHost&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('ronu-jobs-auth-v1'):null;
 async function requestTracker(body){
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),body?.action==='chatSend'?65000:15000);
  try{
   const res=await fetch('/api/tracker',{signal:controller.signal,method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
     ...(body?{headers:{'Content-Type':'application/json','X-Ronu-Tracker':'1'},body:JSON.stringify(body)}:{})});
@@ -909,7 +993,7 @@ function selectWorkspace(result){
  selApp=0;selPos=0;selCompany=DATA.companies[0]?.id||0;includeArchived=false;addCoOpen=false;editOpen=false;
  chipStatus='All';sortKey=null;sortDir=1;prepare();clearFilters(false);
  $('controls').innerHTML='';$('dcpanel').innerHTML='';$('companies').innerHTML='';
- clearError();header();showView(initialView);
+ clearError();header();showView(activeView);
 }
 function copyLocal(){
  if(!signedIn||DATA.companies.length||unsaved||saving)return;
@@ -969,29 +1053,140 @@ async function authenticate(event){
 }
 async function logOut(){
  if(!signedIn)return;
+ if(chatBusy==='send'||chatBusy==='clear')return;
+ if($('chat-text').value.trim()&&!confirm('Sign out and discard your unsent chat draft?'))return;
  if((unsaved||saving)&&!(await flushTracker()))return;
  const id=signedIn.id;
  $('logout').disabled=true;
  document.body.inert=true;
  try{
   await requestTracker({action:'logout',userId:id});
-  notifyTabs?.postMessage('session');DATA=null;document.body.replaceChildren();location.reload();
+  notifyTabs?.postMessage('session');signedIn=null;DATA=null;conversation=null;chatText.value='';document.body.replaceChildren();location.reload();
  }catch(e){document.body.inert=false;$('logout').disabled=false;showError('Sign-out failed. '+e.message,reloadButton)}
 }
-const initialView=new URLSearchParams(location.search).get('view')==='dc'?'dc':'apps';
+// This thread is fetched only when Chat is open. Never serialize it with DATA
+// or put its messages or drafts into the shared browser demo.
+let conversation=null,chatBusy='',chatRetry=null,chatStale=false;
+const chatText=$('chat-text');
+function resizeChat(){
+ chatText.style.height='auto';
+ chatText.style.height=Math.max(48,chatText.scrollHeight||0)+'px';
+ const tooLong=chatText.value.length>16000;
+ $('chat-help').textContent=tooLong?'Shorten your message to 16,000 characters.':'Enter to send · Shift + Enter for a new line';
+ $('chat-send').disabled=!!chatBusy||tooLong||!!(signedIn&&(!conversation||chatStale||!chatText.value.trim()));
+}
+function chatState(busy='',error=null){
+ chatBusy=busy;
+ $('chat-status').textContent=({load:'Loading conversation…',older:'Loading messages…',send:'Waiting for a reply…',clear:'Clearing chat…'})[busy]||'';
+ $('chat-problem').hidden=!error;
+ $('chat-error').textContent=error?.message||'';
+ $('chat-reload').hidden=!error||error.status===401;
+ $('chat-send-label').textContent=!signedIn?'Sign in to send':busy==='send'?'Sending…':'Send';
+ $('chat-older').disabled=$('chat-clear').disabled=!!busy;
+ chatText.readOnly=busy==='send'||busy==='clear';
+ if($('logout'))$('logout').disabled=chatText.readOnly;
+ resizeChat();
+}
+const chatDate=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function chatItem(m){
+ const mine=m.role==='user',date=new Date(m.created_at*1000);
+ return `<article class="chat-msg${mine?' mine':''}"><div class="chat-by"><b>${mine?'You':'AI assistant'}</b><time datetime="${date.toISOString()}">${esc(chatDate.format(date))}</time></div><p dir="auto">${esc(m.content)}</p></article>`;
+}
+function renderChat(pending){
+ const rows=conversation?.messages||[],scroller=$('chat-scroll');
+ $('chat-shell').classList.toggle('empty',!rows.length&&!pending);
+ $('chat-older').hidden=!conversation?.more;
+ $('chat-log').innerHTML=rows.map(chatItem).join('')+(pending?chatItem(pending):'');
+ scroller.scrollTop=scroller.scrollHeight;
+}
+async function loadChat(older=false){
+ if(chatBusy)return;
+ const scroller=$('chat-scroll'),oldHeight=scroller.scrollHeight,oldTop=scroller.scrollTop;
+ $('chat-form').hidden=!databaseHost;
+ if(!signedIn){
+  $('chat-note').innerHTML=databaseHost?'Sign in to save your conversation and get AI replies. Your draft stays here until you send it.':
+    '<a class="btn" href="https://jobs.ronu.one/?view=chat">Open private chat</a>';
+  conversation=null;chatRetry=null;chatStale=false;renderChat();chatState();return;
+ }
+ $('chat-note').textContent='Cloudflare AI uses recent chat messages. Your applications and contacts stay separate.';
+ if(older&&!conversation?.more)return;
+ chatState(older?'older':'load');
+ try{
+  const page=await requestTracker({action:'chatHistory',userId:signedIn.id,
+   ...(older?{before:conversation.messages[0].seq,thread:conversation.thread}:{})});
+  if(older){
+   if(page.thread!==conversation.thread||page.latest!==conversation.latest)
+    throw Object.assign(new Error('There are newer messages. Refresh the conversation.'),{status:409});
+   conversation.messages.unshift(...page.messages);conversation.more=page.more;
+   $('chat-older').hidden=!page.more;
+   $('chat-log').insertAdjacentHTML('afterbegin',page.messages.map(chatItem).join(''));
+   scroller.scrollTop=oldTop+scroller.scrollHeight-oldHeight;
+  }else{
+   // A lost response may already have been committed. Match the request ID,
+   // never content alone, before discarding a retried draft.
+   if(chatRetry&&page.thread===chatRetry.thread&&page.messages.some(m=>m.turn_id===chatRetry.turnId)&&chatText.value.trim()===chatRetry.text)chatText.value='';
+   conversation=page;chatStale=false;chatRetry=null;renderChat();
+  }
+  chatState();
+ }catch(e){if(!older||e.status===409||e.status===401)chatStale=true;chatState('',e)}
+}
+async function sendChat(event){
+ event.preventDefault();
+ if(chatBusy||!databaseHost)return;
+ if(!signedIn){authDialog(false);return}
+ const draft=chatText.value,text=draft.trim();
+ if(!text||draft.length>16000||!conversation||chatStale)return;
+ if(!chatRetry||chatRetry.text!==text||chatRetry.thread!==conversation.thread||chatRetry.latest!==conversation.latest){
+  chatRetry={action:'chatSend',userId:signedIn.id,thread:conversation.thread,latest:conversation.latest,turnId:crypto.randomUUID(),text};
+ }
+ chatText.value='';chatState('send');
+ renderChat({role:'user',content:text,created_at:Math.floor(Date.now()/1000)});
+ try{
+  const result=await requestTracker(chatRetry);
+  if(result.thread!==conversation.thread||result.latest!==conversation.latest+2||result.messages?.length!==2)throw new Error('Could not confirm your message. Refresh the conversation.');
+  conversation.messages.push(...result.messages);conversation.latest=result.latest;
+  chatRetry=null;chatState();renderChat();
+ }catch(e){
+  chatText.value=draft;chatStale=e.status===401||e.status===409;
+  renderChat();chatState('',e);
+ }
+ if(activeView==='chat')chatText.focus();
+}
+async function clearChat(){
+ $('chat-clear-dialog').close();
+ if(chatBusy||!signedIn||!conversation)return;
+ chatState('clear');
+ try{
+  const cleared=await requestTracker({action:'chatClear',userId:signedIn.id,thread:conversation.thread,latest:conversation.latest});
+  if(!cleared.cleared)throw new Error('Could not confirm the deletion. Refresh the conversation.');
+  conversation=null;chatRetry=null;chatStale=false;renderChat();chatState();
+  await loadChat();
+ }catch(e){chatStale=e.status===409||e.status===401;chatState('',e)}
+}
+$('chat-form').onsubmit=sendChat;
+chatText.addEventListener('input',resizeChat);
+chatText.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+  e.preventDefault();if(!e.repeat&&chatText.value.trim())$('chat-form').requestSubmit();
+ }
+});
+
+const requestedView=new URLSearchParams(location.search).get('view');
+const initialView=['dc','chat'].includes(requestedView)?requestedView:'apps';
+let activeView=initialView;
 async function startTracker(){
  applyColPrefs();
  if(databaseHost){
   document.body.inert=true;hint('Checking sign-in…');
   $('auth-form').onsubmit=authenticate;
   $('auth-dialog').addEventListener('cancel',e=>{e.preventDefault();closeAuth()});
-  window.addEventListener('beforeunload',e=>{if(signedIn&&(unsaved||saving)){e.preventDefault();e.returnValue=''}});
+  window.addEventListener('beforeunload',e=>{if(signedIn&&(unsaved||saving||chatBusy==='send'||chatText.value.trim())){e.preventDefault();e.returnValue=''}});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   document.addEventListener('visibilitychange',()=>{
     if(signedIn&&document.hidden&&unsaved&&!blocked)void flushTracker();
   });
   if(notifyTabs)notifyTabs.onmessage=()=>{
-    if(!unsaved&&!saving){document.body.replaceChildren();location.reload()}
+    if(!unsaved&&!saving){signedIn=null;conversation=null;chatText.value='';document.body.replaceChildren();location.reload()}
     else syncFailure(Object.assign(new Error('The session changed in another tab. Download your work before reloading.'),{status:409}));
   };
   try{
