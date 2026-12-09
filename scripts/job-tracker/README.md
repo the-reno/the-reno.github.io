@@ -4,10 +4,10 @@
 
 ## How to use it
 
-1. Choose **Create account** on Jobs. Choose a unique username and a password of at least 15 characters. Save both in a password manager. There is no email reset.
+1. Choose **Create account** on Jobs. Enter your email address and a password with at least 8 characters, one uppercase letter and one special character such as !, @ or #. A number is optional. Save your password securely. The email address serves as a sign-in ID. Email verification and password resets are unavailable.
 2. Start an application with a job description. Changes save to the account when the header says **Saved**.
 3. To copy a previously saved demo, choose **Import browser data** while the account is empty. Confirm the counts. This includes all local examples and leaves the browser copy intact. No browser records are imported automatically.
-4. On another device choose **Sign in**. Reload to fetch the latest data. If a save conflicts, download your unsaved changes before reloading, then reapply those edits.
+4. On another device choose **Sign in**. Enter your email address or select **Use an existing username** for an older account. Reload to fetch the latest data. If a save conflicts, download your unsaved changes before reloading, then reapply those edits.
 5. Sign out on shared computers. Signing out returns to the local demo. The public demo's **Reset demo** only resets browser data.
 
 ## Chat
@@ -38,7 +38,7 @@ erDiagram
 
 | Table | Main fields |
 | --- | --- |
-| `accounts` | User ID, unique username, password salt and verifier, revision, timestamps |
+| `accounts` | User ID, unique email or existing username, password salt and verifier, revision, timestamps |
 | `sessions` | Hash of an opaque session token, account ID, expiry |
 | `companies` | Company, portal URL, login status label, notes, last check |
 | `contacts` | Company ID, name, position, phone, email |
@@ -51,6 +51,8 @@ erDiagram
 | `tracker_schema` | Installed schema version |
 
 The [schema](../../docs/job-tracker/database/schema.js) uses composite foreign keys so company, position and contact references are constrained to the same account. [State mapping](../../docs/job-tracker/database/state.js) converts between the original table format and relational records. The [Pages Function](../../docs/job-tracker/functions/api/tracker.js) resolves the account from an expiring, HTTPS-only session. No database credentials belong in the HTML.
+
+New accounts use a trimmed, lowercase email in the existing unique `accounts.username` column. The account ID still owns the records. Registration validates the email and password in the form and on the server. The browser sends the password over HTTPS at registration so the server can enforce the rules and bind it to the browser's PBKDF2 output. D1 stores only the salt and verifier. Subsequent sign-ins send a derived proof. The original sign-in method stays available for accounts created with usernames.
 
 Each save checks the account revision and active session in an atomic D1 batch. A stale or mismatched session cannot overwrite another copy. Only changed values are updated. On a private save failure the page warns the user and offers a local download. It never silently switches private edits to demo storage.
 

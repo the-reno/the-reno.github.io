@@ -46,27 +46,49 @@ async function sessionFor(request,db,now){
   if(!token||!/^[a-f0-9]{64}$/.test(token))return null;
   return db.prepare('SELECT user_id,token_hash FROM sessions WHERE token_hash=? AND expires_at>?').bind(await hash(token),now).first();
 }
+function validEmail(value){
+  if(value.length>254)return false;
+  const parts=value.split('@');
+  if(parts.length!==2)return false;
+  const [local,domain]=parts,labels=domain.split('.');
+  return local.length<=64&&/^[a-z0-9!#$%&'*+\/=?^_\x60{|}~.-]+$/.test(local)&&
+    !local.startsWith('.')&&!local.endsWith('.')&&!local.includes('..')&&labels.length>1&&
+    labels.every(s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))&&
+    /^[a-z][a-z0-9-]+$/.test(labels.at(-1));
+}
+function validPassword(value){
+  return typeof value==='string'&&value.length<=256&&Array.from(value).length>=8&&
+    /\p{Lu}/u.test(value)&&/[\p{P}\p{S}]/u.test(value)&&!/[\r\n\0]/.test(value);
+}
+const passwordRule='Use at least 8 characters, including one uppercase letter and one special character like !, @ or #.';
+const oldUsername=value=>/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(value);
 async function authenticate(db,body,ip,now){
-  const {action,username,salt,proof}=body;
-  requireThat(typeof username==='string'&&/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(username),422,'Use a username of 3–40 letters, digits, dots, underscores or hyphens.');
+  const {action,salt}=body;
+  const username=typeof body.username==='string'?body.username.trim().toLowerCase():'';
+  const email=validEmail(username);
+  requireThat(email||(action!=='signup'&&oldUsername(username)),422,'Enter a valid email address.');
+  if(action==='signup')requireThat(validPassword(body.password),422,passwordRule);
   await throttle(db,'auth',ip,55,600,now);
   const user=await db.prepare('SELECT id,salt,verifier FROM accounts WHERE username=?').bind(username).first();
   if(action==='salt')return send({salt:user?.salt||random(16)});
+  let proof=body.proof;
   requireThat(typeof proof==='string'&&/^[a-f0-9]{64}$/.test(proof)&&typeof salt==='string'&&/^[a-f0-9]{32}$/.test(salt));
   const uid=user?.id||crypto.randomUUID();
-  // The browser stretches the passphrase with PBKDF2-HMAC-SHA256 and a random per-account salt.
-  // The verifier stored here is not the reusable login proof.
+  // Check the actual password during HTTPS registration. Bind it to the browser's
+  // salted PBKDF2 output. Email sign-in repeats this step locally and sends only
+  // the resulting proof. Existing usernames keep their original verifier.
+  if(action==='signup')proof=await hash('ronu-jobs-email-v1:'+proof+':'+body.password);
   const verifier=await hash('ronu-jobs-v1:'+uid+':'+salt+':'+proof);
   const start=[];
   if(action==='signup'){
     await throttle(db,'signup',ip,8,3600,now);
-    requireThat(!user,409,'That username is taken. Choose another or sign in.');
+    requireThat(!user,409,'That email is already registered. Sign in instead.');
     start.push(db.prepare('INSERT INTO accounts(id,username,salt,verifier,created_at,updated_at) VALUES(?,?,?,?,?,?)').bind(uid,username,salt,verifier,now,now));
   }else{
     await throttle(db,'login',username,14,600,now);
     const expected=user?.verifier||'0'.repeat(64);
     let diff=0;for(let i=0;i<64;i++)diff|=verifier.charCodeAt(i)^expected.charCodeAt(i);
-    requireThat(user&&user.salt===salt&&diff===0,401,'Incorrect username or password.');
+    requireThat(user&&user.salt===salt&&diff===0,401,email?'Incorrect email address or password.':'Incorrect username or password.');
   }
   const token=random(32),token_hash=await hash(token);
   const session={user_id:uid,token_hash};
@@ -75,7 +97,7 @@ async function authenticate(db,body,ip,now){
     await db.batch([...start,db.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(now),
         db.prepare('DELETE FROM auth_limits WHERE expires_at<=?').bind(now),create]);
   }catch(err){
-    if(action==='signup'&&String(err).includes('accounts.username'))throw new Problem(409,'That username is taken.');
+    if(action==='signup'&&String(err).includes('accounts.username'))throw new Problem(409,'That email is already registered. Sign in instead.');
     throw err;
   }
   return send(await loadAccount(db,session),200,token);

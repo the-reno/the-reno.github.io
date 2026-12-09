@@ -235,6 +235,8 @@ body:has(#editbox[open]){overflow:hidden}
 #auth-dialog p{margin:0}
 #auth-dialog .formfoot{justify-content:space-between}
 #auth-dialog .help{font-size:13px;color:var(--muted)}
+#auth-dialog #auth-legacy{margin-top:7px}
+#sync-status{min-width:0;overflow-wrap:anywhere}
 #save-alert .plain{margin-left:12px;color:var(--text);text-decoration:underline}
 #save-alert[hidden]{display:none}
 #start-empty{padding:14px 6px;line-height:1.6}
@@ -362,12 +364,15 @@ body:has(#editbox[open]){overflow:hidden}
  <div class="lightrow"><button type="button" class="btn ghost" onclick="$('chat-clear-dialog').close()" autofocus>Cancel</button><button type="button" class="btn danger" onclick="clearChat()">Clear messages</button></div>
 </dialog>
 <dialog id="auth-dialog" aria-labelledby="auth-title">
-  <form id="auth-form" method="post">
+  <form id="auth-form" method="post" novalidate>
    <div class="formhead"><h2 id="auth-title">Sign in</h2><div class="spacer"></div><button id="auth-close" type="button" class="plain" onclick="closeAuth()">Cancel</button></div>
    <div class="formbox">
     <p id="auth-intro"></p>
-    <label>Username<input id="username" name="username" type="text" required minlength="3" maxlength="40" autocapitalize="none" autocomplete="username" spellcheck="false" autofocus></label>
-    <label>Password<input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+    <div>
+     <label><span id="login-label">Email address</span><input id="username" name="username" type="email" required maxlength="254" autocapitalize="none" autocomplete="username" spellcheck="false" autofocus></label>
+     <button class="plain" type="button" id="auth-legacy" hidden>Use an existing username</button>
+    </div>
+    <label>Password<input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password" aria-describedby="auth-hint"></label>
     <p class="help" id="auth-hint"></p>
     <div class="formerror" id="auth-error" role="alert"></div>
    </div>
@@ -1009,18 +1014,45 @@ function closeAuth(){
  if(authBusy)return;
  $('auth-dialog').close();$('auth-form').reset();$('auth-error').textContent='';
 }
-function authDialog(create){
+function validEmail(value){
+  if(value.length>254)return false;
+  const parts=value.split('@');
+  if(parts.length!==2)return false;
+  const [local,domain]=parts,labels=domain.split('.');
+  return local.length<=64&&/^[a-z0-9!#$%&'*+\/=?^_\x60{|}~.-]+$/.test(local)&&
+    !local.startsWith('.')&&!local.endsWith('.')&&!local.includes('..')&&labels.length>1&&
+    labels.every(s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))&&
+    /^[a-z][a-z0-9-]+$/.test(labels.at(-1));
+}
+function validPassword(value){
+  return typeof value==='string'&&value.length<=256&&Array.from(value).length>=8&&
+    /\p{Lu}/u.test(value)&&/[\p{P}\p{S}]/u.test(value)&&!/[\r\n\0]/.test(value);
+}
+const passwordRule='Use at least 8 characters, including one uppercase letter and one special character like !, @ or #.';
+const oldUsername=value=>/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(value);
+function authDialog(create,legacy=false){
+ if(authBusy)return;
  authAction=create?'signup':'login';
+ const field=$('username');
+ if((field.type==='text')!==legacy)field.value='';
+ field.type=legacy?'text':'email';
+ field.inputMode=legacy?'text':'email';
+ field.maxLength=legacy?40:254;
+ $('login-label').textContent=legacy?'Username':'Email address';
+ $('auth-legacy').hidden=create;
+ $('auth-legacy').textContent=legacy?'Use an email address':'Use an existing username';
+ $('auth-legacy').onclick=()=>authDialog(false,!legacy);
  $('auth-title').textContent=$('auth-submit').textContent=create?'Create account':'Sign in';
- $('auth-intro').textContent=create?'Start an empty private tracker. Open it on any device using your username and password.':'Sign in to your private Job Tracker.';
- $('auth-hint').textContent=create?'Use 3–40 letters, numbers, dots, underscores or hyphens for your username. Choose a password of at least 15 characters. Save it securely. Email recovery is unavailable.':'Use the username and password you chose for Job Tracker.';
+ $('auth-intro').textContent=create?'Use your email address to sign in on any device.':'Sign in to your private Job Tracker.';
+ $('auth-hint').textContent=create?passwordRule+' Password recovery is unavailable.':(legacy?'Use the username and password you chose when you signed up.':'');
+ $('auth-hint').hidden=!$('auth-hint').textContent;
  $('auth-error').textContent='';$('password').value='';
  $('password').autocomplete=create?'new-password':'current-password';
- $('password').minLength=create?15:1;
+ $('password').minLength=create?8:1;
  $('auth-switch').textContent=create?'Sign in instead':'Create account';
  $('auth-switch').onclick=()=>authDialog(!create);
  if(!$('auth-dialog').open)$('auth-dialog').showModal();
- $('username').focus();
+ field.focus();
 }
 function asHex(bytes){return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
 async function deriveProof(password,username,salt){
@@ -1033,21 +1065,32 @@ async function deriveProof(password,username,salt){
 async function authenticate(event){
  event.preventDefault();if(authBusy)return;
  const username=$('username').value.trim().toLowerCase(),password=$('password').value,action=authAction;
- if(!/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(username))return $('auth-error').textContent='Use 3–40 characters. Start with a letter or number.';
- if(action==='signup'&&Array.from(password).length<15)return $('auth-error').textContent='Use at least 15 characters for your password.';
+ const legacy=action==='login'&&$('username').type==='text';
+ if(legacy?!oldUsername(username):!validEmail(username)){
+  $('auth-error').textContent=legacy?'Enter your existing username.':'Enter a valid email address.';
+  $('username').focus();return;
+ }
+ if(!password||action==='signup'&&!validPassword(password)){
+  $('auth-error').textContent=action==='signup'?passwordRule:'Enter your password.';
+  $('password').focus();return;
+ }
  authBusy=true;
- for(const k of ['auth-submit','auth-close','auth-switch','username','password'])$(k).disabled=true;
+ for(const k of ['auth-submit','auth-close','auth-switch','auth-legacy','username','password'])$(k).disabled=true;
  $('auth-submit').textContent=action==='signup'?'Creating…':'Signing in…';$('auth-error').textContent='';
  try{
   const salt=action==='signup'?asHex(crypto.getRandomValues(new Uint8Array(16))):(await requestTracker({action:'salt',username})).salt;
-  const proof=await deriveProof(password,username,salt);
-  const result=await requestTracker({action,username,salt,proof});
+  let proof=await deriveProof(password,username,salt);
+  if(action==='login'&&!legacy){
+   const bytes=new TextEncoder().encode('ronu-jobs-email-v1:'+proof+':'+password);
+   proof=asHex(await crypto.subtle.digest('SHA-256',bytes));
+  }
+  const result=await requestTracker({action,username,salt,proof,...(action==='signup'?{password}:{})});
   $('auth-dialog').close();$('auth-form').reset();
   selectWorkspace(result);notifyTabs?.postMessage('session');
  }catch(e){$('auth-error').textContent=e.message}
  finally{
   authBusy=false;
-  for(const k of ['auth-submit','auth-close','auth-switch','username','password'])$(k).disabled=false;
+  for(const k of ['auth-submit','auth-close','auth-switch','auth-legacy','username','password'])$(k).disabled=false;
   $('auth-submit').textContent=action==='signup'?'Create account':'Sign in';
  }
 }

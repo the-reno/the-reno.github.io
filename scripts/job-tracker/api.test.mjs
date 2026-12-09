@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {LocalD1} from './local-d1.mjs';
 import {onRequest} from '../../docs/job-tracker/functions/api/tracker.js';
-import {randomBytes} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 const db=new LocalD1(),base='https://jobs.ronu.one';
 function credentials(username) {
-  return {username,salt:randomBytes(16).toString('hex'),proof:randomBytes(32).toString('hex')};
+  return {username,password:'A!abcdef',salt:randomBytes(16).toString('hex'),proof:randomBytes(32).toString('hex')};
 }
-const a=credentials('first-test'),b=credentials('second-test');
+const a=credentials('first+test@example.com'),b=credentials('second-test@example.org');
+function login({username,salt,proof,password}){
+  return {action:'login',username,salt,proof:createHash('sha256').update('ronu-jobs-email-v1:'+proof+':'+password).digest('hex')};
+}
 async function call(status,body,cookie='',origin=base,host=base){
   const headers={cookie};
   if(body)Object.assign(headers,{Origin:origin,'Content-Type':'application/json','X-Ronu-Tracker':'1'});
@@ -22,10 +25,21 @@ assert.equal((await call(200)).user,null);
 await call(401,{action:'save'});
 await call(403,{action:'signup',...a},'','https://untrusted.example');
 await call(404,null,'',base,'https://untrusted.example');
-const alice=await call(200,{action:'signup',...a});
+for(const username of ['first-test','no@domain','two@@example.com','a b@site.com','x@-test.net','a..b@test.net','.foo@site.net','x'.repeat(65)+'@example.com']){
+  await call(422,{action:'signup',...a,username});
+}
+for(const password of ['A!bcdef','abcdefg!','Abcdefgh','Abcdefg ','Abcdefg1',null,undefined]){
+  await call(422,{action:'signup',...a,password});
+}
+const alice=await call(200,{action:'signup',...a,username:'  FIRST+Test@Example.Com  '});
+assert.equal(alice.user.username,a.username);
+assert.ok(!JSON.stringify(alice).includes(a.password));
+const accountRow=db.sqlite.prepare('SELECT * FROM accounts WHERE id=?').get(alice.user.id);
+assert.ok(!JSON.stringify(accountRow).includes(a.password));
+assert.notEqual(accountRow.verifier,login(a).proof);
 const bob=await call(200,{action:'signup',...b});
-await call(409,{action:'signup',...a});
-await call(401,{action:'login',...a,proof:b.proof});
+await call(409,{action:'signup',...a,username:a.username.toUpperCase()});
+await call(401,{...login(a),proof:a.proof});
 assert.deepEqual(alice.state.companies,[]);
 assert.notEqual(alice.user.id,bob.user.id);
 assert.equal((await call(200,{action:'salt',username:a.username})).salt,a.salt);
@@ -43,7 +57,7 @@ const check=await call(200,null,alice.cookie);
 assert.deepEqual(check.state,state);
 assert.deepEqual((await call(200,null,bob.cookie)).state.companies,[]);
 await call(401,save,bob.cookie);
-const second=await call(200,{action:'login',...a});
+const second=await call(200,{...login(a),username:a.username.toUpperCase()});
 assert.deepEqual(second.state,state);
 state.companies[0].name='Other account';
 await call(200,{...save,userId:bob.user.id},bob.cookie);
@@ -78,7 +92,7 @@ assert.equal((await call(200,null,bob.cookie)).state.companies[0].contacts[0].na
 assert.equal(db.sqlite.prepare('SELECT verifier FROM accounts WHERE id=?').get(alice.user.id).verifier===a.proof,false);
 db.sqlite.exec('UPDATE sessions SET expires_at=0');
 assert.equal((await call(200,null,second.cookie)).user,null);
-for(let i=0;i<12;i++)await call(401,{action:'login',...a,proof:b.proof});
-await call(429,{action:'login',...a,proof:b.proof});
-console.log('Passed: schema, signup, second browser, user isolation, data roundtrip, logout, stale writes, rollback, invalid links, limits and expiry.');
+for(let i=0;i<12;i++)await call(401,{...login(a),proof:b.proof});
+await call(429,{...login(a),proof:b.proof});
+console.log('Passed: email normalization, password policy, schema, signup, second browser, user isolation, data roundtrip, logout, stale writes, rollback, invalid links, limits and expiry.');
 

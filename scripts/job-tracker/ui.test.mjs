@@ -78,8 +78,8 @@ console.log("Passed classic tracker checks for original settings, job capture, c
 
 import {LocalD1} from './local-d1.mjs';
 import {onRequest} from '../../docs/job-tracker/functions/api/tracker.js';
-const db=new LocalD1(),origin='https://jobs.ronu.one',name='cloud-test';
-const phrase=crypto.randomUUID()+crypto.randomUUID();
+const db=new LocalD1(),origin='https://jobs.ronu.one',name='cloud+test@example.org';
+const phrase='A!bcdefg';
 function client(){
  let cookie='',offline=false,dropReply=false;
  const calls=[];
@@ -88,6 +88,8 @@ function client(){
  async fetch(url,opts){
    if(offline)throw new Error('offline');
    const request=new Request(origin+url,{...opts,headers:{...opts.headers,origin,cookie}});
+   const action=opts.body&&JSON.parse(opts.body);
+   if(action&&action.action!=='signup')assert.equal(Object.hasOwn(action,'password'),false);
    const r=await onRequest({request,env:{JOBS_DB:db,AI}});
    if(dropReply){dropReply=false;throw new Error('lost reply')}
    if(r.headers.has('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0];
@@ -97,12 +99,41 @@ function client(){
 }
 async function auth(ui,signup){
  await ui.run('started');ui.run('authDialog('+signup+')');
- ui.$('username').value=name;ui.$('password').value=phrase;
+ assert.equal(ui.$('username').type,'email');
+ assert.equal(ui.$('password').minLength,signup?8:1);
+ assert.equal(ui.$('auth-legacy').hidden,signup);
+ ui.$('username').value=signup?'  CLOUD+Test@Example.org  ':name;ui.$('password').value=phrase;
  await ui.run('authenticate({preventDefault(){}})');
  assert.equal(ui.$('auth-error').textContent,'');
  assert.equal(ui.run('signedIn.username'),name);
 }
 const deviceA=client(),deviceB=client(),first=deviceA.boot();
+// Older accounts used the username as part of the PBKDF2 salt. They keep that exact input.
+const legacy=client().boot();
+await legacy.run('started');legacy.run('authDialog(false,true)');
+assert.equal(legacy.$('username').type,'text');
+const oldSalt='c'.repeat(32),oldName='older-user',oldPass='an older long passphrase';
+const oldProof=await legacy.run("deriveProof("+JSON.stringify(oldPass)+",'older-user','"+oldSalt+"')");
+const oldHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ronu-jobs-v1:old-account:'+oldSalt+':'+oldProof));
+db.sqlite.prepare('INSERT INTO accounts(id,username,salt,verifier,created_at,updated_at) VALUES(?,?,?,?,0,0)')
+  .run('old-account',oldName,oldSalt,Buffer.from(oldHash).toString('hex'));
+legacy.$('username').value=oldName;legacy.$('password').value=oldPass;
+await legacy.run('authenticate({preventDefault(){}})');
+assert.equal(legacy.run('signedIn.id'),'old-account');
+await legacy.run('logOut()');
+await first.run('started');first.run('authDialog(true)');
+for(const [identifier,pwd,pattern] of [
+ [oldName,phrase,/email address/],[name,'A!short',/8 characters/],[name,'onlylower!',/uppercase/],
+ [name,'OnlyLetters',/special character/],[name,'A spaces',/special character/]
+]){
+ first.$('username').value=identifier;first.$('password').value=pwd;
+ await first.run('authenticate({preventDefault(){}})');
+ assert.match(first.$('auth-error').textContent,pattern);
+ assert.equal(first.run('signedIn'),null);
+}
+assert.equal(first.run("validPassword('Éabcdef!')"),true);
+assert.equal(first.run("validPassword('Aabcdef_')"),true);
+assert.equal(first.run("validPassword('Xlonger!phrase')"),true);
 const before=storage.get('jt-demo-v1');
 await auth(first,true);
 assert.equal(first.run("DATA.applications.length"),0);
@@ -177,5 +208,6 @@ await reloadA.run('logOut()');
 const guest=deviceA.boot();await guest.run('started');
 assert.equal(guest.run('signedIn'),null);assert.equal(guest.run("DATA.companies.some(c=>c.name==='Private Firm')"),false);
 assert.equal(guest.run("DATA.applications.length"),9);
-console.log('Passed end-to-end account, import, offline, unsaved edits, concurrent tabs, two devices, logout and demo isolation tests.');
+assert.ok(!JSON.stringify([...storage]).includes(phrase));
+console.log('Passed existing username compatibility, eight-character email signup, end-to-end account, import, offline, unsaved edits, concurrent tabs, two devices, logout and demo isolation tests.');
 

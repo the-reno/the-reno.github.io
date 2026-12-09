@@ -31,7 +31,7 @@ async function call(user,body,status=200,provider=ai,origin=site){
   return {...json,cookie:result.headers.get('set-cookie')?.split(';')[0]};
 }
 async function signup(username){
-  const result=await call(null,{action:'signup',username,proof:'a'.repeat(64),salt:'b'.repeat(32)});
+  const result=await call(null,{action:'signup',username:username+'@example.org',password:'New-User',proof:'a'.repeat(64),salt:'b'.repeat(32)});
   return {id:result.user.id,cookie:result.cookie};
 }
 const a=await signup('alpha'),b=await signup('bravo'),history={action:'chatHistory'};
