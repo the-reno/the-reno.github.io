@@ -1,0 +1,81 @@
+{
+ "majorDimension": "ROWS",
+ "range": "'Daily Check'!A1:J1000",
+ "retrieved_at": {
+  "note": "anonymized copy, few examples, salaries set to 100"
+ },
+ "values": [
+  [
+   "Company",
+   "Position",
+   "Location",
+   "Salary",
+   "Posting URL",
+   "Date Added"
+  ],
+  [
+   "Sterling & Vance",
+   "FX-as-a-Service (FXaaS) Sales Strat, Vice President",
+   "New York, NY",
+   "$100 to $100",
+   "https://example.com/item/1066",
+   "19/02/2027"
+  ],
+  [
+   "Cobalt Ridge Bank",
+   "Senior LATAM Sales/Relationship Manager, ETFs (DWS/Xtrackers)",
+   "New York, NY",
+   "$100 - $100",
+   "https://example.com/item/1068",
+   "15/02/2027"
+  ],
+  [
+   "Cobalt Ridge Bank",
+   "US Rates Insurance Sales, Institutional Client Group Rates Sales Americas (Vice President)",
+   "New York, NY",
+   "$100 - $100",
+   "https://example.com/item/1069",
+   "15/02/2027"
+  ],
+  [
+   "Cobalt Ridge Bank",
+   "Emerging Markets Trader (Director)",
+   "New York, NY",
+   "$100 - $100",
+   "https://example.com/item/1070",
+   "15/02/2027"
+  ],
+  [
+   "Cobalt Ridge Bank",
+   "Foreign Exchange Prime Brokerage, Product Specialist (Vice President)",
+   "New York, NY",
+   "$100 - $100",
+   "https://example.com/item/1071",
+   "15/02/2027"
+  ],
+  [
+   "Cobalt Ridge Bank",
+   "Flow FX LATAM, Global Emerging Markets Local Markets FX Trader (Director)",
+   "New York, NY",
+   "$100 - $100",
+   "https://example.com/item/1072",
+   "15/02/2027"
+  ],
+  [
+   "Atlas North",
+   "Derivatives/Middle Office Trade Support, Associate/AVP",
+   "New York, NY",
+   "$100 to $100",
+   "https://example.com/item/1074",
+   "18/02/2027"
+  ],
+  [
+   "Atlas North",
+   "Corporate & Commercial Loan Middle Office, Vice President",
+   "Tampa, FL",
+   "$100 to $100",
+   "https://example.com/item/1075",
+   "18/02/2027"
+  ]
+ ]
+}
