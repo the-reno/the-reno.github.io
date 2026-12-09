@@ -129,6 +129,94 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
 .coform select,.coform textarea{background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;width:100%}
 .posform{margin-top:18px;max-width:640px}
 .posform input{width:100%;background:var(--inset);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 11px;font-size:14px}
+
+/* Classic tracker additions */
+button:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.plain{color:var(--accent);border:0;background:none;padding:0;cursor:pointer;text-align:left;font-size:13px}
+.plain:hover{text-decoration:underline}
+.hlink{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+.hlink:hover{color:var(--accent);text-decoration:underline}
+.srow,.secthead,.posactions,.loginrow,.dcpanel h2{flex-wrap:wrap}
+.detail,.posdetail,.kv,.contactgrid td{overflow-wrap:anywhere}
+.detail .srow{gap:8px}
+.srow select{max-width:100%;min-height:30px}
+.detail .dates .kv,.grid2>.kv{min-width:0}
+.detail .dates .box{padding-inline:7px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.detail .grid2 .kv{margin:0 0 8px}
+.detail .kv{margin:8px 0}
+.pill.Offer{background:#123324;color:#3fb96f;border:1px solid #1e5c38}
+.pill.ReadytoSubmit{background:#1d2c4d;color:#7aa5ec;border:1px solid #2f4a7d}
+.detail details,.posdetail details{border-top:1px solid var(--border);padding:9px 0 5px;margin-top:5px}
+summary{cursor:pointer;font-size:13px;color:var(--accent);width:fit-content}
+input.box,select.box,textarea.box,.formbox input,.formbox select,.formbox textarea,.detail select,.posdetail select{width:100%;background:var(--inset);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;min-width:0}
+.srow select,.posdetail select{font-size:13px;width:auto;padding:5px 7px}
+.detail select.box{width:100%;font-size:14px}
+textarea.box{display:block}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 12 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2398a1ad' stroke-width='1.4'/%3E%3C/svg%3E")!important;background-position:right 8px center!important;background-size:11px 7px!important;background-repeat:no-repeat!important;padding-right:23px!important}
+.box input[type=date],input[type=date]{color-scheme:dark}
+.lightrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lightrow .wide{flex:1;min-width:115px}
+.k.lightrow{display:flex}
+.lightrow .right{margin-left:auto}
+.k{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.lightrow small{font-size:13px}
+.note-log{max-height:200px;overflow:auto}
+.logline{padding:8px 0;border-bottom:1px solid var(--border);white-space:pre-wrap}
+.logline span{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.descText{white-space:pre-wrap;max-height:235px;overflow:auto;margin-top:9px;overflow-wrap:anywhere}
+.contactwrap{max-width:1056px}
+.contacttable{border:1px solid var(--border);border-radius:10px;background:var(--panel);overflow:auto}
+.contactgrid{table-layout:fixed;min-width:650px}
+.contactgrid tr:last-child td{border-bottom:0}
+.contactgrid th:last-child,.contactgrid td:last-child{width:62px}
+.contactgrid th:nth-child(4){width:29%}
+.contactgrid th:nth-child(3){width:21%}
+.contactgrid td{vertical-align:middle}
+.contactwrap .secthead{margin-top:20px}
+.panel-links{display:flex;gap:6px 12px;flex-wrap:wrap;margin-bottom:7px}
+.panel-links a{max-width:100%}
+.kv .box:empty::after{content:"—";color:var(--muted)}
+#editbox{padding:0;color:var(--text);border:1px solid var(--border);background:var(--panel);border-radius:10px;width:min(610px,95vw);max-height:92dvh;box-shadow:0 12px 60px #0007}
+#editbox::backdrop{background:#05080db0}
+body:has(#editbox[open]){overflow:hidden}
+.formhead,.formfoot{display:flex;gap:10px;align-items:center;padding:13px 18px;position:sticky;z-index:5;background:var(--panel)}
+.formhead{border-bottom:1px solid var(--border);top:0}
+.formhead h2{font-size:17px;margin:0}
+.formfoot{border-top:1px solid var(--border);bottom:0}
+.formbox{padding:15px 18px;display:grid;gap:12px}
+.formbox label{display:block;min-width:0;color:var(--muted);font-size:13px}
+.formbox input,.formbox select,.formbox textarea{display:block;font:inherit;font-size:14px;color:var(--text);margin-top:5px}
+.formbox textarea{resize:vertical;line-height:1.5}
+.formbox .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.formbox .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.formbox details{margin-top:0}
+.formbox details[open] summary{margin-bottom:8px}
+.formbox details label+label{margin-top:8px}
+.formerror{color:#e99b91;font-size:13px;max-width:100%;overflow-wrap:anywhere}
+.formerror:empty{display:none}
+.minibtn{padding:5px 10px;font-size:13px}
+#save-alert{padding:9px 18px;background:#3d2408;color:#f0a832;border-bottom:1px solid #6e4a12}
+.noRows{padding:22px 12px;text-align:center;color:var(--muted);white-space:normal!important}
+#apps-table .row .pill,#pos-table .row .pill{max-width:100%;white-space:normal;line-height:1.35}
+#apps-table{min-width:610px}
+#apps-table.show-extra{min-width:840px}
+#pos-table{min-width:492px}
+#apps-table .row td:first-child,#apps-table .row td:nth-child(2),#pos-table .row td:first-child{white-space:normal;overflow-wrap:anywhere}
+#pos-table td,#pos-table th{padding-inline:9px}
+#apps-table td,#apps-table th{padding-inline:10px}
+#pos-table .row td:nth-child(3),#apps-table .row td:nth-child(n+5):not(:last-child){font-size:13px}
+#pos-table .row td:nth-child(3){padding-inline:3px;font-size:12px;font-variant-numeric:tabular-nums}
+#pos-table .row td:last-child{padding-inline:5px}
+#pos-table .row td:last-child .pill{padding-inline:6px;overflow-wrap:anywhere}
+#pos-table th:nth-child(3){padding-left:4px}
+.postable{min-width:0}
+.dcpanel h2 .portal{margin-left:0}
+.notesbox{max-width:640px}
+.comp span:first-child{overflow-wrap:anywhere}
+.rz:hover{background:rgba(143,180,236,.28)}
+@media (max-width:1250px){.poswrap{flex-wrap:wrap}.postable,.posdetail{flex:1 1 100%;width:100%;max-width:720px}.companies{width:260px}.detail{width:365px}}
+@media (max-width:1010px){.split{flex-direction:column;gap:14px}.listpane{max-height:395px;width:100%;flex:auto}.detail{width:100%;margin:0}.detail .dates .box{padding-inline:9px}.toolbar{gap:8px}.toolbar input[type=text]{width:min(295px,48vw)}.companies{width:220px}}
+@media (max-width:760px){.topbar{flex-wrap:wrap;padding:10px 12px}.topbar .snap{order:3;margin:0;width:100%}.topbar .btn{margin-left:auto!important;padding:6px 10px}.topbar h1{font-size:15px}.tabs{gap:12px;padding:10px 12px 0}.wrap{padding:12px}.dc{display:block}.companies{max-height:175px;width:100%;padding-right:0;border-right:0;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:13px}.dcpanel{padding-left:0}.toolbar input[type=text]{width:100%;flex:1 1 100%}.detail{padding:12px}.detail .dates .box{padding-inline:5px;font-size:12px}.dates{gap:5px}.formbox .grid3,.formbox .grid2{grid-template-columns:1fr}.detail .srow select{max-width:100%}.toolbar .btn{padding:8px 10px}.tab{font-size:14px}.formhead,.formfoot,.formbox{padding:12px}.toolbar{row-gap:10px}#editbox .btn{padding:8px 11px}.colmenu{right:auto;left:-60px}}
 </style></head>
 <body>
 <div class="topbar"><span class="logo"></span><h1>Job Applications Tracker</h1><span class="snap">HTML Interactive demo &middot; changes save in this browser</span><button class="btn" style="margin-left:12px" onclick="resetDemo()">Reset demo</button></div>
@@ -136,12 +224,13 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
  <button class="tab active" id="tab-apps" onclick="showView('apps')">Applications</button>
  <button class="tab" id="tab-dc" onclick="showView('dc')">Daily Check</button>
 </div>
+<div role="alert" id="save-alert" hidden></div>
 
 <div class="wrap" id="view-apps">
  <div class="toolbar">
-  <input type="text" id="appsearch" placeholder="Search anything: company, role, area, location, status..." oninput="renderApps()">
+  <input type="text" id="appsearch" placeholder="Search company, role, status or keywords" oninput="renderApps()">
   <span class="small muted" id="appcount"></span>
-  <div class="spacer"></div>
+  <button class="plain" id="clear" onclick="clearFilters()" hidden>Clear filters</button><div class="spacer"></div>
   <div class="colwrap"><button class="btn ghost" onclick="toggleColMenu()">Columns</button>
    <div class="colmenu hidden" id="colmenu">
     <label><input type="checkbox" id="cv-loc" onchange="toggleCol('loc',this.checked)"> Location</label>
@@ -170,30 +259,124 @@ textarea.box{width:100%;color:var(--text);font:inherit;resize:vertical;min-heigh
  </div>
 </div>
 
+<dialog id="editbox" aria-labelledby="dialog-title"><form id="record-form">
+<div class="formhead"><h2 id="dialog-title"></h2><div class="spacer"></div><button type="button" class="plain" onclick="dismiss()" aria-label="Close">Close</button></div>
+<div class="formbox" id="controls"></div>
+<div class="formfoot"><div class="formerror" id="error" role="alert"></div><div class="spacer"></div><button type="button" class="btn ghost" onclick="dismiss()">Cancel</button><button type="submit" id="commit" class="btn">Add application</button></div>
+</form></dialog>
 <script>
 const SEED_DATA = {"companies": [{"name": "Atlas North", "url": "https://example.com/item/1049", "login": "Not set up", "notes": "", "last_checked": "18 Feb 2027", "count": 3, "id": 1}, {"name": "Cobalt Ridge Bank", "url": "https://example.com/item/1043", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 6, "id": 2}, {"name": "Northbridge Bank", "url": "https://example.com/item/1041", "login": "Saved", "notes": "", "last_checked": "18 Feb 2027", "count": 4, "id": 3}, {"name": "Sterling & Vance", "url": "https://example.com/item/1045", "login": "Not set up", "notes": "", "last_checked": "19 Feb 2027", "count": 2, "id": 4}], "positions": [[4, "", "FX-as-a-Service (FXaaS) Sales Strat, Vice President", "New York, NY", "$100 to $100", "2027-02-19", null, "https://example.com/item/1066"], [2, "", "Senior LATAM Sales/Relationship Manager, ETFs (DWS/Xtrackers)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1068"], [2, "", "US Rates Insurance Sales, Institutional Client Group Rates Sales Americas (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1069"], [2, "", "Emerging Markets Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1070"], [2, "", "Foreign Exchange Prime Brokerage, Product Specialist (Vice President)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1071"], [2, "", "Flow FX LATAM, Global Emerging Markets Local Markets FX Trader (Director)", "New York, NY", "$100 - $100", "2027-02-15", null, "https://example.com/item/1072"], [1, "", "Derivatives/Middle Office Trade Support, Associate/AVP", "New York, NY", "$100 to $100", "2027-02-18", null, "https://example.com/item/1074"], [1, "", "Corporate & Commercial Loan Middle Office, Vice President", "Tampa, FL", "$100 to $100", "2027-02-18", null, "https://example.com/item/1075"], [1, "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "$100 to $100", "2027-02-20", "Found", "https://example.com/item/1097"], [2, "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "$100 to $100", "2027-02-19", "Resume Tailored", "https://example.com/item/1018"], [3, "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1026"], [3, "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1024"], [3, "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1016"], [3, "FX Products", "Director, Product Management - FX Payments", "New York, NY", "$100 to $100", "2027-02-18", "Submitted", "https://example.com/item/1014"], [4, "Structuring", "LatAm Structuring Vice President", "New York", "$100 - $100", "2027-02-15", "Submitted", "https://example.com/item/1000"]], "applications": [["Atlas North", "Corporate Banking", "LatAm Planning & Portfolio Management Administrator, Associate, GCIB", "New York, NY", "2027-02-20", "", "", "Found", "2027-02-20", "$100 to $100", "https://example.com/item/1097", "", "", ""], ["Cobalt Ridge Bank", "FX Trading", "Global Emerging Markets Local Markets Foreign Exchange Trader, Director", "New York, NY", "2027-02-19", "2027-02-12", "", "Resume Tailored", "2027-02-19", "$100 to $100", "https://example.com/item/1018", "Daniel Costa - Cobalt Ridge Bank - GEM Local Markets FX Trader Director - Resume.pdf", "https://example.com/item/1019", "Review tailored resume, then create Cobalt Ridge Bank Workday account (no reset email arrived) and fill, stop at review"], ["Northbridge", "FX Sales", "Commercial Bank FX Salesperson", "New York, NY", "2027-02-18", "2027-01-23", "2027-01-18", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1026", "Daniel Costa - Northbridge - Commercial Bank FX Salesperson - Resume.pdf", "https://example.com/item/1027", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Services Global Solution Sales Senior Manager, Industrials - Director", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1024", "Daniel Costa - Northbridge - Services Global Solution Sales Director - Resume.pdf", "https://example.com/item/1025", "Submitted Dec 8, 2026; Northbridge HR confirmation email received 9:56 PM ET. Awaiting a response."], ["Northbridge", "Trade Finance", "Director, Payables Finance Fee Income & Infrastructure Monetization", "New York, NY", "2027-02-18", "2027-02-12", "2027-02-19", "Submitted", "2027-02-19", "$100 to $100", "https://example.com/item/1016", "Daniel Costa - Northbridge - Payables Finance Director - Resume.pdf", "https://example.com/item/1017", "Submitted by Dan on Dec 8, 2026; confirmation received. Awaiting a response."], ["Northbridge", "FX Products", "Director, Product Management - FX Payments", "New York, NY", "2027-02-18", "2027-02-11", "2027-02-18", "Submitted", "2027-02-18", "$100 to $100", "https://example.com/item/1014", "Daniel Costa - Northbridge - FX Payments Director - Resume.pdf", "https://example.com/item/1015", "Submitted Dec 7, 2026; confirmation received. Awaiting a response."], ["Sterling & Vance", "Structuring", "LatAm Structuring Vice President", "New York", "2027-02-15", "", "", "Submitted", "2026-10-12", "$100 - $100", "https://example.com/item/1000", "Daniel Costa - Sterling & Vance - LatAm Structuring VP - Resume.pdf", "https://example.com/item/1001", "Already applied July 31, 2026 (portal blocks duplicate). No response since. Next: direct outreach to the LatAm Structuring team or recruiter."]]};
 let DATA = (function(){ try{ const s = localStorage.getItem("jt-demo-v1"); if(s){ return JSON.parse(s); } }catch(e){} return JSON.parse(JSON.stringify(SEED_DATA)); })();
-function resetDemo(){ try{ Object.keys(localStorage).filter(function(k){ return k.indexOf("jt-demo")===0; }).forEach(function(k){ localStorage.removeItem(k); }); localStorage.setItem("jt-demo-v1", JSON.stringify(SEED_DATA)); }catch(e){} location.reload(); }
-function linkedApp(p){ if(!p || !p[7]) return null; return DATA.applications.find(function(a){ return a[10]===p[7]; }) || null; }
-function posStatus(p){ const a = linkedApp(p); return a ? a[7] : (p ? (p[6]||null) : null); }
-function saveData(){ try{ localStorage.setItem("jt-demo-v1", JSON.stringify(DATA)); }catch(e){} }
-function todayISO(){ return new Date().toISOString().slice(0,10); }
-const STATUSES = ["Found","Resume Tailored","Application Prepared","Ready to Submit","Submitted","Interview","Closed"];
-function saveApp(){ const a = DATA.applications[selApp]; if(!a) return; const ns = document.getElementById("ns-text"); if(ns) a[13] = ns.value; const st = document.getElementById("st-sel"); if(st && st.value !== a[7]){ a[7] = st.value; a[8] = todayISO(); } saveData(); renderApps(); }
-function removeApp(){ const a = DATA.applications[selApp]; if(!a) return; if(!confirm("Remove this application?")) return; DATA.applications.splice(selApp, 1); selApp = 0; saveData(); renderApps(); }
-function posList(){ return DATA.positions.filter(p=>p[0]===selCompany); }
-function addAppFromPos(){ const p = posList()[selPos]; if(!p) return; const c = DATA.companies.find(x=>x.id===selCompany); DATA.applications.unshift([c.name, p[1]||"", p[2], p[3], p[5], "", "", "Found", todayISO(), p[4], p[7], "", "", ""]); p[6] = "Found"; saveData(); selApp = 0; showView("apps"); renderApps(); renderCompanies(); renderCompany(); }
-function openInApps(){ const p = posList()[selPos]; if(!p) return; let i = DATA.applications.findIndex(a=>a[10]===p[7]); if(i<0) i = DATA.applications.findIndex(a=>a[2]===p[2]); if(i<0) return; selApp = i; showView("apps"); renderApps(); }
-function archivePos(){ const list = posList(); const p = list[selPos]; if(!p) return; const gi = DATA.positions.indexOf(p); if(gi>=0) DATA.positions.splice(gi, 1); if(selPos>0) selPos--; saveData(); renderCompanies(); renderCompany(); }
-function addPos(){ const t = document.getElementById("ap-title").value.trim(); if(!t){ alert("Give the position a title first."); return; } let iso = todayISO(); const dv = document.getElementById("ap-date").value.trim(); const m = dv.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/); if(m){ const mi = MONTHS.indexOf(m[2]); if(mi>=0) iso = m[3]+"-"+String(mi+1).padStart(2,"0")+"-"+m[1].padStart(2,"0"); } DATA.positions.unshift([selCompany, document.getElementById("ap-area").value.trim(), t, document.getElementById("ap-loc").value.trim(), document.getElementById("ap-sal").value.trim(), iso, null, document.getElementById("ap-url").value.trim()]); selPos = 0; saveData(); renderCompanies(); renderCompany(); }
-function saveNotes(v){ const c = DATA.companies.find(x=>x.id===selCompany); if(c){ c.notes = v; saveData(); } }
+
+
+const $=id=>document.getElementById(id);
+const STATUSES=["Found","Resume Tailored","Application Prepared","Ready to Submit","Submitted","Interview","Offer","Closed"];
+const OUTCOMES=["Offer accepted","Offer declined","Not selected","Withdrawn","Position filled","Did not apply","Other"];
+const stagesRequiringSubmission=["Submitted","Interview","Offer"];
+function todayISO(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+const esc=t=>String(t??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+const norm=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");
+const opts=(list,value)=>list.map(([v,label])=>`<option value="${esc(v)}" ${v===value?"selected":""}>${esc(label)}</option>`).join("");
+const statusOpts=v=>opts(STATUSES.map(k=>[k,k]),v);
+function pill(s){return s?`<span class="pill ${esc(s.replace(/ /g,""))}">${esc(s)}</span>`:'<span class="muted">Noted</span>'}
+function webURL(v){
+ if(!v||/^(?:javascript|data|file|vbscript|ftp):/i.test(v))return "";
+ try{const url=new URL(/^https?:\/\//i.test(v)?v:"https://"+v);
+ if(!url.hostname.includes(".")||url.username||url.password||!["http:","https:"].includes(url.protocol))return "";return url.href}catch{return ""}
+}
+function ext(v,t,cls=""){
+ const u=webURL(v);return u?`<a href="${esc(u)}" class="${cls}" target="_blank" rel="noopener noreferrer">${esc(t||new URL(u).hostname)}</a>`:"";
+}
+function resetDemo(){
+ if(!confirm("Restore the original example data and column settings? This removes your changes in this demo."))return;
+ try{for(const k of ["jt-demo-colvis","jt-demo-colw","jt-demo-posw","jt-demo-v1"])localStorage.removeItem(k);location.reload()}catch{warning()}
+}
+function warning(){ $("save-alert").hidden=false;$("save-alert").textContent="Browser storage is unavailable or full. Your latest changes are only in this tab." }
+function saveData(){
+ try{localStorage.setItem("jt-demo-v1",JSON.stringify(DATA));$("save-alert").hidden=true;}catch{warning()}
+}
+function byCompany(id){return DATA.companies.find(c=>c.id===id)}
+function findCompany(name){return DATA.companies.find(c=>norm(c.name)===norm(name))}
+function createCompany(name){
+ const c={name:name.trim(),url:"",id:1+Math.max(0,...DATA.companies.map(c=>c.id)),contacts:[],notes:"",login:"Not set up",last_checked:"",count:0};
+ DATA.companies.push(c);return c;
+}
+const linkedApp=p=>p?DATA.applications.find(a=>a[14]===p[8])||null:null;
+const linkedPos=a=>a?DATA.positions.find(p=>p[8]===a[14]):null;
+const posStatus=p=>linkedApp(p)?.[7]||p?.[6]||"";
+const meta=p=>DATA.records[p[8]];
+const info=a=>DATA.records[a[14]];
+function newRecord(id){return {description:"",contact:"",due:"",submitted:"",outcome:"",history:[],archived:false,id}}
+function makeId(){return ++DATA.lastId}
+function syncPosition(a,c){
+ let p=linkedPos(a);if(!p){p=[];DATA.positions.unshift(p)}
+ p.splice(0,9,c.id,a[1],a[2],a[3],a[9],a[4],a[7],a[10],a[14]);
+}
+function prepare(){
+ // Append one stable ID to each original array. Keep all original fields in place.
+ DATA.lastId=Number(DATA.lastId)||0;DATA.records=DATA.records||{};
+ const fromDemo=DATA.companies.length===4&&DATA.companies[0]?.name==="Atlas North"&&DATA.companies[2]?.name==="Northbridge Bank";
+ const contacts=[["Maria Santos","Recruiter"],["Jamie Lee","Director, Markets"],["Jordan Bell","Talent Acquisition"],["Taylor Reed","Head of Structuring"]];
+ DATA.companies.forEach((c,i)=>{
+  if(!c.contacts)c.contacts=fromDemo&&c.url?.startsWith("https://example.com/item/")?[{id:makeId(),name:contacts[i][0],position:contacts[i][1],phone:"+1 212 555 010"+i,email:contacts[i][0].toLowerCase().replace(" ",".")+"@example.com"}]:[];
+ });
+ for(const p of DATA.positions){
+  if(!p[8])p[8]=makeId();
+  DATA.records[p[8]]??=newRecord(p[8]);
+ }
+ const used=new Set();
+ for(const a of DATA.applications){
+  let p=a[14]?linkedPos(a):DATA.positions.find(x=>!used.has(x[8])&&a[10]&&a[10]===x[7]);
+  if(!p&&!a[14])p=DATA.positions.find(x=>!used.has(x[8])&&norm(byCompany(x[0])?.name)===norm(a[0])&&norm(x[2])===norm(a[2])&&(!a[10]||!x[7]));
+  a[14]=p?.[8]||a[14]||makeId();used.add(a[14]);
+  if(!p)syncPosition(a,findCompany(a[0])||createCompany(a[0]));
+  else p[6]=a[7];
+  if(!info(a))DATA.records[a[14]]=newRecord(a[14]);
+  const r=info(a);
+  if(!r.history.length){
+   r.history.push([a[8]||a[4],a[7]]);
+   if(a[7]==="Submitted")r.submitted=a[8];
+  }
+ }
+}
+function statusChange(a,v){
+ if(!a||!STATUSES.includes(v)||a[7]===v)return;
+ const r=info(a),dt=todayISO();const prev=a[7];
+ a[7]=v;a[8]=dt;linkedPos(a)[6]=v;
+ if(v==="Submitted"&&!r.submitted)r.submitted=dt;
+ if(prev==="Closed")r.outcome="";
+ r.history.unshift([dt,prev==="Closed"?"Reopened · "+v:v]);
+}
+function attach(p,status="Found"){
+ let a=linkedApp(p);if(a)return a;
+ const c=byCompany(p[0]),r=meta(p);
+ a=[c.name,p[1],p[2],p[3],p[5],r.published||"",r.deadline||"",status,todayISO(),p[4],p[7],"","","",p[8]];
+ p[6]=status;r.archived=false;if(status==="Submitted")r.submitted=a[8];r.history.unshift([a[8],status]);
+ DATA.applications.unshift(a);return a;
+}
+function posList(){return DATA.positions.filter(p=>p[0]===selCompany&&!!meta(p).archived===includeArchived)}
+function goToApp(a){
+ selApp=DATA.applications.indexOf(a);editOpen=false;clearFilters(false);showView("apps");renderApps();
+ document.querySelector("#apps-body .sel")?.scrollIntoView({block:"nearest"});
+}
+function addAppFromPos(){const p=posList()[selPos];if(!p)return;const a=attach(p);saveData();goToApp(a)}
+function openInApps(){const a=linkedApp(posList()[selPos]);if(a)goToApp(a)}
+function archivePos(){const p=posList()[selPos];if(!p)return;meta(p).archived=!meta(p).archived;selPos=0;saveData();renderCompanies();renderCompany()}
+function saveNotes(v){const c=byCompany(selCompany);if(c){c.notes=v;saveData()}}
+function clearFilters(run=true){
+ for(const k of ["f-company","f-area","f-deadline","f-status","f-date"])$(k).value="All";
+ $("f-position").value="";$("appsearch").value="";chipStatus="All";if(run)renderApps();
+}
+function renderChips(){
+ const sts=["All",...STATUSES.filter(v=>DATA.applications.some(a=>a[7]===v))];
+ if(!sts.includes(chipStatus))chipStatus="All";
+ $("statuschips").innerHTML=sts.map(v=>`<button class="chip ${v===chipStatus?"active":""}" aria-pressed="${v===chipStatus}" onclick="chipStatus='${v}';$('f-status').value='All';renderApps()">${esc(v)}</button>`).join("");
+}
+
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function dslash(iso){ if(!iso) return ""; const[a,b,c]=iso.split("-"); return c+"/"+b+"/"+a; }
 function dmon(iso){ if(!iso) return ""; const[a,b,c]=iso.split("-"); return c+" "+MONTHS[parseInt(b,10)-1]; }
 function dlong(iso){ if(!iso) return ""; const[a,b,c]=iso.split("-"); return c+"-"+MONTHS[parseInt(b,10)-1]+"-"+a; }
-function pill(s){ if(!s) return '<span class="muted">Noted</span>'; return '<span class="pill '+s.replace(/ /g,"")+'">'+s+'</span>'; }
-function esc(t){ return (t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
-
 /* ---------- Applications view ---------- */
 let selApp = 0;
 function fillFilter(id, values){ const el=document.getElementById(id); const cur=el.value; el.innerHTML="<option>All</option>"+values.map(v=>'<option'+(v===cur?" selected":"")+'>'+esc(v)+'</option>').join(""); }
@@ -201,10 +384,6 @@ let chipStatus = "All";
 let COLVIS = { loc:false, pub:false, dl:false };
 try{ const cv = localStorage.getItem("jt-demo-colvis"); if(cv) COLVIS = Object.assign(COLVIS, JSON.parse(cv)); }catch(e){}
 let COLW = {};
-function renderChips(){
-  const sts = ["All"].concat([...new Set(DATA.applications.map(a=>a[7]).filter(Boolean))].sort());
-  document.getElementById("statuschips").innerHTML = sts.map(s=>'<button class="chip'+(s===chipStatus?" active":"")+'" onclick="chipStatus=\''+s+'\';renderApps()">'+esc(s)+"</button>").join("");
-}
 function toggleColMenu(){ document.getElementById("colmenu").classList.toggle("hidden"); }
 function toggleCol(key, on){
   COLVIS[key] = on;
@@ -231,6 +410,7 @@ let sortKey = null, sortDir = 1;
 function setSort(k){ if(sortKey===k){ sortDir = -sortDir; } else { sortKey = k; sortDir = 1; } renderApps(); }
 const SORTVAL = { company:function(a){ return a[0].toLowerCase(); }, area:function(a){ return a[1].toLowerCase(); }, position:function(a){ return a[2].toLowerCase(); }, deadline:function(a){ return a[6]||""; }, date:function(a){ return a[4]||""; }, status:function(a){ return a[7].toLowerCase(); } };
 function renderApps(){
+  renderChips();
   fillFilter("f-company",[...new Set(DATA.applications.map(a=>a[0]).filter(Boolean))].sort());
   fillFilter("f-area",[...new Set(DATA.applications.map(a=>a[1]).filter(Boolean))].sort());
   fillFilter("f-date",[...new Set(DATA.applications.map(a=>dslash(a[4])))].sort().reverse());
@@ -249,114 +429,279 @@ function renderApps(){
     if(fdl!=="All" && dslash(a[6])!==fdl) return false;
     if(fd!=="All" && dslash(a[4])!==fd) return false;
     if(fs!=="All" && a[7]!==fs) return false;
-    if(words.length){ const hay = (a[0]+" "+a[1]+" "+a[2]+" "+a[3]+" "+a[7]).toLowerCase(); if(!words.every(w=>hay.indexOf(w)>-1)) return false; }
+    if(words.length){ const hay = [a[0],a[1],a[2],a[3],a[7],a[13],info(a).description].join(" ").toLowerCase(); if(!words.every(w=>hay.indexOf(w)>-1)) return false; }
     return true;
   });
   if(sortKey){ const g = SORTVAL[sortKey]; rows.sort(function(x,y){ const vx = g(x.a), vy = g(y.a); if(vx<vy) return -sortDir; if(vx>vy) return sortDir; return x.i-y.i; }); }
   const t = document.getElementById("apps-table");
+  t.classList.toggle("show-extra",Object.values(COLVIS).some(Boolean));
+  if(!rows.some(r=>r.i===selApp)){selApp=rows[0]?.i??-1;editOpen=false}
+  $("clear").hidden=!(words.length||fp||[fc,fa,fd,fs,fdl,chipStatus].some(v=>v!=="All"));
   t.classList.toggle("hide-loc", !COLVIS.loc); t.classList.toggle("hide-pub", !COLVIS.pub); t.classList.toggle("hide-dl", !COLVIS.dl);
   document.getElementById("apps-body").innerHTML = rows.map(function(r){
     const a = r.a;
-    return '<tr class="row'+(r.i===selApp?" sel":"")+'" onclick="selApp='+r.i+';renderApps()">'+
+    return '<tr class="row'+(r.i===selApp?" sel":"")+'" tabindex="0" onclick="selectApp('+r.i+')">'+
     "<td><b>"+esc(a[0])+"</b></td><td>"+esc(a[1])+"</td><td>"+esc(a[2])+'</td><td class="c4">'+esc(a[3])+'</td><td class="c5">'+dslash(a[5])+'</td><td class="c6">'+dslash(a[6])+"</td><td>"+dslash(a[4])+"</td><td>"+pill(a[7])+"</td></tr>";
-  }).join("");
+  }).join("")||'<tr><td colspan="8" class="noRows">No applications match the current filters.</td></tr>';
   document.getElementById("appcount").textContent = rows.length + (rows.length===1 ? " application" : " applications");
   ["company","area","position","deadline","date","status"].forEach(function(k){ const el = document.getElementById("sarr-"+k); if(el) el.textContent = (sortKey===k ? (sortDir>0 ? "\u25B2" : "\u25BC") : ""); });
-  renderChips();
   renderAppDetail();
 }
 
-let editOpen = false;
-function toggleEdit(){ editOpen = !editOpen; renderAppDetail(); }
-function autoStatus(v){ const a = DATA.applications[selApp]; if(!a) return; if(v!==a[7]){ a[7]=v; a[8]=todayISO(); DATA.positions.forEach(function(p){ if(p[7] && p[7]===a[10]) p[6]=v; }); } saveData(); renderApps(); }
-function autoNext(v){ const a = DATA.applications[selApp]; if(!a) return; a[13]=v; saveData(); }
-function editField(idx, v){ const a = DATA.applications[selApp]; if(!a) return; a[idx]=v; saveData(); renderApps(); }
-function newApp(){
-  DATA.applications.unshift(["New Company","","New position","",todayISO(),"","","Found",todayISO(),"","","","",""]);
-  selApp = 0; editOpen = true; saveData(); showView("apps"); renderApps();
+function selectApp(i){
+ if(selApp!==i)editOpen=false;
+ selApp=i;renderApps();
+ if(matchMedia("(max-width:1010px)").matches)$("app-detail").scrollIntoView({block:"start"});
 }
-function fld(label, idx, type){
-  const a = DATA.applications[selApp];
-  return '<div class="kv"><div class="k">'+label+'</div><input type="'+(type||"text")+'" value="'+esc(a[idx]).replace(/"/g,"&quot;")+'" onchange="editField('+idx+',this.value)"></div>';
+let editOpen=false;
+function autoStatus(v){
+ const a=DATA.applications[selApp];if(!a)return;
+ if(v==="Closed"&&v!==a[7]){chooseOutcome(a);return}
+ statusChange(a,v);saveData();renderApps();
+}
+function chooseOutcome(a){
+ const r=info(a);
+ dialogForm("Close application",`<div>${esc(a[0])} · ${esc(a[2])}</div><label>Outcome<select required name="outcome">${opts([["","Choose an outcome"],...OUTCOMES.map(x=>[x,x])],r.outcome)}</select></label><label>Notes<textarea name="note" rows="3"></textarea></label>`,"Close application",d=>{
+  statusChange(a,"Closed");r.outcome=d.outcome;r.history.unshift([todayISO(),[d.outcome,d.note].filter(Boolean).join(" · ")]);saveData();renderApps();renderCompany();
+ },()=>{renderAppDetail();renderCompany()});
+}
+function updateContact(value){info(DATA.applications[selApp]).contact=Number(value)||"";saveData();renderAppDetail()}
+function saveField(k,v){
+ const a=DATA.applications[selApp],p=linkedPos(a);
+ if(k===0||k===2){
+  v=v.trim();if(!v){renderAppDetail();return}
+ }
+ if((k===10||k===12)&&v.trim()){
+  v=webURL(v.trim());if(!v){alert("Enter a valid web address.");renderAppDetail();return}
+ }
+ let c=byCompany(p[0]);
+ if(k===0&&norm(v)!==norm(a[0])){
+   c=findCompany(v)||createCompany(v);info(a).contact="";
+ }
+ a[k]=v;syncPosition(a,c);saveData();
+ // Preserve focus and scroll while refreshing the list and summary.
+ const focus=document.activeElement?.dataset?.field;
+ renderApps();if(focus&&DATA.applications[selApp]===a)document.querySelector('[data-field="'+focus+'"]')?.focus({preventScroll:true});
+}
+function openCompany(){
+ const a=DATA.applications[selApp];if(!a)return;
+ const p=linkedPos(a);selCompany=p[0];includeArchived=!!meta(p).archived;selPos=posList().indexOf(p);showView("dc");
+}
+function summaryBox(k,v){return `<div class="kv"><div class="k">${k}</div><div class="box">${esc(v)}</div></div>`}
+function contactLinks(p){
+ return p?`<div class="small lightrow">${p.phone?`<a href="tel:${esc(p.phone.replace(/[^\d+]/g,""))}">${esc(p.phone)}</a>`:""}${p.email?`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:""}</div>`:"";
+}
+function linkedDescription(p){
+ const r=meta(p);return `<details><summary>Job description</summary>${r.description?`<div class="box descText">${esc(r.description)}</div>`:'<div class="small muted" style="margin:8px 0">No description saved.</div>'}<button class="plain" style="margin-top:7px" onclick="editDescription(${p[8]})">${r.description?"Edit":"Add"} description</button></details>`;
+}
+function editDescription(id){
+ const r=DATA.records[id];dialogForm("Job description",`<label>Original posting<textarea required rows="13" name="description" autofocus>${esc(r.description)}</textarea></label>`,"Save description",d=>{
+   if(!d.description)return "Enter the job description.";
+   r.description=d.description;saveData();renderAppDetail();renderCompany();
+ });
+}
+function logEvent(){
+ const r=info(DATA.applications[selApp]);
+ dialogForm("Add activity",`<div class="grid2">${field("Date","date",todayISO(),"date","required")}<label>Activity<select name="kind">${opts(["Note","Call","Email","Interview","Follow-up","Offer"].map(x=>[x,x]),"Note")}</select></label></div><label>Details<textarea name="text" required autofocus rows="4"></textarea></label>`,"Add activity",d=>{
+  if(!d.text)return "Enter activity details.";
+  r.history.unshift([d.date,d.kind+" · "+d.text]);saveData();renderAppDetail();$("activities").open=true;
+ });
+}
+function doneNext(){
+ const a=DATA.applications[selApp],r=info(a);if(!a[13].trim())return;
+ r.history.unshift([todayISO(),"Completed · "+a[13]]);a[13]="";r.due="";saveData();renderAppDetail();
 }
 function renderAppDetail(){
-  const a = DATA.applications[selApp]; if(!a){ document.getElementById("app-detail").innerHTML = ""; return; }
-  const host = a[10]? a[10].replace(/^https?:\/\//,"").split("/")[0] : "";
-  document.getElementById("app-detail").innerHTML =
-   "<h2>"+esc(a[0])+" &mdash; "+esc(a[2])+"</h2>"+
-   '<div class="srow">'+pill(a[7])+'<span class="sdate" title="Status date">'+dmon(a[8])+"</span>"+
-   '<select onchange="autoStatus(this.value)" style="margin-left:8px">'+STATUSES.map(s=>"<option"+(s===a[7]?" selected":"")+">"+s+"</option>").join("")+"</select></div>"+
-   '<div class="small">'+(a[11]? 'Resume: <a href="'+a[12]+'" target="_blank" rel="noopener">'+esc(a[11])+"</a>" : '<span class="muted">Resume: No resume file yet</span>')+"</div>"+
-   '<div class="small" style="margin-top:4px">'+(a[10]? 'Posting: <a href="'+a[10]+'" target="_blank" rel="noopener">'+host+"</a>" : "")+"</div>"+
-   '<div class="dates"><div class="kv"><div class="k">Date found</div><div class="box">'+dslash(a[4])+'</div></div><div class="kv"><div class="k">Published</div><div class="box">'+(dslash(a[5])||"&mdash;")+'</div></div><div class="kv"><div class="k">Deadline</div><div class="box">'+(dslash(a[6])||"&mdash;")+"</div></div></div>"+
-   '<div class="grid2"><div class="kv"><div class="k">Location</div><div class="box">'+esc(a[3])+'</div></div><div class="kv"><div class="k">Area</div><div class="box">'+esc(a[1])+"</div></div></div>"+
-   '<div class="kv"><div class="k">Salary</div><div class="box">'+esc(a[9])+"</div></div>"+
-   '<div class="kv"><div class="k">Next step</div><textarea class="box" rows="3" oninput="autoNext(this.value)">'+esc(a[13])+"</textarea></div>"+
-   '<span class="editlink" onclick="toggleEdit()">'+(editOpen? "&#9662;" : "&#9656;")+" Edit company, role and links</span>"+
-   (editOpen? '<div class="editform">'+fld("Company",0)+fld("Role",2)+fld("Location",3)+fld("Area",1)+fld("Salary",9)+fld("Date found",4,"date")+fld("Published",5,"date")+fld("Deadline",6,"date")+fld("Posting link",10)+fld("Resume file name",11)+fld("Resume link",12)+"</div>" : "");
+ const a=DATA.applications[selApp],target=$("app-detail");
+ if(!a){target.innerHTML='<div class="muted">Select an application or add a new one.</div>';return}
+ const p=linkedPos(a),c=byCompany(p[0]),r=meta(p),person=c.contacts.find(x=>x.id===r.contact);
+ const fld=(label,k,type="text")=>`<label>${label}<input type="${type}" data-field="${k}" value="${esc(a[k])}" ${k===0?'list="company-options"':""} onchange="saveField(${k},this.value)"></label>`;
+ target.innerHTML=`<h2><button class="hlink" onclick="openCompany()" title="View company and contacts">${esc(a[0])}</button> &mdash; ${esc(a[2])}</h2>
+ <div class="srow">${pill(a[7])}<span class="sdate" title="Status date">${dmon(a[8])}</span><select aria-label="Application status" onchange="autoStatus(this.value)">${statusOpts(a[7])}</select></div>
+ ${r.outcome?`<div class="small">Outcome &nbsp; <b>${esc(r.outcome)}</b> &nbsp; <button class="plain" onclick="chooseOutcome(DATA.applications[selApp])">Edit</button></div>`:""}
+ <div class="small">Resume: ${ext(a[12],a[11]||"Open resume")||esc(a[11])||'<span class="muted">No resume file yet</span>'}</div>
+ <div class="panel-links small">${a[10]?`<span>Posting: ${ext(a[10])}</span>`:""}<button class="plain" onclick="openCompany()">View company</button></div>
+ <div class="dates">${summaryBox("Date found",dslash(a[4]))}${summaryBox("Published",dslash(a[5]))}${summaryBox("Deadline",dslash(a[6]))}</div>
+ <div class="grid2">${summaryBox("Location",a[3])}${summaryBox("Area",a[1])}</div>
+ <div class="grid2">${summaryBox("Salary",a[9])}${r.submitted?summaryBox("Submitted",dslash(r.submitted)):""}</div>
+ ${linkedDescription(p)}
+ <div class="kv"><div class="k lightrow"><label for="app-contact">Contact</label><button class="plain right" onclick="contactForm(${c.id},0,${p[8]})">+ Add contact</button></div>
+ <select class="box" id="app-contact" onchange="updateContact(this.value)">${opts([["","Select a company contact"],...c.contacts.map(x=>[x.id,[x.name,x.position].filter(Boolean).join(" · ")])],r.contact)}</select>${contactLinks(person)}</div>
+ <div class="kv"><div class="k lightrow"><label for="ns-text">Next step</label><button class="plain right" id="complete" onclick="doneNext()" ${a[13]?.trim()?"":"hidden"}>Mark done</button></div><textarea class="box" rows="2" id="ns-text" oninput="DATA.applications[selApp][13]=this.value;$('complete').hidden=!this.value.trim();saveData()">${esc(a[13])}</textarea></div>
+ <div class="lightrow"><label class="small muted" for="follow">Follow-up date</label><input id="follow" class="box wide" type="date" value="${esc(r.due)}" onchange="info(DATA.applications[selApp]).due=this.value;saveData()"></div>
+ <details id="activities" style="margin-top:13px"><summary>Activity history (${r.history.length})</summary><button class="plain" style="margin:8px 0" onclick="logEvent()">+ Add activity</button><div class="note-log">${r.history.slice().sort((x,y)=>y[0].localeCompare(x[0])).map(([d,t])=>`<div class="logline"><span>${dslash(d)}</span>${esc(t)}</div>`).join("")}</div></details>
+ <details ${editOpen?"open":""} ontoggle="if(this.isConnected)editOpen=this.open"><summary>Edit company, role and links</summary><div class="editform">
+ ${fld("Company",0)}${companyList()}${fld("Role",2)}${fld("Location",3)}${fld("Area",1)}${fld("Salary",9)}${fld("Date found",4,"date")}${fld("Published",5,"date")}${fld("Deadline",6,"date")}
+ <label>Submitted on<input type="date" value="${esc(r.submitted)}" data-field="submitted" onchange="info(DATA.applications[selApp]).submitted=this.value;saveData();renderAppDetail()"></label>${fld("Posting link",10)}${fld("Resume file name",11)}${fld("Resume link",12)}</div></details>`;
 }
-/* ---------- Daily Check view ---------- */
-let selCompany = (DATA.companies[0] ? DATA.companies[0].id : 0), selPos = 0;
+
+
+const box=$("editbox"),form=$("record-form");
+let onDismiss=null,dirty=false;
+function field(label,k,value="",type="text",attrs=""){
+ return `<label>${esc(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
+}
+function companyList(){return `<datalist id="company-options">${DATA.companies.map(c=>`<option value="${esc(c.name)}"></option>`).join("")}</datalist>`}
+function dialogForm(title,content,action,fn,cancel=null){
+ dirty=false;onDismiss=cancel;$("dialog-title").textContent=title;$("controls").innerHTML=content;$("commit").textContent=action;$("error").textContent="";
+ form.onsubmit=e=>{
+  e.preventDefault();const d=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+  if(d.url){d.url=webURL(d.url);if(!d.url){$("error").textContent="Enter a valid web address.";return}}
+  const error=fn(d);
+  if(error){$("error").textContent=error;return}
+  box.close();dirty=false;
+ };
+ box.showModal();box.scrollTop=0;
+}
+function dismiss(){
+ if(dirty&&!confirm("Discard this unfinished entry?"))return;
+ box.close();dirty=false;if(onDismiss)onDismiss();
+}
+box.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
+form.addEventListener("input",()=>dirty=true);
+function parsePosting(raw){
+ const lines=raw.split(/\r?\n/).map(l=>l.trim().replace(/^[#*•\s]+/,"")).filter(Boolean);
+ const pick=pattern=>lines.map(s=>s.match(new RegExp("^(?:"+pattern+")\\s*[:|–-]\\s*(.+)","i"))?.[1]).find(Boolean)||"";
+ let title=pick("job title|title|role|position|job"),company=pick("company(?: name)?|employer|organization");
+ if(!company)company=DATA.companies.find(c=>lines.slice(0,4).some(x=>norm(c.name)===norm(x)))?.name||"";
+ const skip=/^(location|job location|employer|company|salary|salary range|compensation|date|apply by|deadline|published|area|department|job description|about (the role|us)|http|hybrid|remote|on-site)\b/i;
+ const first=lines.slice(0,4).find(x=>!skip.test(x)&&x.length<=120&&!/[.!?]$/.test(x)&&norm(x)!==norm(company));
+ if(!title&&first){
+  const bits=first.split(/\s+(?:at|@|\||—)\s+/i);title=bits[0];
+  if(!company&&bits[1]&&bits[1].length<70&&!/[,$:]/.test(bits[1]))company=bits[1];
+ }
+ if(!company&&lines.length>2&&lines[1].length<60&&norm(lines[1])!==norm(title)&&!skip.test(lines[1])&&!/[|$,:.!?]/.test(lines[1]))company=lines[1];
+ const iso=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)?s:"";
+ return {title,company,area:pick("area|division|department|business area"),location:pick("location|city|job location"),
+  salary:pick("salary|base salary|pay range|salary range|compensation")||raw.match(/\$\s?\d[\d,.]*[kK]?(?:\s*(?:to|[-–—])\s*\$?\s?\d[\d,.]*[kK]?)?/i)?.[0]||"",
+  url:webURL((raw.match(/https?:\/\/[^\s<>"]+/i)?.[0]||"").replace(/[.,;)]$/,"")),
+  deadline:iso(pick("apply by|deadline|closing date|application deadline")),published:iso(pick("posted|published|date posted"))};
+}
+function newApp(){postingForm(false)}
+function postingForm(asPosition){
+ const firm=asPosition?byCompany(selCompany):null;
+ dialogForm(asPosition?"Add a position":"Add application",`<label>Job description<textarea rows="6" name="description" autofocus required placeholder="Paste the original job posting here"></textarea></label>
+ <div class="grid2">${field("Company","company",firm?.name||"","text",asPosition?"readonly":"required list='firms'")}${field("Position","title","","text","required")}</div>
+ <datalist id="firms">${DATA.companies.map(c=>`<option value="${esc(c.name)}"></option>`).join("")}</datalist>
+ <div class="grid2">${field("Area","area")}${field("Location","location")}</div>
+ <div class="grid2">${field("Salary","salary")}${field("Posting link","url","","text",'placeholder="https://…"')}</div>
+ <div class="grid3">${field("Date found","found",todayISO(),"date","required")}${field("Published","published","","date")}${field("Deadline","deadline","","date")}</div>`,
+ asPosition?"Add position":"Add application",d=>{
+  if(!d.description||!d.company||!d.title)return "Enter the job description, company and position.";
+  if(d.published&&d.deadline&&d.deadline<d.published)return "Deadline must be on or after publication.";
+  let c=firm||findCompany(d.company);
+  const match=DATA.positions.find(x=>c&&x[0]===c.id&&((d.url&&x[7]===d.url)||(!d.url&&!x[7]&&norm(x[2])===norm(d.title))));
+  if(match&&(d.url||confirm("An entry with this title already exists. Open the existing record?"))){
+   if(asPosition){
+    includeArchived=!!meta(match).archived;selPos=posList().indexOf(match);renderCompany();return;
+   }
+   if(!meta(match).description)meta(match).description=d.description;
+   goToApp(attach(match));saveData();return;
+  }
+  c=c||createCompany(d.company);
+  const id=makeId(),p=[c.id,d.area,d.title,d.location,d.salary,d.found,null,d.url,id];
+  DATA.records[id]={...newRecord(id),description:d.description,published:d.published,deadline:d.deadline};
+  DATA.positions.unshift(p);
+  if(asPosition){includeArchived=false;selPos=0;saveData();renderCompanies();renderCompany()}
+  else{const a=attach(p);saveData();goToApp(a)}
+ });
+ const extracted={};
+ form.elements.description.addEventListener("input",e=>{
+  const values=parsePosting(e.target.value);
+  for(const [k,v] of Object.entries(values)){
+   const el=form.elements.namedItem(k);
+   if(!el.readOnly&&(!el.value||el.value===extracted[k])){el.value=v||"";extracted[k]=el.value}
+  }
+ });
+}
+function contactForm(companyId,id=0,positionId=0){
+ const c=byCompany(companyId),p=c.contacts.find(x=>x.id===id)||{};
+ dialogForm(id?"Edit contact":"Add contact",`<p style="margin:0">${esc(c.name)}</p>
+ <div class="grid2">${field("Name","name",p.name,"text","required autofocus")}${field("Position","position",p.position)}</div>
+ <div class="grid2">${field("Phone","phone",p.phone,"tel")}${field("Email","email",p.email,"email")}</div>
+ ${id?'<button class="plain" type="button" id="rm-contact">Remove contact</button>':""}`,
+ id?"Update contact":"Add contact",d=>{
+  if(!d.name)return "Enter a name.";
+  if(d.email&&c.contacts.some(x=>x.id!==id&&norm(x.email)===norm(d.email)))return "That email is already in this company.";
+  const key=id||makeId();
+  if(id)Object.assign(p,d);else c.contacts.push({id:key,...d});
+  if(positionId)DATA.records[positionId].contact=key;
+  saveData();renderCompany();renderAppDetail();
+ });
+ if(id)$("rm-contact").onclick=()=>{
+  if(!confirm("Remove this contact from the company and its linked positions?"))return;
+  c.contacts=c.contacts.filter(x=>x.id!==id);
+  Object.values(DATA.records).forEach(r=>{if(r.contact===id)r.contact=""});
+  saveData();box.close();renderCompany();renderAppDetail();
+ };
+}
+function contactTable(c){
+ return `<section class="contactwrap"><div class="secthead">▾ Contacts <span class="cnt">${c.contacts.length}</span><button class="plain right" onclick="contactForm(${c.id})">+ Add contact</button></div>
+ <div class="contacttable"><table class="contactgrid"><thead><tr><th>Name</th><th>Position</th><th>Phone</th><th>Email</th><th></th></tr></thead><tbody>
+ ${c.contacts.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.position)||"—"}</td><td>${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,""))}">${esc(x.phone)}</a>`:"—"}</td><td>${x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:"—"}</td><td><button class="plain" onclick="contactForm(${c.id},${x.id})" aria-label="Edit ${esc(x.name)}">Edit</button></td></tr>`).join("")||'<tr><td class="noRows" colspan="5">No contacts yet.</td></tr>'}
+ </tbody></table></div></section>`;
+}
+
+let selCompany = (DATA.companies[0] ? DATA.companies[0].id : 0), selPos = 0, includeArchived=false;
 function renderCompanies(){
   document.getElementById("companies").innerHTML = DATA.companies.map(c=>
-   '<div class="comp'+(c.id===selCompany?" sel":"")+'" onclick="selCompany='+c.id+';selPos=0;renderCompanies();renderCompany()">'+
-   "<span>"+esc(c.name)+'</span><span class="cnt">'+DATA.positions.filter(p=>p[0]===c.id).length+"</span></div>").join("") + addCoHTML();
+   '<div tabindex="0" role="button" class="comp'+(c.id===selCompany?" sel":"")+'" onclick="selCompany='+c.id+';selPos=0;includeArchived=false;renderCompanies();renderCompany()">'+
+   "<span>"+esc(c.name)+'</span><span class="cnt">'+DATA.positions.filter(p=>p[0]===c.id&&!meta(p).archived).length+"</span></div>").join("") + addCoHTML();
 }
 let addCoOpen = false;
-function addCoHTML(){
-  if(!addCoOpen) return '<div class="addco"><button class="btn ghost" onclick="addCoOpen=true;renderCompanies()">+ Add company</button></div>';
-  return '<div class="addco"><input id="nc-name" type="text" placeholder="Company name"><input id="nc-url" type="text" placeholder="Careers page link (https://...)"><div><button class="btn" onclick="addCompany()">Add company</button> <button class="btn ghost" onclick="addCoOpen=false;renderCompanies()">Cancel</button></div></div>';
-}
-function addCompany(){
-  const name = document.getElementById("nc-name").value.trim();
-  if(!name){ alert("Give the company a name first."); return; }
-  const url = document.getElementById("nc-url").value.trim();
-  const id = DATA.companies.reduce((m,c)=>Math.max(m,c.id),0)+1;
-  const now = new Date();
-  const lc = String(now.getDate()).padStart(2,"0")+" "+MONTHS[now.getMonth()]+" "+now.getFullYear();
-  DATA.companies.push({name:name, url:url, login:"Not set up", notes:"", last_checked:lc, count:0, id:id});
-  selCompany = id; selPos = 0; addCoOpen = false; saveData(); renderCompanies(); renderCompany();
-}
+
 function renderCompany(){
-  const c=DATA.companies.find(x=>x.id===selCompany);
-  const pos=DATA.positions.filter(p=>p[0]===selCompany);
-  const noted=pos.filter(p=>!posStatus(p)).length, applied=pos.length-noted;
-  const p=pos[selPos];
-  document.getElementById("dcpanel").innerHTML =
-   "<h2>"+esc(c.name)+'<a class="portal" href="'+c.url+'" target="_blank">Portal link &#8599;</a></h2>'+
-   '<div class="loginrow">Login '+(c.login==="Saved"? '<span class="savedpill">Saved</span>' : '<span class="notpill">Not set up</span>')+"</div>"+
-   '<div class="small muted">'+pos.length+" noted positions &middot; Last checked "+(c.last_checked||"09 Dec 2026")+"</div>"+
-   '<div class="secthead">&#9656; Notes</div><textarea class="notesbox small" rows="2" onchange="saveNotes(this.value)">'+esc(c.notes||"")+"</textarea>"+
-   '<div class="secthead">&#9662; Positions <span class="cnt">'+pos.length+'</span><span class="muted small" style="font-weight:400">All positions: '+noted+" noted, "+applied+' applied</span></div>'+
-   '<div class="poswrap"><div class="postable"><table id="pos-table"><thead><tr><th style="width:var(--pw1,22%)">Area<span class="rz" onmousedown="startResizePos(event,1)"></span></th><th style="width:var(--pw2,44%)">Position<span class="rz" onmousedown="startResizePos(event,2)"></span></th><th style="width:var(--pw3,15%)">Date<span class="rz" onmousedown="startResizePos(event,3)"></span></th><th style="width:var(--pw4,19%)">Status<span class="rz" onmousedown="startResizePos(event,4)"></span></th></tr></thead><tbody>'+
-   pos.map((x,i)=>'<tr class="row'+(i===selPos?" sel":"")+'" onclick="selPos='+i+';renderCompany()"><td>'+esc(x[1])+"</td><td><b>"+esc(x[2])+"</b></td><td>"+dslash(x[5])+"</td><td>"+pill(posStatus(x))+"</td></tr>").join("")+
-   "</tbody></table></div>"+
-   (p? '<div class="posdetail"><h3>'+esc(p[2])+'</h3>'+
-     '<div class="grid2"><div class="kv"><div class="k">Area</div><div class="box">'+esc(p[1])+'</div></div>'+
-     '<div class="kv"><div class="k">Location</div><div class="box">'+esc(p[3])+"</div></div></div>"+
-     '<div class="grid2"><div class="kv"><div class="k">Salary</div><div class="box">'+esc(p[4])+'</div></div>'+
-     '<div class="kv"><div class="k">Date found</div><div class="box">'+dmon(p[5])+" "+p[5].split("-")[0]+"</div></div></div>"+
-     '<div class="posactions"><a href="'+p[7]+'" target="_blank">Open posting &#8599;</a>'+(p[6]? '<button class="btn" onclick="openInApps()">Open in Applications</button>' : '<button class="btn" onclick="addAppFromPos()">Add application</button>')+'<a href="#" onclick="archivePos();return false">Archive</a></div></div>' : "")+
-   "</div>";
+ const c=byCompany(selCompany),target=$("dcpanel");if(!c){target.innerHTML="";return}
+ const pos=posList();if(selPos>=pos.length)selPos=0;
+ const p=pos[selPos],nSubmitted=pos.filter(x=>!!meta(x).submitted||stagesRequiringSubmission.includes(posStatus(x))).length;
+ const nNoted=pos.filter(x=>!posStatus(x)).length,archived=DATA.positions.filter(x=>x[0]===c.id&&meta(x).archived).length;
+ target.innerHTML=`<h2>${esc(c.name)}${ext(c.url,"Portal link","portal")}</h2>
+ <div class="loginrow">Login ${c.login==="Saved"?'<span class="savedpill">Saved</span>':'<span class="notpill">Not set up</span>'}</div>
+ <div class="small muted">${pos.length} ${pos.length===1?"position":"positions"} · Last checked ${esc(c.last_checked||"—")}</div>
+ <div class="secthead">▸ Notes</div><textarea aria-label="Company notes" class="notesbox small" rows="2" oninput="saveNotes(this.value)">${esc(c.notes||"")}</textarea>
+ <div class="secthead" style="max-width:1056px">▾ ${includeArchived?"Archived positions":"Positions"} <span class="cnt">${pos.length}</span><span class="muted small" style="font-weight:400">${nNoted} noted, ${nSubmitted} applied</span>
+ ${archived||includeArchived?`<button class="plain right" onclick="includeArchived=!includeArchived;selPos=0;renderCompany()">${includeArchived?"Show current":"Archived ("+archived+")"}</button>`:""}</div>
+ <div class="poswrap"><div class="postable"><table id="pos-table"><thead><tr><th style="width:var(--pw1,22%)">Area<span class="rz" onmousedown="startResizePos(event,1)"></span></th><th style="width:var(--pw2,42%)">Position<span class="rz" onmousedown="startResizePos(event,2)"></span></th><th style="width:var(--pw3,17%)">Date<span class="rz" onmousedown="startResizePos(event,3)"></span></th><th style="width:var(--pw4,19%)">Status<span class="rz" onmousedown="startResizePos(event,4)"></span></th></tr></thead><tbody>
+${pos.map((x,i)=>'<tr tabindex="0" class="row'+(i===selPos?" sel":"")+'" onclick="selPos='+i+';renderCompany()"><td>'+esc(x[1])+"</td><td><b>"+esc(x[2])+"</b></td><td>"+dslash(x[5])+"</td><td>"+pill(posStatus(x))+"</td></tr>").join("")||'<tr><td colspan="4" class="noRows">No positions in this view.</td></tr>'}</tbody></table></div>
+ ${p?`<div class="posdetail"><h3>${esc(p[2])}</h3>
+ <div class="kv"><div class="k">Status (click to change)</div><span id="pos-status-slot"></span></div>
+ <div class="grid2">${summaryBox("Area",p[1])}${summaryBox("Location",p[3])}</div>
+ <div class="grid2">${summaryBox("Salary",p[4])}${summaryBox("Date found",p[5]?dmon(p[5])+" "+p[5].slice(0,4):"")}</div>
+ ${linkedDescription(p)}
+ <div class="posactions">${ext(p[7],"Open posting")}${linkedApp(p)?'<button class="btn" onclick="openInApps()">Open in Applications</button>':'<button class="btn" onclick="addAppFromPos()">Add application</button>'}
+ <button class="plain" onclick="archivePos()">${includeArchived?"Restore":"Archive"}</button></div></div>`:""}</div>
+ <div style="margin-top:16px"><button class="btn ghost" onclick="postingForm(true)">+ Add a position</button></div>
+ ${contactTable(c)}`;
+ applyPosW();renderPosStatusSlot();
+}
+function renderPosStatusSlot(){
+ const slot=$("pos-status-slot");if(!slot)return;
+ const p=posList()[selPos];if(!p)return;
+ slot.innerHTML=`<button class="hlink" onclick="editPosStatus()" aria-label="Change position status">${pill(posStatus(p))} <span class="small muted">▾</span></button>`;
+}
+function editPosStatus(){
+ const slot=$("pos-status-slot"),p=posList()[selPos];
+ const list=linkedApp(p)?STATUSES:["",...STATUSES];
+ slot.innerHTML=`<select id="pos-status-sel" aria-label="Position status" onchange="applyPosStatus(this.value)" onblur="renderPosStatusSlot()">${opts(list.map(v=>[v,v||"Noted"]),posStatus(p))}</select>`;$("pos-status-sel").focus();
+}
+function applyPosStatus(v){
+ const p=posList()[selPos];if(!p||!v)return;
+ const current=linkedApp(p);
+ if(v==="Closed"&&current){chooseOutcome(current);return}
+ if(v==="Closed"&&!current){
+   dialogForm("Close position",`<label>Outcome<select name="outcome" required>${opts([["","Choose an outcome"],...OUTCOMES.map(o=>[o,o])],"")}</select></label>`,"Close position",d=>{
+    const a=attach(p,"Closed");const r=info(a);r.outcome=d.outcome;r.history.unshift([todayISO(),d.outcome]);saveData();renderApps();renderCompany()
+   },renderCompany);return
+ }
+ if(current)statusChange(current,v);else attach(p,v);
+ saveData();renderApps();renderCompany();
 }
 function showView(v){
-  document.getElementById("view-apps").classList.toggle("hidden", v!=="apps");
-  document.getElementById("view-dc").classList.toggle("hidden", v!=="dc");
-  document.getElementById("tab-apps").classList.toggle("active", v==="apps");
-  document.getElementById("tab-dc").classList.toggle("active", v==="dc");
+ for(const k of ["apps","dc"]){
+  $("view-"+k).classList.toggle("hidden",v!==k);$("tab-"+k).classList.toggle("active",v===k);$("tab-"+k).setAttribute("aria-pressed",String(v===k));
+ }
+ if(v==="dc"){renderCompanies();renderCompany()}else renderApps();
 }
-/* init */
-(function(){
-  const areas=[...new Set(DATA.applications.map(a=>a[1]).filter(Boolean))].sort();
-  fillFilter("f-area",areas);
-  fillFilter("f-date",[...new Set(DATA.applications.map(a=>dslash(a[4])))].sort().reverse());
-  applyColPrefs();
-  renderApps(); renderCompanies(); renderCompany();
-  if(new URLSearchParams(location.search).get("view")==="dc") showView("dc");
-})();
-</script>
-<script>
-/* ---- v3 (Round 2, notes 10-16) ---- */
 let POSW = {};
 function applyPosW(){
   const t = document.getElementById("pos-table"); if(!t) return;
@@ -369,73 +714,6 @@ resetCols = function(){
   POSW = {}; try{ localStorage.removeItem("jt-demo-posw"); }catch(e){}
   const t = document.getElementById("pos-table"); if(t){ [1,2,3,4].forEach(function(i){ t.style.removeProperty("--pw"+i); }); }
 };
-/* Note 12: click the status in the position detail to change it in place */
-function renderPosStatusSlot(){
-  const slot = document.getElementById("pos-status-slot"); if(!slot) return;
-  const p = posList()[selPos]; if(!p) return;
-  slot.innerHTML = '<span class="statusslot" onclick="editPosStatus()" title="Click to change status">' + pill(posStatus(p)) + ' <span class="small muted">&#9662;</span></span>';
-}
-function editPosStatus(){
-  const slot = document.getElementById("pos-status-slot"); if(!slot) return;
-  const p = posList()[selPos]; if(!p) return;
-  const opts = [""].concat(STATUSES);
-  slot.innerHTML = '<select id="pos-status-sel" onchange="applyPosStatus(this.value)" onblur="renderPosStatusSlot()">' +
-    opts.map(function(s){ return '<option value="'+s+'"'+(s===(posStatus(p)||"")?" selected":"")+'>'+(s||"Noted")+'</option>'; }).join("") + '</select>';
-  const sel = document.getElementById("pos-status-sel"); if(sel) sel.focus();
-}
-function applyPosStatus(v){
-  const p = posList()[selPos]; if(!p) return;
-  p[6] = v || null;
-  if(v){
-    let a = p[7] ? DATA.applications.find(function(x){ return x[10]===p[7]; }) : null;
-    if(a){ a[7] = v; a[8] = todayISO(); }
-    else {
-      const c = DATA.companies.find(function(x){ return x.id===selCompany; });
-      DATA.applications.unshift([c ? c.name : "", p[1]||"", p[2], p[3], todayISO(), "", "", v, todayISO(), p[4], p[7], "", "", ""]);
-    }
-  }
-  saveData(); renderCompanies(); renderCompany();
-}
-function injectPosExtras(){
-  const pd = document.querySelector("#dcpanel .posdetail"); if(!pd) return;
-  const p = posList()[selPos]; if(!p) return;
-  const row = document.createElement("div");
-  row.className = "kv";
-  row.innerHTML = '<div class="k">Status (click to change)</div><span id="pos-status-slot"></span>';
-  pd.insertBefore(row, pd.children[1] || null);
-  renderPosStatusSlot();
-}
-/* Note 16: proper add-a-position form */
-let addPosOpen = false;
-function injectPosForm(){
-  const panel = document.getElementById("dcpanel"); if(!panel) return;
-  const div = document.createElement("div");
-  if(!addPosOpen){
-    div.innerHTML = '<div style="margin-top:16px"><button class="btn ghost" onclick="addPosOpen=true;renderCompany()">+ Add a position</button></div>';
-  } else {
-    div.innerHTML = '<div class="posform"><div class="secthead" style="margin-top:0">Add a position</div>' +
-     '<div class="grid2"><div class="kv"><div class="k">Role title (required)</div><input id="np-title" type="text"></div>' +
-     '<div class="kv"><div class="k">Area</div><input id="np-area" type="text" placeholder="e.g. Structuring"></div></div>' +
-     '<div class="grid2"><div class="kv"><div class="k">Location</div><input id="np-loc" type="text"></div>' +
-     '<div class="kv"><div class="k">Salary (as posted, if stated)</div><input id="np-sal" type="text" placeholder="e.g. $100 - $100"></div></div>' +
-     '<div class="grid2"><div class="kv"><div class="k">Date found</div><input id="np-date" type="date"></div>' +
-     '<div class="kv"><div class="k">Job posting link</div><input id="np-url" type="text" placeholder="https://..."></div></div>' +
-     '<div style="margin-top:6px"><button class="btn" onclick="submitPosForm()">Add position</button> ' +
-     '<button class="btn ghost" onclick="addPosOpen=false;renderCompany()">Cancel</button></div></div>';
-  }
-  panel.appendChild(div);
-  if(addPosOpen){ const d = document.getElementById("np-date"); if(d && !d.value) d.value = todayISO(); }
-}
-function submitPosForm(){
-  const t = document.getElementById("np-title").value.trim();
-  if(!t){ alert("Give the position a title first."); return; }
-  const dv = document.getElementById("np-date").value || todayISO();
-  DATA.positions.unshift([selCompany, document.getElementById("np-area").value.trim(), t,
-    document.getElementById("np-loc").value.trim(), document.getElementById("np-sal").value.trim(),
-    dv, null, document.getElementById("np-url").value.trim()]);
-  selPos = 0; addPosOpen = false; saveData(); renderCompanies(); renderCompany();
-}
-/* Note 15: add-company as a proper form (name is the only required field) */
 function addCoHTML(){
   if(!addCoOpen) return '<div class="addco"><button class="btn ghost" onclick="addCoOpen=true;renderCompanies()">+ Add company</button></div>';
   return '<div class="addco coform">' +
@@ -447,23 +725,18 @@ function addCoHTML(){
 }
 function addCompany(){
   const name = document.getElementById("nc-name").value.trim();
+  if(findCompany(name)){alert("This company is already in Daily Check.");return}
   if(!name){ alert("Give the company a name first."); return; }
   const url = document.getElementById("nc-url").value.trim();
+  if(url&&!webURL(url)){alert("Enter a valid careers link.");return}
   const login = document.getElementById("nc-login").value;
   const notes = document.getElementById("nc-notes").value.trim();
   const id = DATA.companies.reduce(function(m,c){ return Math.max(m,c.id); },0)+1;
   const now = new Date();
   const lc = String(now.getDate()).padStart(2,"0")+" "+MONTHS[now.getMonth()]+" "+now.getFullYear();
-  DATA.companies.push({name:name, url:url, login:login, notes:notes, last_checked:lc, count:0, id:id});
-  selCompany = id; selPos = 0; addCoOpen = false; saveData(); renderCompanies(); renderCompany();
+  DATA.companies.push({name:name, url:webURL(url), contacts:[], login:login, notes:notes, last_checked:lc, count:0, id:id});
+  includeArchived=false;selCompany = id; selPos = 0; addCoOpen = false; saveData(); renderCompanies(); renderCompany();
 }
-/* Wrap renderCompany so every render restores pos-table widths and injects the v3 extras */
-const _renderCompanyV2 = renderCompany;
-renderCompany = function(){ _renderCompanyV2(); applyPosW(); injectPosExtras(); injectPosForm(); };
-renderCompany();
-</script>
-<style>.rz:hover{background:rgba(143,180,236,.28)}</style>
-<script>
 /* ---- v4 bug fixes: robust column dragging ---- */
 window.__rzUntil = 0;
 document.addEventListener("click", function(e){ if(window.__rzUntil && Date.now() < window.__rzUntil){ e.preventDefault(); e.stopPropagation(); } }, true);
@@ -509,5 +782,13 @@ function beginColDrag(e, tableId, prefix, store, saveFn){
   }
   document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
 }
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")$("colmenu").classList.add("hidden");
+ if((e.key==="Enter"||e.key===" ")&&e.target.matches(".comp,.row")){e.preventDefault();e.target.click()}
+});
+document.addEventListener("click",e=>{if(!e.target.closest(".colwrap"))$("colmenu").classList.add("hidden")});
+$("f-status").onchange=()=>{chipStatus="All";renderApps()};
+prepare();applyColPrefs();showView(new URLSearchParams(location.search).get("view")==="dc"?"dc":"apps");
 </script>
 </body></html>
