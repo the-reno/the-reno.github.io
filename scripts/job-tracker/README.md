@@ -10,16 +10,15 @@
 4. On another device choose **Sign in**. Enter your email address or select **Use an existing username** for an older account. Reload to fetch the latest data. If a save conflicts, download your unsaved changes before reloading, then reapply those edits.
 5. Sign out on shared computers. Signing out returns to the local demo. The public demo's **Reset demo** only resets browser data.
 
-## Chat
+## Connect and Chat
 
-Open [Chat](https://jobs.ronu.one/?view=chat), sign in and type a question. Use **Send** or Enter. Shift + Enter adds a line. Each account has one ongoing conversation. To start over, choose **Clear chat** and confirm. That removes all messages in that conversation across devices. Application records are unaffected.
+1. Open [Connect](https://jobs.ronu.one/?view=connect). Copy the install prompt into Muse. Check the host and wait for its secure connect card.
+2. Sign in to Jobs and issue a key. Copy it once into that card. Never paste a key into this site, a prompt or a conversation. Use Regenerate to replace a lost key, or Revoke to stop access.
+3. The first successful authenticated call from the user's AI sets Connected and the last-call time. Signing in and website status checks do not count.
+4. Send a message from [Chat](https://jobs.ronu.one/?view=chat). Ask Muse to check the inbox. The site queues messages and shows replies. Your own AI does the work. No schedule is created by the website. Older conversations are available read-only on that account.
+5. List operations leave items queued. Opening a specific item with a key marks it picked up. The final reply marks it replied. Each submitted message has an idempotency ID to prevent duplicate sends on a network retry.
 
-The [chat handler](../../docs/job-tracker/database/chat.js) sends only the current message, a short job-search instruction and up to eight preceding exchanges (24,000 characters of prior context) to [Mistral Small 3.1 on Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/models/mistral-small-3.1-24b-instruct/). Older messages remain readable. Paste any details the assistant should consider. It has no access to the rest of the tracker and cannot submit applications. The public demo links to the signed-in chat.
-
-- The browser sends plain text, a unique turn ID and the last sequence number it saw. A session identifies the account. The server builds the prompt and assigns both roles. Messages are never stored in the demo or included in an application save.
-- D1 stores each message in its own row. The primary key orders messages within the account and conversation. **Show earlier messages** retrieves pages of 40 using the earliest visible sequence. No full transcript is fetched with a sign-in.
-- A short database lease prevents simultaneous replies to the same conversation. The function calls the model outside the transaction. It saves both messages and advances the sequence together after checking the session again. A retry can replay a completed turn without a second model call. A failed request restores the draft in the tab.
-- The input limit is 16,000 characters per message. Each response can use up to 900 tokens. The app allows eight attempts per minute and 60 per day per account, with a shared limit of 150 AI requests per day. Daily counters reset at midnight UTC. These are request limits. Cloudflare measures model usage separately in [neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+The Connector contract and Job Tracker skill v1 are served as public Markdown files at `/api/v1/CONNECTOR.md` and `/api/v1/job_application_workflow.md`. Protected endpoints use a signed-in website session or a scoped Bearer key. The two cannot be combined. The AI can read the owner's inbox and tracker, post replies, and add or update applications. It cannot manage keys, impersonate the user in Chat, submit an application, or clear the inbox. The app sends no data to a model provider.
 
 ## Tables and ownership
 
@@ -60,8 +59,9 @@ Each save checks the account revision and active session in an atomic D1 batch. 
 
 - Project `ronu-jobs` has its root at `docs/job-tracker`. Its production D1 binding is `JOBS_DB`. The browser and function use the same origin. The function rejects other hostnames.
 - Pages builds `index.html` into `dist` and compiles the sibling `functions` directory. Include the HTML in releases while the build watch list only includes `docs/job-tracker/index.html`, or trigger a build for backend-only changes.
-- Production binds Workers AI as `AI` on the same project. Redeploy after changing bindings. There is no provider key in the browser. If the binding is unavailable, tracker saves and chat history still work.
+- The production bindings in the Pages Wrangler file use `JOBS_DB` for ronu-jobs and `DB` for jobs-tracker. The new database holds `api_keys` (one SHA-256 hash per account, never plaintext), `inbox_messages` and `api_activity` (last operation timestamps only). The first request installs the additive connector schema. Authorize with the existing site cookie. Both databases use the same account UUID.
+- The Pages Function runs the Connector handler directly unless the optional `JOBS_API` service binding points to the separately deployed jobs-api Worker. Only configure that binding once the service is ready. Both paths use the same database IDs and key format. Preview hosts are denied.
 - The first request installs version 2. The upgrade from version 1 adds the two chat tables and a migration marker in one batch, preserving existing accounts and applications. Keep the version 2 initializer in any rollback.
-- Run `node scripts/job-tracker/api.test.mjs`, `node scripts/job-tracker/ui.test.mjs` and `node scripts/job-tracker/chat.test.mjs` from the repository root using Node 24. Tests use transient SQLite databases, synthetic records and a local AI stand-in.
+- Run `node scripts/job-tracker/api.test.mjs`, `node scripts/job-tracker/ui.test.mjs` and `node scripts/job-tracker/chat.test.mjs` from the repository root using Node 24. Tests use transient SQLite databases, synthetic records and a simulated external client.
 - Records and attachments are distinct. The tracker stores résumé links and names. File uploads are outside this version. Column visibility and widths remain specific to the browser. This version does not offer password recovery, background synchronization between already open tabs, or automated application submission.
 

@@ -1,6 +1,6 @@
 import {initialize} from '../../database/schema.js';
 import {Problem,loadAccount,saveAccount} from '../../database/state.js';
-import {chat} from '../../database/chat.js';
+import {history} from '../../database/chat.js';
 
 const SITE='https://jobs.ronu.one';
 const NAME='__Host-ronu_jobs';
@@ -115,9 +115,8 @@ export async function onRequest({request,env}){
     const session=await sessionFor(request,db,now);
     if(request.method==='GET')return send(session?await loadAccount(db,session):{user:null});
     const body=await readBody(request);
-    if(['chatHistory','chatSend','chatClear'].includes(body.action)){
-      return send(await chat(db,env.AI,session,body,now,throttle));
-    }
+    if(body.action==='chatHistory')return send(await history(db,session,body,now));
+    if(body.action==='chatSend'||body.action==='chatClear')return send({error:'Chat has moved to the Connector. Reload the tracker.'},410);
     if(body.action==='logout'){
       if(session){
         requireThat(body.userId===session.user_id,409,'The active account has changed. Reload this page.');

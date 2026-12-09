@@ -1,0 +1,14 @@
+name = "ronu-jobs"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-09"
+
+# No production databases in branch previews.
+[[env.production.d1_databases]]
+binding = "JOBS_DB"
+database_name = "ronu-jobs"
+database_id = "f181b3f1-e4f4-4375-b2dd-3b5a6ada9520"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "jobs-tracker"
+database_id = "23bc8d6b-f7e2-4ed7-8293-62deb3efc91f"

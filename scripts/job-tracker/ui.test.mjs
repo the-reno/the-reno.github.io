@@ -10,7 +10,7 @@ function boot(query="",params={}){
   value:/^f-(?!position)/.test(id)?"All":"",innerHTML:"",setAttribute(){},style:{setProperty(){},removeProperty(){}},
   classList:{toggle(){},add(){},remove(){}},showModal(){},close(){},focus(){},insertAdjacentHTML(){},reset(){},addEventListener(){},elements:{description:{addEventListener(){}}}
  };
- const env=vm.createContext({URL,URLSearchParams,location:{search:query,...params.location},fetch:params.fetch,crypto,TextEncoder,AbortController,clearTimeout,setTimeout,window:{addEventListener(){}},document:{body:{replaceChildren(){}},getElementById:$,querySelector(){},addEventListener(){}},
+ const env=vm.createContext({URL,URLSearchParams,location:{search:query,...params.location},fetch:params.fetch,crypto,TextEncoder,AbortController,clearTimeout,setTimeout,window:{addEventListener(){}},navigator:{clipboard:{writeText:async s=>{clip=s}}},document:{hidden:true,body:{replaceChildren(){}},getElementById:$,querySelector(){},addEventListener(){}},
   matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   FormData:function(form){return Object.entries(form.mock)},confirm:()=>true,alert:x=>{throw new Error(x)}});
  const run=src=>vm.runInContext(src,env);
@@ -78,19 +78,23 @@ console.log("Passed classic tracker checks for original settings, job capture, c
 
 import {LocalD1} from './local-d1.mjs';
 import {onRequest} from '../../docs/job-tracker/functions/api/tracker.js';
+import {onRequest as inboxRequest} from '../../docs/job-tracker/functions/api/v1/[[path]].js';
+const inboxDb=new LocalD1();
+let clip='';
 const db=new LocalD1(),origin='https://jobs.ronu.one',name='cloud+test@example.org';
 const phrase='A!bcdefg';
 function client(){
  let cookie='',offline=false,dropReply=false;
  const calls=[];
- const AI={async run(model,{messages}){calls.push(messages);return {response:'<b>Assistant reply</b> '+calls.length}}};
+ 
  const params={location:{protocol:'https:',hostname:'jobs.ronu.one',reload(){}},
  async fetch(url,opts){
    if(offline)throw new Error('offline');
    const request=new Request(origin+url,{...opts,headers:{...opts.headers,origin,cookie}});
    const action=opts.body&&JSON.parse(opts.body);
    if(action&&action.action!=='signup')assert.equal(Object.hasOwn(action,'password'),false);
-   const r=await onRequest({request,env:{JOBS_DB:db,AI}});
+   calls.push({url,body:opts.body,headers:opts.headers});
+   const r=await (url.startsWith('/api/v1/')?inboxRequest:onRequest)({request,env:{JOBS_DB:db,DB:inboxDb}});
    if(dropReply){dropReply=false;throw new Error('lost reply')}
    if(r.headers.has('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0];
    return r;
@@ -170,40 +174,64 @@ const speak=async (ui,msg)=>{
  ui.$('chat-text').value=msg;
  await ui.run('sendChat({preventDefault(){}})');
 };
+// Simulate the external AI with an isolated client. Website fetch never receives or uses a Bearer header.
+reloadA.run("activeView='connect';renderConnection()");
+await reloadA.run('syncConnection()');
+assert.equal(reloadA.$('connect-badge').textContent,'Not connected');
+await reloadA.run("manageKey('issue')");
+assert.equal(reloadA.$('connect-badge').textContent,'Waiting for your AI');
+await reloadA.run('copyConnector(true)');
+assert.equal(reloadA.$('key-value').textContent,'');
+assert.ok(/^jt_[0-9a-f]{64}$/.test(clip));
+assert.ok(!JSON.stringify([...storage]).includes(clip));
+assert.ok(!JSON.stringify(deviceA.calls).includes(clip));
+const aiCall=async (path,body)=>{
+ const request=new Request(origin+'/api/v1'+path,{method:body?'POST':'GET',
+  headers:{Authorization:'Bearer '+clip,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const res=await inboxRequest({request,env:{DB:inboxDb,JOBS_DB:db}});
+ assert.ok(res.ok,path+' '+res.status); return res.json();
+};
+await reloadA.run('syncConnection()');
+assert.equal(reloadA.$('connect-badge').textContent,'Waiting for your AI');
+await aiCall('/tracker/applications');
+await reloadA.run('syncConnection()');
+assert.equal(reloadA.$('connect-badge').textContent,'Connected');
+assert.match(reloadA.$('last-call').textContent,/Last call/);
+reloadA.run("activeView='chat'");
 await reloadA.run('loadChat()');
-await speak(reloadA,' <img src=x>\nMy fictional application ');
+await speak(reloadA,clip);
+assert.ok(!JSON.stringify(deviceA.calls).includes(clip));
+await speak(reloadA,'<img src=x>\nFictional job');
+assert.match(reloadA.$('chat-log').innerHTML,/Queued/);
 assert.match(reloadA.$('chat-log').innerHTML,/&lt;img src=x&gt;/);
-assert.match(reloadA.$('chat-log').innerHTML,/&lt;b&gt;Assistant reply/);
-assert.doesNotMatch(reloadA.$('chat-log').innerHTML,/<img/);
-assert.equal(reloadA.$('chat-text').value,'');
-assert.equal(reloadA.run('conversation.latest'),2);
-assert.ok(!JSON.stringify(deviceA.calls).includes('Private Firm'));
-await other.run('loadChat()');
-assert.equal(other.run('conversation.latest'),2);
-deviceB.offline(true);
-await speak(other,'My second message');
-assert.equal(other.$('chat-text').value,'My second message');
-assert.equal(other.run('conversation.latest'),2);
-deviceB.offline(false);
-deviceB.loseNext();await speak(other,'My second message');
-assert.equal(other.$('chat-text').value,'My second message');
-await speak(other,'My second message');
-assert.equal(deviceB.calls.length,1);
-assert.equal(other.run('conversation.latest'),4);
-assert.equal(other.$('chat-text').value,'');
-assert.match(other.$('chat-log').innerHTML,/My fictional application/);
-assert.ok(!JSON.stringify([...storage]).includes('My fictional application'));
-await speak(reloadA,'Message from a stale tab');
-assert.equal(reloadA.run('chatStale'),true);
-assert.equal(reloadA.$('chat-text').value,'Message from a stale tab');
+const items=await aiCall('/inbox/messages?status=new');
+assert.equal(items.messages.length,1);
+const path='/inbox/messages/'+items.messages[0].id;
+await aiCall(path);await reloadA.run('loadChat()');
+assert.match(reloadA.$('chat-log').innerHTML,/Picked up/);
+await aiCall('/tracker/applications',{role:'Test Role',company:'Fictional Acme',next_step:'Check details'});
+await aiCall(path+'/reply',{reply:'<b>Saved</b>'});
 await reloadA.run('loadChat()');
-assert.equal(reloadA.run('conversation.latest'),4);
-reloadA.$('chat-text').value='';
-await reloadA.run('clearChat()');
-assert.equal(reloadA.run('conversation.latest'),0);
-assert.equal(reloadA.run('DATA.applications[0][7]'),'Interview');
+assert.match(reloadA.$('chat-log').innerHTML,/Replied/);
+assert.match(reloadA.$('chat-log').innerHTML,/&lt;b&gt;Saved/);
+assert.equal(reloadA.run('DATA.applications[0][2]'),'Test Role');
+assert.equal(reloadA.run("findCompany('Private Firm').contacts[0].name"),'Private Recruiter');
+assert.ok(!JSON.stringify(deviceA.calls).includes(clip));
+assert.ok(!JSON.stringify([...storage]).includes('Fictional job'));
+await other.run('loadChat()');assert.match(other.$('chat-log').innerHTML,/Replied/);
+deviceB.offline(true);await speak(other,'My second message');
+assert.equal(other.$('chat-text').value,'My second message');
+deviceB.offline(false);deviceB.loseNext();
+await speak(other,'My second message');
+assert.equal(other.$('chat-text').value,'My second message');
+await speak(other,'My second message');
+assert.equal(other.$('chat-text').value,'');
+assert.equal((await aiCall('/inbox/messages')).messages.length,2);
+await reloadA.run('loadChat()');await reloadA.run('clearChat()');
+assert.equal(reloadA.run('conversation.messages.length'),0);
+assert.equal(reloadA.run('DATA.applications[0][2]'),'Test Role');
 assert.equal(storage.get('jt-demo-v1'),before);
-console.log('Passed chat UI, safe rendering, two-device history, offline draft, lost reply, stale tab, clear and storage isolation.');
+console.log('Passed browser-to-inbox round trip with simulated AI, safe rendering, status, real tracker update, offline retry, clearing and storage isolation.');
 await reloadA.run('logOut()');
 const guest=deviceA.boot();await guest.run('started');
 assert.equal(guest.run('signedIn'),null);assert.equal(guest.run("DATA.companies.some(c=>c.name==='Private Firm')"),false);
