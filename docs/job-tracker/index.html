@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job Applications Tracker</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'">
 <style>
 :root{--bg:#0c0e11;--panel:#14171c;--panel2:#191d24;--inset:#101318;--border:#262c36;--text:#e9ebee;--muted:#98a1ad;--faint:#6b7480;--accent:#8fb4ec;--btn:#bcd4f7;--btntext:#12233f;}
 *{box-sizing:border-box}
@@ -217,9 +219,32 @@ body:has(#editbox[open]){overflow:hidden}
 @media (max-width:1250px){.poswrap{flex-wrap:wrap}.postable,.posdetail{flex:1 1 100%;width:100%;max-width:720px}.companies{width:260px}.detail{width:365px}}
 @media (max-width:1010px){.split{flex-direction:column;gap:14px}.listpane{max-height:395px;width:100%;flex:auto}.detail{width:100%;margin:0}.detail .dates .box{padding-inline:9px}.toolbar{gap:8px}.toolbar input[type=text]{width:min(295px,48vw)}.companies{width:220px}}
 @media (max-width:760px){.topbar{flex-wrap:wrap;padding:10px 12px}.topbar .snap{order:3;margin:0;width:100%}.topbar .btn{margin-left:auto!important;padding:6px 10px}.topbar h1{font-size:15px}.tabs{gap:12px;padding:10px 12px 0}.wrap{padding:12px}.dc{display:block}.companies{max-height:175px;width:100%;padding-right:0;border-right:0;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:13px}.dcpanel{padding-left:0}.toolbar input[type=text]{width:100%;flex:1 1 100%}.detail{padding:12px}.detail .dates .box{padding-inline:5px;font-size:12px}.dates{gap:5px}.formbox .grid3,.formbox .grid2{grid-template-columns:1fr}.detail .srow select{max-width:100%}.toolbar .btn{padding:8px 10px}.tab{font-size:14px}.formhead,.formfoot,.formbox{padding:12px}.toolbar{row-gap:10px}#editbox .btn{padding:8px 11px}.colmenu{right:auto;left:-60px}}
+
+/* Private accounts appear only on the Jobs host. The two tables keep their existing preferences. */
+.topbar{flex-wrap:wrap}
+.topbar .snap{color:var(--muted);font-size:13px}
+#account-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#account-nav .btn{padding:7px 13px;white-space:nowrap}
+#account-nav .plain{padding:6px 4px}
+#account-nav a.btn{text-decoration:none}
+#account-nav button:disabled,#auth-dialog button:disabled{opacity:.6;cursor:wait}
+#auth-dialog{color:var(--text);background:var(--panel);width:min(410px,94vw);padding:0;border:1px solid var(--border);border-radius:10px;max-height:93dvh;box-shadow:0 12px 60px #0007}
+#auth-dialog::backdrop{background:#05080db0}
+#auth-dialog .formbox{gap:14px}
+#auth-dialog input{padding:9px 10px}
+#auth-dialog p{margin:0}
+#auth-dialog .formfoot{justify-content:space-between}
+#auth-dialog .help{font-size:13px;color:var(--muted)}
+#save-alert .plain{margin-left:12px;color:var(--text);text-decoration:underline}
+#save-alert[hidden]{display:none}
+#start-empty{padding:14px 6px;line-height:1.6}
+#start-empty h2{margin:0 0 8px;font-size:17px}
+#start-empty .btn{margin-top:10px}
+@media(max-width:760px){#account-nav{margin-left:auto;gap:8px}#account-nav .btn{font-size:13px;padding:7px 10px;margin:0!important}.topbar h1{flex:1;min-width:172px}.topbar .snap{font-size:12px}}
+
 </style></head>
 <body>
-<div class="topbar"><span class="logo"></span><h1>Job Applications Tracker</h1><span class="snap">HTML Interactive demo &middot; changes save in this browser</span><button class="btn" style="margin-left:12px" onclick="resetDemo()">Reset demo</button></div>
+<div class="topbar"><span class="logo"></span><h1>Job Applications Tracker</h1><span class="snap" id="sync-status" role="status">Loading…</span><div id="account-nav"></div></div>
 <div class="tabs">
  <button class="tab active" id="tab-apps" onclick="showView('apps')">Applications</button>
  <button class="tab" id="tab-dc" onclick="showView('dc')">Daily Check</button>
@@ -259,6 +284,19 @@ body:has(#editbox[open]){overflow:hidden}
  </div>
 </div>
 
+<dialog id="auth-dialog" aria-labelledby="auth-title">
+  <form id="auth-form" method="post">
+   <div class="formhead"><h2 id="auth-title">Sign in</h2><div class="spacer"></div><button id="auth-close" type="button" class="plain" onclick="closeAuth()">Cancel</button></div>
+   <div class="formbox">
+    <p id="auth-intro"></p>
+    <label>Username<input id="username" name="username" type="text" required minlength="3" maxlength="40" autocapitalize="none" autocomplete="username" spellcheck="false" autofocus></label>
+    <label>Password<input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+    <p class="help" id="auth-hint"></p>
+    <div class="formerror" id="auth-error" role="alert"></div>
+   </div>
+   <div class="formfoot"><button class="plain" type="button" id="auth-switch"></button><button id="auth-submit" class="btn" type="submit">Sign in</button></div>
+  </form>
+</dialog>
 <dialog id="editbox" aria-labelledby="dialog-title"><form id="record-form">
 <div class="formhead"><h2 id="dialog-title"></h2><div class="spacer"></div><button type="button" class="plain" onclick="dismiss()" aria-label="Close">Close</button></div>
 <div class="formbox" id="controls"></div>
@@ -288,11 +326,13 @@ function ext(v,t,cls=""){
  const u=webURL(v);return u?`<a href="${esc(u)}" class="${cls}" target="_blank" rel="noopener noreferrer">${esc(t||new URL(u).hostname)}</a>`:"";
 }
 function resetDemo(){
+ if(signedIn)return;
  if(!confirm("Restore the original example data and column settings? This removes your changes in this demo."))return;
  try{for(const k of ["jt-demo-colvis","jt-demo-colw","jt-demo-posw","jt-demo-v1"])localStorage.removeItem(k);location.reload()}catch{warning()}
 }
 function warning(){ $("save-alert").hidden=false;$("save-alert").textContent="Browser storage is unavailable or full. Your latest changes are only in this tab." }
-function saveData(){
+function saveData(defer=false){
+ if(signedIn){queueSave(defer);return}
  try{localStorage.setItem("jt-demo-v1",JSON.stringify(DATA));$("save-alert").hidden=true;}catch{warning()}
 }
 function byCompany(id){return DATA.companies.find(c=>c.id===id)}
@@ -318,7 +358,7 @@ function prepare(){
  const fromDemo=DATA.companies.length===4&&DATA.companies[0]?.name==="Atlas North"&&DATA.companies[2]?.name==="Northbridge Bank";
  const contacts=[["Maria Santos","Recruiter"],["Jamie Lee","Director, Markets"],["Jordan Bell","Talent Acquisition"],["Taylor Reed","Head of Structuring"]];
  DATA.companies.forEach((c,i)=>{
-  if(!c.contacts)c.contacts=fromDemo&&c.url?.startsWith("https://example.com/item/")?[{id:makeId(),name:contacts[i][0],position:contacts[i][1],phone:"+1 212 555 010"+i,email:contacts[i][0].toLowerCase().replace(" ",".")+"@example.com"}]:[];
+  if(!c.contacts)c.contacts=!signedIn&&fromDemo&&c.url?.startsWith("https://example.com/item/")?[{id:makeId(),name:contacts[i][0],position:contacts[i][1],phone:"+1 212 555 010"+i,email:contacts[i][0].toLowerCase().replace(" ",".")+"@example.com"}]:[];
  });
  for(const p of DATA.positions){
   if(!p[8])p[8]=makeId();
@@ -362,7 +402,7 @@ function goToApp(a){
 function addAppFromPos(){const p=posList()[selPos];if(!p)return;const a=attach(p);saveData();goToApp(a)}
 function openInApps(){const a=linkedApp(posList()[selPos]);if(a)goToApp(a)}
 function archivePos(){const p=posList()[selPos];if(!p)return;meta(p).archived=!meta(p).archived;selPos=0;saveData();renderCompanies();renderCompany()}
-function saveNotes(v){const c=byCompany(selCompany);if(c){c.notes=v;saveData()}}
+function saveNotes(v){const c=byCompany(selCompany);if(c){c.notes=v;saveData(true)}}
 function clearFilters(run=true){
  for(const k of ["f-company","f-area","f-deadline","f-status","f-date"])$(k).value="All";
  $("f-position").value="";$("appsearch").value="";chipStatus="All";if(run)renderApps();
@@ -442,7 +482,7 @@ function renderApps(){
     const a = r.a;
     return '<tr class="row'+(r.i===selApp?" sel":"")+'" tabindex="0" onclick="selectApp('+r.i+')">'+
     "<td><b>"+esc(a[0])+"</b></td><td>"+esc(a[1])+"</td><td>"+esc(a[2])+'</td><td class="c4">'+esc(a[3])+'</td><td class="c5">'+dslash(a[5])+'</td><td class="c6">'+dslash(a[6])+"</td><td>"+dslash(a[4])+"</td><td>"+pill(a[7])+"</td></tr>";
-  }).join("")||'<tr><td colspan="8" class="noRows">No applications match the current filters.</td></tr>';
+  }).join("")||'<tr><td colspan="8" class="noRows">'+(DATA.applications.length?'No applications match the current filters.':'No applications yet.')+'</td></tr>';
   document.getElementById("appcount").textContent = rows.length + (rows.length===1 ? " application" : " applications");
   ["company","area","position","deadline","date","status"].forEach(function(k){ const el = document.getElementById("sarr-"+k); if(el) el.textContent = (sortKey===k ? (sortDir>0 ? "\u25B2" : "\u25BC") : ""); });
   renderAppDetail();
@@ -513,7 +553,7 @@ function doneNext(){
 }
 function renderAppDetail(){
  const a=DATA.applications[selApp],target=$("app-detail");
- if(!a){target.innerHTML='<div class="muted">Select an application or add a new one.</div>';return}
+ if(!a){target.innerHTML=DATA.applications.length?'<div class="muted">Select an application or clear a filter.</div>':'<div id="start-empty"><h2>Start with a job description</h2><p class="muted">Paste a posting to create your first application. The company and position will also appear in Daily Check.</p><button class="btn ghost" onclick="newApp()">Add your first application</button></div>';return}
  const p=linkedPos(a),c=byCompany(p[0]),r=meta(p),person=c.contacts.find(x=>x.id===r.contact);
  const fld=(label,k,type="text")=>`<label>${label}<input type="${type}" data-field="${k}" value="${esc(a[k])}" ${k===0?'list="company-options"':""} onchange="saveField(${k},this.value)"></label>`;
  target.innerHTML=`<h2><button class="hlink" onclick="openCompany()" title="View company and contacts">${esc(a[0])}</button> &mdash; ${esc(a[2])}</h2>
@@ -527,7 +567,7 @@ function renderAppDetail(){
  ${linkedDescription(p)}
  <div class="kv"><div class="k lightrow"><label for="app-contact">Contact</label><button class="plain right" onclick="contactForm(${c.id},0,${p[8]})">+ Add contact</button></div>
  <select class="box" id="app-contact" onchange="updateContact(this.value)">${opts([["","Select a company contact"],...c.contacts.map(x=>[x.id,[x.name,x.position].filter(Boolean).join(" · ")])],r.contact)}</select>${contactLinks(person)}</div>
- <div class="kv"><div class="k lightrow"><label for="ns-text">Next step</label><button class="plain right" id="complete" onclick="doneNext()" ${a[13]?.trim()?"":"hidden"}>Mark done</button></div><textarea class="box" rows="2" id="ns-text" oninput="DATA.applications[selApp][13]=this.value;$('complete').hidden=!this.value.trim();saveData()">${esc(a[13])}</textarea></div>
+ <div class="kv"><div class="k lightrow"><label for="ns-text">Next step</label><button class="plain right" id="complete" onclick="doneNext()" ${a[13]?.trim()?"":"hidden"}>Mark done</button></div><textarea class="box" rows="2" id="ns-text" oninput="DATA.applications[selApp][13]=this.value;$('complete').hidden=!this.value.trim();saveData(true)">${esc(a[13])}</textarea></div>
  <div class="lightrow"><label class="small muted" for="follow">Follow-up date</label><input id="follow" class="box wide" type="date" value="${esc(r.due)}" onchange="info(DATA.applications[selApp]).due=this.value;saveData()"></div>
  <details id="activities" style="margin-top:13px"><summary>Activity history (${r.history.length})</summary><button class="plain" style="margin:8px 0" onclick="logEvent()">+ Add activity</button><div class="note-log">${r.history.slice().sort((x,y)=>y[0].localeCompare(x[0])).map(([d,t])=>`<div class="logline"><span>${dslash(d)}</span>${esc(t)}</div>`).join("")}</div></details>
  <details ${editOpen?"open":""} ontoggle="if(this.isConnected)editOpen=this.open"><summary>Edit company, role and links</summary><div class="editform">
@@ -651,7 +691,7 @@ function renderCompanies(){
 let addCoOpen = false;
 
 function renderCompany(){
- const c=byCompany(selCompany),target=$("dcpanel");if(!c){target.innerHTML="";return}
+ const c=byCompany(selCompany),target=$("dcpanel");if(!c){target.innerHTML='<p class="muted">Add a company here or save your first application to see its positions and contacts.</p>';return}
  const pos=posList();if(selPos>=pos.length)selPos=0;
  const p=pos[selPos],nSubmitted=pos.filter(x=>!!meta(x).submitted||stagesRequiringSubmission.includes(posStatus(x))).length;
  const nNoted=pos.filter(x=>!posStatus(x)).length,archived=DATA.positions.filter(x=>x[0]===c.id&&meta(x).archived).length;
@@ -789,6 +829,181 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("click",e=>{if(!e.target.closest(".colwrap"))$("colmenu").classList.add("hidden")});
 $("f-status").onchange=()=>{chipStatus="All";renderApps()};
-prepare();applyColPrefs();showView(new URLSearchParams(location.search).get("view")==="dc"?"dc":"apps");
+
+// Database-backed sessions never pass through the local demo's save path.
+const databaseHost=location.hostname==='jobs.ronu.one'&&location.protocol==='https:';
+let signedIn=null,version=0,unsaved=false,saving=null,saveTimer,authBusy=false,authAction='login',blocked=false;
+const hint=txt=>$('sync-status').textContent=txt;
+const notifyTabs=databaseHost&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('ronu-jobs-auth-v1'):null;
+async function requestTracker(body){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const res=await fetch('/api/tracker',{signal:controller.signal,method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
+    ...(body?{headers:{'Content-Type':'application/json','X-Ronu-Tracker':'1'},body:JSON.stringify(body)}:{})});
+  if(!res.headers.get('Content-Type')?.includes('application/json'))throw new Error();
+  const result=await res.json();
+  if(!res.ok)throw Object.assign(new Error(result.error||'The request failed.'),{status:res.status});
+  return result;
+ }catch(e){if(e.status)throw e;throw new Error('Cannot reach the database. Check your connection and try again.')}
+ finally{clearTimeout(timeout)}
+}
+function hasLocal(){
+ try{return !!localStorage.getItem('jt-demo-v1')}catch{return false}
+}
+function header(){
+ const nav=$('account-nav');
+ if(signedIn){
+  hint(signedIn.username+' · '+(unsaved||saving?'Saving…':'Saved'));
+  const allowCopy=!DATA.companies.length&&!DATA.applications.length&&hasLocal();
+  nav.innerHTML=(allowCopy?'<button type="button" class="plain" onclick="copyLocal()">Import browser data</button>':'')+
+    '<button type="button" class="btn ghost" onclick="logOut()" id="logout">Sign out</button>';
+ }else{
+  hint('Demo · saved in this browser');
+  nav.innerHTML='<button type="button" class="plain" onclick="resetDemo()">Reset demo</button>'+
+    (databaseHost?'<button type="button" class="btn ghost" onclick="authDialog(false)">Sign in</button><button type="button" class="btn" onclick="authDialog(true)">Create account</button>':
+     '<a class="btn" href="https://jobs.ronu.one/">Open private tracker</a>');
+ }
+}
+function showError(message,actions=''){
+ const bar=$('save-alert');bar.hidden=false;bar.textContent=message;
+ if(actions)bar.insertAdjacentHTML('beforeend',actions);
+}
+function clearError(){$('save-alert').hidden=true;$('save-alert').textContent=''}
+const reloadButton='<button class="plain" onclick="location.reload()">Reload</button>';
+function downloadChanges(){
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(DATA)],{type:'application/json'}));
+ link.download='job-tracker-'+todayISO()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+function syncFailure(e){
+ unsaved=true;blocked=true;hint(signedIn.username+' · Unsaved changes');
+ const recovery=[401,409].includes(e.status)?reloadButton:'<button class="plain" onclick="flushTracker()">Retry save</button>';
+ showError(e.message,'<button class="plain" onclick="downloadChanges()">Download changes</button>'+recovery);
+}
+function queueSave(defer){
+ unsaved=true;clearTimeout(saveTimer);
+ if(blocked)return;
+ hint(signedIn.username+' · Saving…');
+ if(defer)saveTimer=setTimeout(flushTracker,550);else void flushTracker();
+}
+function flushTracker(){
+ clearTimeout(saveTimer);
+ if(saving)return saving;
+ if(!signedIn||!unsaved)return Promise.resolve(true);
+ blocked=false;
+ saving=(async()=>{
+  try{
+   while(unsaved){
+    unsaved=false;
+    const saved=await requestTracker({action:'save',userId:signedIn.id,revision:version,state:DATA});
+    if(saved.revision!==version+1)throw new Error('Could not confirm the save. Check your connection.');
+    version=saved.revision;
+   }
+   clearError();return true;
+  }catch(e){syncFailure(e);return false}
+  finally{saving=null;if(!unsaved)header()}
+ })();
+ return saving;
+}
+function selectWorkspace(result){
+ signedIn=result.user;version=result.revision;DATA=result.state;
+ selApp=0;selPos=0;selCompany=DATA.companies[0]?.id||0;includeArchived=false;addCoOpen=false;editOpen=false;
+ chipStatus='All';sortKey=null;sortDir=1;prepare();clearFilters(false);
+ $('controls').innerHTML='';$('dcpanel').innerHTML='';$('companies').innerHTML='';
+ clearError();header();showView(initialView);
+}
+function copyLocal(){
+ if(!signedIn||DATA.companies.length||unsaved||saving)return;
+ let data;try{data=JSON.parse(localStorage.getItem('jt-demo-v1'))}catch{}
+ if(!data||!Array.isArray(data.companies)||!Array.isArray(data.applications))return showError('No saved browser data found.');
+ dialogForm('Import browser data',`<p>This copies ${data.applications.length} applications and ${data.companies.length} companies, including any sample rows, contacts and notes, into your private account. Your browser copy stays in place.</p>`,'Import data',()=>{
+   const original=DATA;
+   try{DATA=data;prepare();selCompany=DATA.companies[0]?.id||0;selApp=0;showView('apps');saveData()}
+   catch{DATA=original;return 'The local copy could not be read.'}
+ });
+}
+function closeAuth(){
+ if(authBusy)return;
+ $('auth-dialog').close();$('auth-form').reset();$('auth-error').textContent='';
+}
+function authDialog(create){
+ authAction=create?'signup':'login';
+ $('auth-title').textContent=$('auth-submit').textContent=create?'Create account':'Sign in';
+ $('auth-intro').textContent=create?'Start an empty private tracker. Open it on any device using your username and password.':'Sign in to your private Job Tracker.';
+ $('auth-hint').textContent=create?'Use 3–40 letters, numbers, dots, underscores or hyphens for your username. Choose a password of at least 15 characters. Save it securely. Email recovery is unavailable.':'Use the username and password you chose for Job Tracker.';
+ $('auth-error').textContent='';$('password').value='';
+ $('password').autocomplete=create?'new-password':'current-password';
+ $('password').minLength=create?15:1;
+ $('auth-switch').textContent=create?'Sign in instead':'Create account';
+ $('auth-switch').onclick=()=>authDialog(!create);
+ if(!$('auth-dialog').open)$('auth-dialog').showModal();
+ $('username').focus();
+}
+function asHex(bytes){return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
+async function deriveProof(password,username,salt){
+ const enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('jobs.ronu.one/v1/'+username+'/'+salt),
+   iterations:600000,hash:'SHA-256'},key,256);
+ return asHex(bits);
+}
+async function authenticate(event){
+ event.preventDefault();if(authBusy)return;
+ const username=$('username').value.trim().toLowerCase(),password=$('password').value,action=authAction;
+ if(!/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(username))return $('auth-error').textContent='Use 3–40 characters. Start with a letter or number.';
+ if(action==='signup'&&Array.from(password).length<15)return $('auth-error').textContent='Use at least 15 characters for your password.';
+ authBusy=true;
+ for(const k of ['auth-submit','auth-close','auth-switch','username','password'])$(k).disabled=true;
+ $('auth-submit').textContent=action==='signup'?'Creating…':'Signing in…';$('auth-error').textContent='';
+ try{
+  const salt=action==='signup'?asHex(crypto.getRandomValues(new Uint8Array(16))):(await requestTracker({action:'salt',username})).salt;
+  const proof=await deriveProof(password,username,salt);
+  const result=await requestTracker({action,username,salt,proof});
+  $('auth-dialog').close();$('auth-form').reset();
+  selectWorkspace(result);notifyTabs?.postMessage('session');
+ }catch(e){$('auth-error').textContent=e.message}
+ finally{
+  authBusy=false;
+  for(const k of ['auth-submit','auth-close','auth-switch','username','password'])$(k).disabled=false;
+  $('auth-submit').textContent=action==='signup'?'Create account':'Sign in';
+ }
+}
+async function logOut(){
+ if(!signedIn)return;
+ if((unsaved||saving)&&!(await flushTracker()))return;
+ const id=signedIn.id;
+ $('logout').disabled=true;
+ document.body.inert=true;
+ try{
+  await requestTracker({action:'logout',userId:id});
+  notifyTabs?.postMessage('session');DATA=null;document.body.replaceChildren();location.reload();
+ }catch(e){document.body.inert=false;$('logout').disabled=false;showError('Sign-out failed. '+e.message,reloadButton)}
+}
+const initialView=new URLSearchParams(location.search).get('view')==='dc'?'dc':'apps';
+async function startTracker(){
+ applyColPrefs();
+ if(databaseHost){
+  document.body.inert=true;hint('Checking sign-in…');
+  $('auth-form').onsubmit=authenticate;
+  $('auth-dialog').addEventListener('cancel',e=>{e.preventDefault();closeAuth()});
+  window.addEventListener('beforeunload',e=>{if(signedIn&&(unsaved||saving)){e.preventDefault();e.returnValue=''}});
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  document.addEventListener('visibilitychange',()=>{
+    if(signedIn&&document.hidden&&unsaved&&!blocked)void flushTracker();
+  });
+  if(notifyTabs)notifyTabs.onmessage=()=>{
+    if(!unsaved&&!saving){document.body.replaceChildren();location.reload()}
+    else syncFailure(Object.assign(new Error('The session changed in another tab. Download your work before reloading.'),{status:409}));
+  };
+  try{
+   const data=await requestTracker();
+   if(data.user){selectWorkspace(data);return}
+  }catch(e){showError('Private trackers are unavailable. You are viewing the local demo.',reloadButton)}
+  finally{document.body.inert=false}
+ }
+ prepare();header();showView(initialView);
+}
+void startTracker();
+
 </script>
 </body></html>
+
