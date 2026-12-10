@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Im4cKPfqM1CH2+pX0u5jONjL0Uo9iJmHDECWBJc835s=' 'sha256-oV7olCE2KLjvwd+eoa8HZEj7TzJmCTUd1VDcQGNkR+E=' 'sha256-JlUu9VHnra+nHozBJs5+9z+6yxwt4n72mOZE8TZUOrk=' 'sha256-5tVVF00NKWYfbtiRDSWI4SY+10iJxuKwFJSsN0U5tNE=' 'sha256-t4bPQjqKpGdr9I2nayrjymLnqetaw+45dSPwpVB5SZQ=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-kJTSgqHUGkmVuJupZJWFa+ZYWTPN5kmD4b6KBNiPmG4='; style-src 'sha256-Wexp3ydOcbbx5tDxalClwos/ObSpI1BkpOEb0hdPz34='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <title>Dashboard · Job Tracker</title>
+  <meta name="description" content="Track job positions from the first posting to the final decision. Keep companies, contacts, applications, and follow-ups together in your private workspace.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Im4cKPfqM1CH2+pX0u5jONjL0Uo9iJmHDECWBJc835s=' 'sha256-oV7olCE2KLjvwd+eoa8HZEj7TzJmCTUd1VDcQGNkR+E=' 'sha256-jk0P/Ac2fWBkxKUN4WAtxwehZxGarmW/IsN/+RsoupE=' 'sha256-TR0WszQBl85L3UoZ+YQtwqWpSYEg05EcQ5D7Lq5nj7o=' 'sha256-t4bPQjqKpGdr9I2nayrjymLnqetaw+45dSPwpVB5SZQ=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-kJTSgqHUGkmVuJupZJWFa+ZYWTPN5kmD4b6KBNiPmG4='; style-src 'sha256-2rOeLSFS6fpQ9FDGVWnUq22eDmY1Hcj9NamVf0+bbU0='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Job Tracker</title>
   <style>/* The prototype uses the published tracker's palette and system typography. */
 :root{
   color-scheme:dark;
@@ -291,11 +292,55 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
 [data-theme=white] .stage-prepared{background:#fbeade;color:#813d18;border-color:#dab593}
 [data-theme=white] :is(.stage-ready,.stage-interview){background:#e4ebfa;color:#294b88;border-color:#a9bcde}
 [data-theme=white] :is(.stage-submitted,.stage-offer){background:#e5f3e9;color:#215c36;border-color:#9abda6}
+
+.welcome-header{border-bottom:1px solid var(--border)}
+.welcome-bar,.workspace.welcome-page{max-width:1140px;margin-inline:auto;padding-inline:clamp(20px,4.8vw,60px)}
+.welcome-bar{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.welcome-brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-size:1.03rem;font-weight:650}
+.tracker-mark{width:29px;height:29px;display:grid;align-content:center;gap:3px;padding:6px;border-radius:7px;background:var(--selected);border:1px solid var(--accent)}
+.tracker-mark i{display:block;height:2px;background:linear-gradient(to right,var(--accent) 0 2px,transparent 2px 5px,var(--accent) 5px);border-radius:1px}
+.tracker-mark i:last-child{width:78%}
+.demo-link{padding:7px 13px;font-size:.9rem}
+.workspace.welcome-page{padding-top:clamp(42px,10vh,104px);padding-bottom:42px}
+.welcome-layout{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(300px,.93fr);grid-template-areas:"intro access" "example access";gap:26px clamp(36px,6vw,86px);align-items:start}
+.welcome-intro{grid-area:intro}
+.welcome-intro h1{max-width:14ch;margin:0;font-size:clamp(2.65rem,4.5vw,3.85rem);font-weight:650;line-height:1.05;letter-spacing:-.047em;text-wrap:balance}
+.welcome-intro p{max-width:45ch;margin:16px 0 0;font-size:1.045rem;line-height:1.58;color:var(--soft)}
+.access-card{grid-area:access;min-width:0;border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:clamp(21px,2.8vw,32px)}
+.access-card h2{font-size:1.48rem;line-height:1.25;letter-spacing:-.026em}
+.access-switch,#access-links p{margin:7px 0 21px;color:var(--muted);font-size:.94rem;line-height:1.5}
+.access-switch a{margin-left:2px;text-decoration-thickness:1px;text-underline-offset:3px}
+#access-form .field{display:block;margin:0 0 15px;color:var(--soft);font-size:.9rem;font-weight:500}
+#access-form .field input{display:block;width:100%;height:42px;margin-top:5px;padding:8px 11px;font-size:1rem;font-weight:400;background:var(--bg)}
+#access-submit,#access-links .btn{width:100%;min-height:42px;font-size:.95rem}
+#access-links .btn+.btn{margin-top:8px}
+#identity-switch{display:block;margin:13px auto 0;font-size:.84rem}
+.access-help,.access-error{margin:0 0 14px;font-size:.875rem;line-height:1.45}
+.access-help{color:var(--muted)}.access-error{color:var(--danger)}
+.welcome-example{grid-area:example;max-width:465px;width:100%;margin:0;padding:16px 18px;background:var(--inset);border:1px solid var(--border);border-radius:8px}
+.welcome-example figcaption{margin-bottom:10px;color:var(--muted);font-size:.81rem;font-weight:500}
+.example-position{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.example-position>div>span{color:var(--soft);font-size:.87rem}
+.example-position h2{margin-top:2px;font-size:1.05rem;line-height:1.3}
+.welcome-example dl{display:grid;grid-template-columns:minmax(84px,.7fr) minmax(0,1.3fr);gap:12px;margin:13px 0 0;padding-top:10px;border-top:1px solid var(--border)}
+.welcome-example dt{color:var(--muted);font-size:.8rem}.welcome-example dd{margin:2px 0 0;color:var(--text);font-size:.88rem}
+@media(max-width:760px){
+  .welcome-bar,.workspace.welcome-page{max-width:560px;padding-inline:20px}.welcome-bar{min-height:56px}
+  .workspace.welcome-page{padding-top:27px;padding-bottom:26px}
+  .welcome-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "access" "example";gap:21px}
+  .welcome-intro h1{max-width:17ch;font-size:clamp(2.1rem,7vw,2.65rem)}
+  .welcome-intro p{margin-top:10px;font-size:.98rem;line-height:1.48}
+  .welcome-example{max-width:none}.access-card{padding:20px}
+}
 </style>
 </head>
 <body>
   <a class="skip" href="#workspace">Skip to workspace</a>
-  <nav class="nav" aria-label="Main navigation"><div class="nav-inner">
+  <header id="welcome-header" class="welcome-header"><div class="welcome-bar">
+    <a class="welcome-brand" href="?" data-route="welcome" aria-label="Job Tracker home"><span class="tracker-mark" aria-hidden="true"><i></i><i></i><i></i></span>Job Tracker</a>
+    <a class="btn demo-link" href="?view=dashboard" data-route="dashboard">Explore demo</a>
+  </div></header>
+  <nav id="workspace-nav" class="nav" aria-label="Main navigation" hidden><div class="nav-inner">
     <button type="button" data-view="dashboard" class="nav-link" aria-current="page">Dashboard</button>
     <button type="button" data-view="network" class="nav-link">Network</button>
     <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
@@ -306,7 +351,40 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
       <button type="button" class="btn small" data-action="retry-workspace">Retry</button>
       <button type="button" class="btn small" data-action="download-workspace">Download changes</button>
       <button type="button" class="btn small" data-action="reload-workspace">Reload</button></div>
-    <div id="work-grid" class="work-grid">
+    <section id="welcome-view" class="welcome-layout" aria-labelledby="welcome-title">
+      <div class="welcome-intro">
+        <h1 id="welcome-title">Your job search, in one place.</h1>
+        <p>Start with a job description. Keep the company, contacts, and next follow-up with each position, from the first lead to the final decision.</p>
+      </div>
+      <section class="access-card" aria-label="Account access">
+        <div id="access-links">
+          <h2>Your private workspace</h2>
+          <p>Sign in on jobs.ronu.one to open your tracker, or create an account to start one.</p>
+          <a class="btn primary" href="https://jobs.ronu.one/?view=signin">Sign in</a>
+          <a class="btn" href="https://jobs.ronu.one/?view=signup">Create account</a>
+        </div>
+        <p id="access-wait" class="quiet" role="status" hidden>Checking your session…</p>
+        <div id="access-form-slot"></div>
+      </section>
+      <figure class="welcome-example">
+        <figcaption>Example position</figcaption>
+        <div class="example-position"><div><span>Northbridge Bank</span><h2>Corporate FX Sales, VP</h2></div><span class="stage stage-interview">Interview</span></div>
+        <dl><div><dt>Contact</dt><dd>Maya Ortiz</dd></div><div><dt>Next step</dt><dd>Prepare two hedging examples</dd></div></dl>
+      </figure>
+    </section>
+    <template id="access-template">
+      <h2 id="access-title">Sign in</h2>
+      <p class="access-switch"><span id="access-switch-label">New here?</span> <a id="access-switch" href="?view=signup" data-route="signup">Create account</a></p>
+      <form id="access-form" method="post" aria-labelledby="access-title">
+        <label class="field"><span id="identity-label">Email address</span><input name="username" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="field">Password<input name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+        <p id="password-help" class="access-help" hidden>Use at least 8 characters, one uppercase letter, and one special character.</p>
+        <p id="access-error" class="access-error" role="alert" hidden></p>
+        <button id="access-submit" class="btn primary" type="submit">Sign in</button>
+        <button id="identity-switch" class="link" type="button" data-action="change-identity">Use an existing username</button>
+      </form>
+    </template>
+    <div id="work-grid" class="work-grid" hidden>
       <div id="view-content" class="view-content"></div>
       <aside id="side-panel" class="side-panel card" aria-labelledby="pane-label" hidden>
         <div class="pane-head"><h2 id="pane-label"></h2><button type="button" id="min-pane" class="icon-control" data-action="size-pane" data-id="aux" aria-controls="aux-form-slot"></button></div>
@@ -703,10 +781,13 @@ function loadDemo(){
 }
 let db=serverHost?M.emptyWorkspace():loadDemo();
 const views=["dashboard","network","profile"];
+const entryViews=["welcome","signin","signup"];
+const isEntryView=v=>entryViews.includes(v);
 function routeView(){
   const alias=new URL(location.href).searchParams.get("view");
+  if(!alias)return "welcome";
   if(alias==="dc")return "network";
-  return views.includes(alias)?alias:"dashboard";
+  return views.includes(alias)||isEntryView(alias)?alias:"dashboard";
 }
 let view=routeView();
 let selectedPosition=db.positions[0]?.id||"",selectedCompany=db.companies[0]?.id||"",networkPosition="",selectedContact="";
@@ -727,15 +808,18 @@ function notify(message){
   noticeTimer=setTimeout(()=>{box.hidden=true},3400);
 }
 function setView(v,write=true){
-  if(!views.includes(v))return;
+  if(!views.includes(v)&&!isEntryView(v))return;
+  if(serverUser&&isEntryView(v)){v="dashboard";write="replace"}
+  const switchingAccess=isEntryView(view)&&isEntryView(v);
   if(v!==view){openSettings.clear();if(panelForm)closePanelForm(false)}
   view=v;
   if(write){
-    const u=new URL(location.href);if(v==="dashboard")u.searchParams.delete("view");else u.searchParams.set("view",v);
-    if(u.href!==location.href)history.pushState(null,"",u);
+    const u=new URL(location.href);
+    if(v==="welcome"||(v==="dashboard"&&serverUser))u.searchParams.delete("view");else u.searchParams.set("view",v);
+    if(u.href!==location.href)history[write==="replace"?"replaceState":"pushState"](null,"",u);
   }
   render();
-  window.scrollTo(0,0);
+  if(!switchingAccess)window.scrollTo(0,0);
 }
 function detailsLabel(key){return key==="contacts"?"Contact details":"Position details"}
 function renderPair(key,level,actions=""){
@@ -889,7 +973,7 @@ function renderNetwork(){
 function renderProfile(){
   const user=serverUser;
   const signControls=serverHost?btn("Sign in","login","primary")+btn("Create account","signup"):
-    '<a class="btn primary" href="https://jobs.ronu.one/?view=profile">Sign in on Jobs</a>';
+    '<a class="btn primary" href="https://jobs.ronu.one/?view=signin">Sign in</a><a class="btn" href="https://jobs.ronu.one/?view=signup">Create account</a>';
   const mode=user?"Private workspace":"Browser demo";
   const account=`<section class="card profile-card"><div class="account-row"><div><h2>${mode}</h2>
     <p class="quiet">${user?esc(user.username):"Changes are saved in this browser."}</p></div>
@@ -902,10 +986,20 @@ function renderProfile(){
     ${canImport?`<section class="card profile-card"><div class="hline"><h2>Browser records</h2>${btn("Import browser data","import-demo","small")}</div></section>`:""}</div>`;
 }
 function render(){
+  const entry=isEntryView(view);
+  $("welcome-header").hidden=!entry;$("welcome-view").hidden=!entry;
+  $("workspace-nav").hidden=entry;$("work-grid").hidden=entry;
+  $("workspace").classList.toggle("welcome-page",entry);
   document.querySelectorAll(".nav-link").forEach(el=>{if(el.dataset.view===view)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current")});
   $("profile-nav").innerHTML=serverUser?`<span class="avatar" aria-hidden="true">${esc(initials(serverUser.username.split("@")[0]))}</span>Profile`:"Profile";
   $("profile-nav").setAttribute("aria-label","Profile");
-  document.title=titleCase(view)+" · Job Tracker";applyTheme();paintSaveState();
+  const titles={signin:"Sign in",signup:"Create account"};
+  document.title=view==="welcome"?"Job Tracker":(titles[view]||titleCase(view))+" · Job Tracker";applyTheme();paintSaveState();
+  if(entry){
+    if($("panel-form").parentElement!==$("aux-form-slot"))$("aux-form-slot").append($("panel-form"));
+    $("view-content").replaceChildren();paintSide();observeTables();paintWelcomeAccess();return;
+  }
+  $("access-form-slot").replaceChildren();
   if(!ready){$("view-content").innerHTML='<p class="quiet" role="status">Opening your workspace…</p>';return}
   rememberScroll();
   if($("panel-form").parentElement!==$("aux-form-slot"))$("aux-form-slot").append($("panel-form"));
@@ -978,7 +1072,8 @@ async function handleAction(name,key){
   if(name==="complete-next"){mutate(w=>{const a=M.application(w,key);if(!a?.nextStep)return;a.history.push({at:M.localDay(),text:"Completed: "+a.nextStep});a.nextStep="";a.updated=M.localDay()});render();notify("Next step completed.");return}
   if(name==="visit-company"){visitCompany(key);return}
   if(name==="start-position"){openEditor("application",null,key);return}
-  if(name==="login"||name==="signup"){openLogin(name==="signup");return}
+  if(name==="login"||name==="signup"){setView(name==="login"?"signin":"signup");return}
+  if(name==="change-identity"){switchAccessIdentity();return}
   if(name==="sign-out"){await signOut();return}
   if(name==="import-demo"){openImportDemo();return}
   if(name==="download-workspace"){downloadWorkspace();return}
@@ -990,7 +1085,17 @@ document.addEventListener("DOMContentLoaded",()=>{
   form.addEventListener("submit",event=>{event.preventDefault();try{panelForm?.submit?.(form)}catch(e){formError(e.message)}});
   form.addEventListener("input",event=>{try{panelForm?.input?.(event.target)}catch(e){formError(e.message)}});
   form.addEventListener("change",event=>{try{panelForm?.change?.(event.target)}catch(e){formError(e.message)}});
+  document.addEventListener("submit",event=>{
+    if(event.target.id==="access-form"){event.preventDefault();void submitAccess(event.target)}
+  });
   document.addEventListener("click",event=>{
+    const link=event.target.closest("a[data-route]");
+    if(link&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+      event.preventDefault();if($("access-form")?.dataset.busy)return;
+      setView(link.dataset.route);
+      if(link.id==="access-switch")$("access-form")?.elements.username.focus();else $("workspace").focus({preventScroll:true});
+      return;
+    }
     const target=event.target.closest("button,[data-pos],[data-contact]");
     if(!event.target.closest(".add-wrap"))closeAddMenu();
     if(!target)return;
@@ -1033,18 +1138,21 @@ function paintSaveState(){
   const state=$("save-state"),error=$("save-issue");if(!state||!error)return;
   state.textContent=serverUser?(saveError?"Unsaved changes":dirty()||saveFlight?"Saving…":"Saved"):"";
   error.hidden=!saveError;
+  $("access-wait").textContent=saveError&&!ready?"Account access is temporarily unavailable.":"Checking your session…";
   $("save-issue-text").textContent=saveError;
   error.querySelector('[data-action="retry-workspace"]').hidden=saveConflict;
   error.querySelector('[data-action="download-workspace"]').hidden=!serverUser||!dirty();
   error.querySelector('[data-action="reload-workspace"]').hidden=!saveConflict;
 }
-function adopt(result){
+function adopt(result,home=false){
+  const signedOut=Boolean(serverUser&&!result?.user);
   closePanelForm(false);clearTimeout(saveTimer);pendingRecords=false;pendingPrefs.clear();saveError="";saveConflict=false;
   serverUser=result?.user||null;serverRevision=result?.revision||0;
   db=serverUser?TrackerWire.read(result.state,result.preferences):loadDemo();ready=true;
   selectedPosition=db.positions[0]?.id||"";selectedCompany=db.companies[0]?.id||"";
   selectedContact="";networkPosition="";scrollPositions.clear();expandedPairs.clear();openSettings.clear();
-  render();
+  const goHome=home||signedOut;
+  setView(goHome?(serverUser?"dashboard":"welcome"):routeView(),goHome?"replace":false);
 }
 async function loadSession(){
   if(sessionFlight)return sessionFlight;
@@ -1122,34 +1230,64 @@ async function authProof(password,username,salt){
   const enc=new TextEncoder(),key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
   return asHex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("jobs.ronu.one/v1/"+username+"/"+salt),iterations:600000,hash:"SHA-256"},key,256));
 }
-function openLogin(create=false,legacy=false){
-  if(!serverHost||serverUser||!ready)return;
-  const title=create?"Create account":"Sign in",identity=legacy?"Username":"Email address";
-  const content=field("username",identity,"",legacy?"text":"email",'required maxlength="254" autocomplete="username" autocapitalize="none" data-autofocus')+
-    field("password","Password","","password",`required maxlength="256" autocomplete="${create?"new-password":"current-password"}"`)+
-    (create?'<p class="quiet form-note">At least 8 characters, including one uppercase letter and one special character.</p>':
-    `<button class="link" type="button" data-form-action="identity">${legacy?"Use email address":"Use an existing username"}</button>`);
-  openPanelForm(title,content,cancelButton+submitButton(title),{
-    scope:"aux",action(action){if(action==="identity")openLogin(false,!legacy)},
-    async submit(form){
-      const {username:raw,password}=Object.fromEntries(new FormData(form)),username=raw.trim().toLowerCase();
-      if(create&&(Array.from(password).length<8||!/\p{Lu}/u.test(password)||!/[\p{P}\p{S}]/u.test(password))){formError("Use 8 or more characters, one uppercase letter and one special character.");return}
-      if(form.dataset.busy)return;
-      form.dataset.busy="1";const buttons=[...form.querySelectorAll("button,input")];buttons.forEach(el=>el.disabled=true);
-      try{
-        const salt=create?asHex(crypto.getRandomValues(new Uint8Array(16))):(await api({action:"salt",username})).salt;
-        let proof=await authProof(password,username,salt);
-        if(!create&&!legacy)proof=asHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ronu-jobs-email-v1:"+proof+":"+password)));
-        const result=await api({action:create?"signup":"login",username,salt,proof,...(create?{password}:{})});
-        adopt(result);sessionChannel?.postMessage("session");setView("dashboard");
-      }catch(e){formError(e.message)}
-      finally{delete form.dataset.busy;buttons.forEach(el=>el.disabled=false)}
-    }
-  });
+function setAccessIdentity(form,legacy){
+  const input=form.elements.username;
+  input.type=legacy?"text":"email";
+  $("identity-label").textContent=legacy?"Username":"Email address";
+  $("identity-switch").textContent=legacy?"Use email address":"Use an existing username";
+}
+function switchAccessIdentity(){
+  const form=$("access-form");
+  if(!form||form.dataset.busy||form.dataset.mode!=="signin")return;
+  setAccessIdentity(form,form.elements.username.type==="email");
+  $("access-error").hidden=true;form.elements.username.focus();
+}
+function paintWelcomeAccess(){
+  const slot=$("access-form-slot");
+  $("access-links").hidden=serverHost;
+  $("access-wait").hidden=!serverHost||ready;
+  if(!serverHost||!ready){slot.replaceChildren();return}
+  if(!slot.firstElementChild)slot.append($("access-template").content.cloneNode(true));
+  const form=$("access-form"),create=view==="signup",mode=create?"signup":"signin";
+  if(form.dataset.mode===mode)return;
+  form.dataset.mode=mode;
+  const title=create?"Create account":"Sign in",alternative=create?"signin":"signup";
+  $("access-title").textContent=title;$("access-submit").textContent=title;
+  $("access-switch-label").textContent=create?"Already have an account?":"New here?";
+  const link=$("access-switch");link.textContent=create?"Sign in":"Create account";
+  link.dataset.route=alternative;link.href="?view="+alternative;
+  $("access-error").hidden=true;$("password-help").hidden=!create;$("identity-switch").hidden=create;
+  const password=form.elements.password;password.value="";password.autocomplete=create?"new-password":"current-password";
+  if(create)password.setAttribute("aria-describedby","password-help");else password.removeAttribute("aria-describedby");
+  setAccessIdentity(form,false);
+}
+async function submitAccess(form){
+  if(!serverHost||!ready||serverUser||form.dataset.busy)return;
+  const username=form.elements.username.value.trim().toLowerCase(),password=form.elements.password.value;
+  const create=form.dataset.mode==="signup",legacy=form.elements.username.type==="text",error=$("access-error");
+  error.hidden=true;
+  if(create&&(Array.from(password).length<8||!/\p{Lu}/u.test(password)||!/[\p{P}\p{S}]/u.test(password))){
+    error.textContent="Use at least 8 characters, one uppercase letter, and one special character.";
+    error.hidden=false;form.elements.password.focus();return;
+  }
+  form.dataset.busy="1";form.setAttribute("aria-busy","true");
+  const buttons=[...form.querySelectorAll("button,input")],submit=$("access-submit");
+  buttons.forEach(el=>el.disabled=true);submit.textContent=create?"Creating account…":"Signing in…";
+  try{
+    const salt=create?asHex(crypto.getRandomValues(new Uint8Array(16))):(await api({action:"salt",username})).salt;
+    let proof=await authProof(password,username,salt);
+    if(!create&&!legacy)proof=asHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ronu-jobs-email-v1:"+proof+":"+password)));
+    const result=await api({action:create?"signup":"login",username,salt,proof,...(create?{password}:{})});
+    adopt(result,true);sessionChannel?.postMessage("session");$("workspace").focus({preventScroll:true});
+  }catch(e){error.textContent=e.message;error.hidden=false}
+  finally{
+    delete form.dataset.busy;form.removeAttribute("aria-busy");
+    buttons.forEach(el=>el.disabled=false);submit.textContent=create?"Create account":"Sign in";
+  }
 }
 async function signOut(){
   if(!serverUser||!await flushSaves())return;
-  try{await api({action:"logout",userId:serverUser.id});adopt(null);sessionChannel?.postMessage("session");setView("profile")}
+  try{await api({action:"logout",userId:serverUser.id});adopt(null,true);sessionChannel?.postMessage("session");$("workspace").focus({preventScroll:true})}
   catch(e){notify(e.message)}
 }
 sessionChannel?.addEventListener("message",()=>{
