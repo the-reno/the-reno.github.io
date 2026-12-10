@@ -39,7 +39,7 @@ for(const version of [1,2]){
   old.sqlite.exec("INSERT INTO accounts(id,username,salt,verifier,created_at,updated_at) VALUES('u','old','s','v',1,1);INSERT INTO companies VALUES('u',1,'Kept','','','','',0)");
   if(version===2)old.sqlite.exec("CREATE TABLE chat_conversations(id TEXT PRIMARY KEY);CREATE TABLE chat_messages(id INTEGER PRIMARY KEY,thread TEXT REFERENCES chat_conversations(id), text TEXT);INSERT INTO chat_conversations VALUES('t');INSERT INTO chat_messages VALUES(1,'t','Historical text');INSERT INTO tracker_schema VALUES(2)");
   await Promise.all([initialize(old),initialize(old)]);
-  assert.equal(old.sqlite.prepare('SELECT max(version) v FROM tracker_schema').get().v,3);
+  assert.equal(old.sqlite.prepare('SELECT max(version) v FROM tracker_schema').get().v,4);
   assert.equal(old.sqlite.prepare('SELECT name FROM companies').get().name,'Kept');
   if(version===2)assert.equal(old.sqlite.prepare('SELECT text FROM archived_chat_messages').get().text,'Historical text');
   assert.equal(old.sqlite.prepare('SELECT count(*) n FROM pragma_foreign_key_check').get().n,0);

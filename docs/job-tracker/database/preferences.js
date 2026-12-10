@@ -1,3 +1,4 @@
+import {logFromRow} from "./journal.js";
 import {Problem} from './state.js';
 
 const tableFields={
@@ -34,6 +35,16 @@ export async function savePreference(db,session,body,now){
       ON CONFLICT(user_id,view) DO UPDATE SET settings=excluded.settings RETURNING view`)
       .bind(uid,body.key,JSON.stringify(body.value),session.token_hash,uid,now);
   }else throw new Problem(422,'Choose a valid preference.');
-  if(!(await stmt.first()))throw new Problem(401,'Please sign in again.');
-  return {saved:true};
+  const theme=body.key==="theme",value=theme?body.value:JSON.stringify(body.value);
+  const prior=theme?"coalesce((SELECT theme FROM account_preferences WHERE user_id=?),'dark')":
+    "(SELECT settings FROM account_table_preferences WHERE user_id=? AND view=?)";
+  const priorArgs=theme?[uid]:[uid,body.key];
+  const at=new Date().toISOString(),label=theme?"Appearance changed":"Table preferences changed";
+  const log=db.prepare(`INSERT INTO logs(user_id,seq,type,summary,step,occurred_at,recorded_at,changes)
+    SELECT ?,coalesce((SELECT max(seq) FROM logs WHERE user_id=?),0)+1,?,?,0,?,?,json_object(?,json_object('from',previous,'to',?))
+    FROM (SELECT ${prior} AS previous) WHERE previous IS NOT ? AND ${owns} RETURNING *`)
+    .bind(uid,uid,label,theme?label:body.key+" table settings updated",at,at,body.key,value,...priorArgs,value,session.token_hash,uid,now);
+  const [logs,saved]=await db.batch([log,stmt]);
+  if(!saved.results.length)throw new Problem(401,'Please sign in again.');
+  return {saved:true,logs:logs.results.map(logFromRow)};
 }
