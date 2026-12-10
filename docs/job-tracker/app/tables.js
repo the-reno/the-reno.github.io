@@ -153,6 +153,7 @@ function sizePairedTable(key){
   refreshTable(key,true);scroll.scrollLeft=0;
 }
 function sizeTable(key){
+  if(key==="database"){sizeDatabaseTable();return}
   const scroll=$("scroll-"+key),table=scroll?.querySelector("table");
   if(!table || !scroll.clientWidth) return;
   const defs=shownColumns(key).map(([field,label,width,min])=>[field,label,width,
@@ -170,8 +171,8 @@ function sizeTable(key){
 }
 function applyWidths(table,widths){
   table.style.width=widths.reduce((a,b)=>a+b,0)+"px";
-  const grips=table.querySelectorAll(".col-grip");
-  table.querySelectorAll("col").forEach((col,i)=>{col.style.width=widths[i]+"px";grips[i]?.setAttribute("aria-valuenow",widths[i])});
+  const headers=table.querySelectorAll(".sort-heading th");
+  table.querySelectorAll("col").forEach((col,i)=>{col.style.width=widths[i]+"px";headers[i]?.querySelector(".col-grip")?.setAttribute("aria-valuenow",widths[i])});
 }
 const tableObserver=new ResizeObserver(entries=>{
   for(const e of entries) if(!dragColumn) sizeTable(e.target.dataset.scroll);
@@ -190,6 +191,7 @@ function widthAt(grip){
 function limitedWidth(grip,value){return Math.max(Number(grip.getAttribute("aria-valuemin")),Math.min(1600,Math.round(value)))}
 function saveWidth(grip,width){
   const key=grip.dataset.grid;
+  if(key==="database"){resizeDatabaseColumn(Number(grip.dataset.resize),width);return}
   storePrefs(key,{widths:{...tablePrefs(key).widths,[grip.dataset.resize]:width}});sizeTable(key);
 }
 document.addEventListener("pointerdown",e=>{

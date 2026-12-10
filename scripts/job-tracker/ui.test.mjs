@@ -14,10 +14,10 @@ assert.equal(p.requisition,'REQ-8');assert.equal(p.fitNotes,'Review');assert.equ
 assert.equal(round.applications[0].history.length,sample.applications[0].history.length);
 assert.equal(round.theme,'white');const next=M.saveCompany(round,{name:'Test company'}).record.id;assert.ok(Number(next)>0);
 assert.equal(M.filteredPositions(round,{...round.prefs,stages:M.stages.slice(1)}).some(p=>M.stageOf(round,p.id)==='Mapped'),false);
-assert.deepEqual([...html.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]),['dashboard','network','profile']);
+assert.deepEqual([...html.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]),['dashboard','network','database','profile']);
 Object.assign(context,{location:new URL('https://jobs.ronu.one/'),document:{addEventListener(){}}});
 vm.runInContext(await readFile(new URL('app/tracker.js',root),'utf8'),context);
-for(const [query,expected] of [['','welcome'],['?view=signup','signup'],['?view=signin','signin'],['?view=dashboard','dashboard'],['?view=dc','network'],['?view=profile','profile']]){
+for(const [query,expected] of [['','welcome'],['?view=signup','signup'],['?view=signin','signin'],['?view=dashboard','dashboard'],['?view=dc','network'],['?view=database','database'],['?view=profile','profile']]){
   context.location=new URL(query||'/', 'https://jobs.ronu.one/');
   assert.equal(vm.runInContext('routeView()',context),expected);
 }
@@ -27,3 +27,41 @@ assert.match(html,/<template id="access-template">[\s\S]*?<form id="access-form"
 for(const [,type,s] of html.matchAll(/<(script|style)>([\s\S]+?)<\/\1>/g))assert.ok(html.includes("'sha256-"+createHash('sha256').update(s).digest('base64')+"'"),type+' CSP hash');
 assert.ok(!html.includes('data-view="chat"')&&!html.includes('/api/v1/'));
 console.log('Passed: shared record mapping, stable IDs, history, appearances, active navigation and production asset hashes.');
+
+Object.assign(context,{Blob,TextEncoder});
+for(const file of ['sheets.js','excel.js'])vm.runInContext(await readFile(new URL('app/'+file,root),'utf8'),context);
+const {sheetsApi,excel}=vm.runInContext('({sheetsApi:TrackerSheets,excel:TrackerExcel})',context);
+const data=M.sampleWorkspace('guest'),first=data.positions[0];
+first.description='x'.repeat(32766)+'😀'+'y'.repeat(2400);first.archived=true;first.requisition='00019';
+data.contacts[0].name='=1+2';data.contacts[0].phone='+0012';data.companies[0].notes='Income & rates <10%';
+const book=sheetsApi.fromWorkspace(data);
+assert.deepEqual(Array.from(book,s=>s.name),['Positions','Applications','Companies','Contacts','Activity']);
+assert.deepEqual(Array.from(book,s=>s.rows.length),[12,9,5,6,data.applications.reduce((n,a)=>n+a.history.length,0)]);
+const field=(sheet,row,label)=>sheet.rows[row][sheet.columns.findIndex(c=>c.label===label)];
+assert.equal(field(book[0],0,'Job description')+field(book[0],0,'Job description (2)'),first.description);
+assert.equal(field(book[0],0,'Archived'),true);
+assert.equal(field(book[1],0,'Contact'),'=1+2');
+assert.equal(field(book[1],0,'Position ID'),field(book[0],0,'Position ID'));
+assert.ok(sheetsApi.fromWorkspace(M.emptyWorkspace()).every(s=>!s.rows.length&&s.columns.length));
+const file=excel.toBlob(book,3);
+assert.ok(file.type.endsWith('.sheet'));
+const bytes=Buffer.from(await file.arrayBuffer()),end=bytes.length-22,parts=new Map();
+assert.equal(bytes.readUInt32LE(end),0x06054b50);
+for(let i=0,offset=bytes.readUInt32LE(end+16);i<bytes.readUInt16LE(end+10);i++){
+  assert.equal(bytes.readUInt32LE(offset),0x02014b50);
+  const length=bytes.readUInt16LE(offset+28),local=bytes.readUInt32LE(offset+42),size=bytes.readUInt32LE(offset+24);
+  const name=bytes.subarray(offset+46,offset+46+length).toString();
+  assert.equal(bytes.readUInt32LE(local),0x04034b50);
+  const start=local+30+bytes.readUInt16LE(local+26)+bytes.readUInt16LE(local+28);
+  parts.set(name,bytes.subarray(start,start+size).toString());offset+=46+length;
+}
+assert.equal(parts.size,10);
+assert.match(parts.get('xl/workbook.xml'),/activeTab="3"/);
+const positionXml=parts.get('xl/worksheets/sheet1.xml'),contactXml=parts.get('xl/worksheets/sheet4.xml');
+assert.match(positionXml,/<pane [^>]*state="frozen"/);assert.match(positionXml,/<autoFilter ref=/);
+assert.match(positionXml,/<c r="F2" s="2"><v>\d+<\/v><\/c>/);
+assert.match(positionXml,/xml:space="preserve">00019<\/t>/);
+assert.match(contactXml,/t="inlineStr"><is><t xml:space="preserve">=1\+2<\/t>/);
+assert.match(contactXml,/\+0012/);assert.ok(!contactXml.includes('<f>'));
+assert.match(parts.get('xl/worksheets/sheet3.xml'),/Income &amp; rates &lt;10%/);
+console.log('Passed: five worksheets, row ownership and relationships, multi-cell descriptions and Excel packaging.');

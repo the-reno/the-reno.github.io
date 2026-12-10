@@ -8,6 +8,8 @@ Start with a job description or a company and position title. Saving a position 
 
 Profile includes account access and Dark or White appearance. Dark is the default. A signed-in account restores its appearance and table settings across devices. The demo remembers its choice in that browser. New accounts use email and passwords of at least eight characters with an uppercase letter and a special character. Existing username sign-ins still work. Import browser data is available for an empty account with a saved demo.
 
+Database shows the current workspace in five read-only worksheets covering positions, applications, companies, contacts and activity. Select a cell to read its full value. Sort column headers or use Filters above the columns. Export to Excel downloads every row on all five sheets, including archived positions. The workbook preserves dates, phone numbers, record IDs and long descriptions. Sorting carries over to Excel. On-screen filters and pagination apply to browsing only.
+
 ## Storage and deployment
 
 Cloudflare Pages serves the tracker at jobs.ronu.one. Its Pages Function uses the existing JOBS_DB binding to ronu-jobs. Signed-in saves retain account ownership, expiry checks and revision protection. Private records stay in memory in the browser while open. A failed save offers recovery. A table setting or theme change is saved separately from tracker edits.

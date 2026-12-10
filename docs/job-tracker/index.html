@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Track job positions from the first posting to the final decision. Keep companies, contacts, applications, and follow-ups together in your private workspace.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Im4cKPfqM1CH2+pX0u5jONjL0Uo9iJmHDECWBJc835s=' 'sha256-oV7olCE2KLjvwd+eoa8HZEj7TzJmCTUd1VDcQGNkR+E=' 'sha256-jk0P/Ac2fWBkxKUN4WAtxwehZxGarmW/IsN/+RsoupE=' 'sha256-TR0WszQBl85L3UoZ+YQtwqWpSYEg05EcQ5D7Lq5nj7o=' 'sha256-t4bPQjqKpGdr9I2nayrjymLnqetaw+45dSPwpVB5SZQ=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-kJTSgqHUGkmVuJupZJWFa+ZYWTPN5kmD4b6KBNiPmG4='; style-src 'sha256-d7OQYKMmxg54pyO7+HIa0ODerYA2ySd+XpOvSDRqOHw='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Im4cKPfqM1CH2+pX0u5jONjL0Uo9iJmHDECWBJc835s=' 'sha256-oV7olCE2KLjvwd+eoa8HZEj7TzJmCTUd1VDcQGNkR+E=' 'sha256-HCncITJFHwFBnMXkc3y4IqBQwGUlCFiEW0pd95VtMgc=' 'sha256-SNipNvgB5XDbNciBPi5P4V2j3vgw7SE9t/HpBBC92jk=' 'sha256-usOu1bNP6FMsq0SHRCoG653wNVAdf+prP7MUETjiZg0=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-kJTSgqHUGkmVuJupZJWFa+ZYWTPN5kmD4b6KBNiPmG4=' 'sha256-IF8VJb/LkrGoSKw/q7rzFgaGvISNLIoDUUxzvY6qM4U=' 'sha256-5bU6nRWmTH9dGvoJDXTCcUhQ9kSXHWdxusfgjddsv6s=' 'sha256-ebV7kajZXnifRHtCIQcA+KyilJ1NG1b8eozsYRAXXHU='; style-src 'sha256-3nOaCa2YueLxC6u/dwWnahOIgHSfFxVFEAjfV+m82mI='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>Job Tracker</title>
   <style>/* The prototype uses the published tracker's palette and system typography. */
 :root{
@@ -324,6 +324,42 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
   .welcome-intro p{margin-top:10px;font-size:.98rem;line-height:1.48}
   .access-card{padding:20px}
 }
+
+.database .toolbar{margin-bottom:3px}
+.db-note{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.db-book{min-width:0;overflow:hidden}
+.db-sheet-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.db-tabs{display:flex;min-width:0;gap:5px;overflow-x:auto;padding:0 11px;scrollbar-width:thin}
+.db-tools{padding:4px 12px;flex:none}
+#db-count{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.db-tabs button{flex:none;min-height:39px;padding:7px 10px;border-bottom:2px solid transparent;color:var(--muted);font-size:.91rem}
+.db-tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+.db-tabs button:focus-visible{outline-offset:-3px}
+.db-scroll{max-width:100%;overflow:auto;max-height:clamp(225px,58dvh,540px);overscroll-behavior:contain;scrollbar-width:thin}
+.db-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.db-table{table-layout:fixed;border-spacing:0;border-collapse:separate;text-align:left;font-size:.9rem}
+.db-table thead{position:sticky;top:0;z-index:3}
+.db-table th,.db-table td{height:30px;padding:3px 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.db-table thead th,.db-table thead td,.db-table .db-row-num{background:var(--panel2);color:var(--soft)}
+.db-table thead th{position:relative;padding:0 13px 0 8px;font-size:.86rem;font-weight:550}
+.db-table .sort-label{min-width:0;width:100%;height:31px}
+.db-table thead input{height:30px;padding:3px 6px;font-size:.87rem;background:var(--bg)}
+.db-table .db-row-num{position:sticky;left:0;z-index:1;padding-inline:5px;text-align:center;color:var(--muted);font-size:.82rem;font-weight:400;font-variant-numeric:tabular-nums}
+.db-table thead .db-row-num{z-index:2}
+.db-table td[data-db-cell]{cursor:cell}
+.db-table td[data-db-cell]:focus-visible,.db-table .db-selected{outline:2px solid var(--accent);outline-offset:-2px;background:var(--selected)}
+.db-table .db-empty{height:58px;padding-left:15px;color:var(--muted)}
+.db-pager,.db-inspector{padding:7px 12px;border-top:1px solid var(--border);font-size:.87rem}
+.db-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}
+.db-inspector{display:grid;grid-template-columns:minmax(95px,max-content) minmax(0,1fr);gap:12px;align-items:start}
+#db-address{color:var(--muted)}
+#db-value{max-height:9rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+@media(max-width:650px){
+  .db-sheet-bar{display:block}.db-tools{justify-content:flex-end;padding:5px 9px;border-top:1px solid var(--line)}#db-count{margin-right:auto}
+  .db-tabs{padding-inline:5px;gap:1px}.db-tabs button{padding-inline:8px}
+  .db-note{margin-bottom:12px}.db-inspector{grid-template-columns:1fr;gap:3px}.db-scroll{max-height:min(54dvh,400px)}
+  .save-state{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -335,6 +371,7 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
   <nav id="workspace-nav" class="nav" aria-label="Main navigation" hidden><div class="nav-inner">
     <button type="button" data-view="dashboard" class="nav-link" aria-current="page">Dashboard</button>
     <button type="button" data-view="network" class="nav-link">Network</button>
+    <button type="button" data-view="database" class="nav-link">Database</button>
     <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
     <button type="button" id="profile-nav" data-view="profile" class="nav-link profile-nav">Profile</button>
   </div></nav>
@@ -767,7 +804,7 @@ function loadDemo(){
   return M.sampleWorkspace(demoId);
 }
 let db=serverHost?M.emptyWorkspace():loadDemo();
-const views=["dashboard","network","profile"];
+const views=["dashboard","network","database","profile"];
 const entryViews=["welcome","signin","signup"];
 const isEntryView=v=>entryViews.includes(v);
 function routeView(){
@@ -990,7 +1027,8 @@ function render(){
   if(!ready){$("view-content").innerHTML='<p class="quiet" role="status">Opening your workspace…</p>';return}
   rememberScroll();
   if($("panel-form").parentElement!==$("aux-form-slot"))$("aux-form-slot").append($("panel-form"));
-  $("view-content").innerHTML=({dashboard:renderDashboard,network:renderNetwork,profile:renderProfile}[view])();
+  $("view-content").innerHTML=({dashboard:renderDashboard,network:renderNetwork,database:renderDatabase,profile:renderProfile}[view])();
+  if(view==="database"){sizeDatabaseTable();paintDatabaseRows()}
   paintSide();observeTables();
 }
 function visitCompany(id,contactId=""){
@@ -1048,6 +1086,7 @@ function handleRecordChange(el){
   }catch(e){notify(e.message);paintSide()}
 }
 async function handleAction(name,key){
+  if(name==="export-excel"){exportDatabase();return}
   if(name==="add-menu"){openAddMenu();return}
   closeAddMenu();
   if(name.startsWith("create-")){openEditor(name.slice(7));return}
@@ -1133,6 +1172,7 @@ function paintSaveState(){
 }
 function adopt(result,home=false){
   const signedOut=Boolean(serverUser&&!result?.user);
+  if(serverUser?.id!==result?.user?.id)resetDatabaseView();
   closePanelForm(false);clearTimeout(saveTimer);pendingRecords=false;pendingPrefs.clear();saveError="";saveConflict=false;
   serverUser=result?.user||null;serverRevision=result?.revision||0;
   db=serverUser?TrackerWire.read(result.state,result.preferences):loadDemo();ready=true;
@@ -1440,6 +1480,7 @@ function sizePairedTable(key){
   refreshTable(key,true);scroll.scrollLeft=0;
 }
 function sizeTable(key){
+  if(key==="database"){sizeDatabaseTable();return}
   const scroll=$("scroll-"+key),table=scroll?.querySelector("table");
   if(!table || !scroll.clientWidth) return;
   const defs=shownColumns(key).map(([field,label,width,min])=>[field,label,width,
@@ -1457,8 +1498,8 @@ function sizeTable(key){
 }
 function applyWidths(table,widths){
   table.style.width=widths.reduce((a,b)=>a+b,0)+"px";
-  const grips=table.querySelectorAll(".col-grip");
-  table.querySelectorAll("col").forEach((col,i)=>{col.style.width=widths[i]+"px";grips[i]?.setAttribute("aria-valuenow",widths[i])});
+  const headers=table.querySelectorAll(".sort-heading th");
+  table.querySelectorAll("col").forEach((col,i)=>{col.style.width=widths[i]+"px";headers[i]?.querySelector(".col-grip")?.setAttribute("aria-valuenow",widths[i])});
 }
 const tableObserver=new ResizeObserver(entries=>{
   for(const e of entries) if(!dragColumn) sizeTable(e.target.dataset.scroll);
@@ -1477,6 +1518,7 @@ function widthAt(grip){
 function limitedWidth(grip,value){return Math.max(Number(grip.getAttribute("aria-valuemin")),Math.min(1600,Math.round(value)))}
 function saveWidth(grip,width){
   const key=grip.dataset.grid;
+  if(key==="database"){resizeDatabaseColumn(Number(grip.dataset.resize),width);return}
   storePrefs(key,{widths:{...tablePrefs(key).widths,[grip.dataset.resize]:width}});sizeTable(key);
 }
 document.addEventListener("pointerdown",e=>{
@@ -1786,6 +1828,362 @@ function openContactForm(editing){
     }
   });
 }
+</script>
+<script>"use strict";
+
+const TrackerSheets=(()=>{
+  function columnLetter(index){
+    let n=index+1, letters="";
+    while(n>0){n--;letters=String.fromCharCode(65+n%26)+letters;n=Math.floor(n/26)}
+    return letters;
+  }
+
+  // Excel limits individual cells. Adjoining columns preserve long postings in the workbook and on screen.
+  function cellParts(value){
+    if(typeof value!=="string"||value.length<254)return [value??""];
+    const parts=[];
+    let start=0,lineFeeds=0;
+    for(let i=0;i<value.length;i++){
+      const code=value.charCodeAt(i);
+      if(i-start>=32767||(code===10&&lineFeeds===253)){
+        let end=i;
+        if(code>=0xdc00&&code<=0xdfff&&value.charCodeAt(i-1)>=0xd800&&value.charCodeAt(i-1)<=0xdbff)end--;
+        parts.push(value.slice(start,end));start=end;lineFeeds=0;
+      }
+      if(code===10)lineFeeds++;
+    }
+    parts.push(value.slice(start));return parts;
+  }
+
+  function sheet(name,fields,records){
+    const counts=fields.map(()=>1);
+    const values=records.map(record=>record.map((value,i)=>{
+      const parts=cellParts(value);counts[i]=Math.max(counts[i],parts.length);return parts;
+    }));
+    const columns=fields.flatMap(([label,width,type="text"],i)=>
+      Array.from({length:counts[i]},(_,part)=>({label:part?label+" ("+(part+1)+")":label,width,type})));
+    const rows=values.map(record=>record.flatMap((parts,i)=>
+      Array.from({length:counts[i]},(_,part)=>parts[part]??"")));
+    return {name,columns,rows};
+  }
+
+  function fromWorkspace(w){
+    const companies=new Map(w.companies.map(c=>[c.id,c]));
+    const positions=new Map(w.positions.map(p=>[p.id,p]));
+    const contacts=new Map(w.contacts.map(c=>[c.id,c]));
+    const applications=new Map(w.applications.map(a=>[a.positionId,a]));
+    const firm=id=>companies.get(id)?.name||"";
+    const appRows=[],activity=[];
+    for(const a of w.applications){
+      const p=positions.get(a.positionId),company=firm(p?.companyId);
+      appRows.push([p?.title,company,a.stage,contacts.get(a.contactId)?.name,a.nextStep,a.followUp,
+        a.submitted,a.updated,a.outcome,a.resumeName,a.resumeUrl,a.positionId,p?.companyId,a.contactId]);
+      for(const h of a.history||[])activity.push([h.at,p?.title,company,h.text,a.positionId,p?.companyId]);
+    }
+    return [
+      sheet("Positions",[
+        ["Position",33],["Company",25],["Stage",20],["Area",21],["Location",23],["Date found",15,"date"],
+        ["Published",15,"date"],["Deadline",15,"date"],["Salary",18],["Requisition number",22],
+        ["Posting link",40],["Job description",60],["Fit notes",42],["Archived",13,"boolean"],["Position ID",18],["Company ID",18]
+      ],w.positions.map(p=>[p.title,firm(p.companyId),applications.get(p.id)?.stage||"Mapped",p.area,p.location,p.found,
+        p.published,p.deadline,p.salary,p.requisition,p.url,p.description,p.fitNotes,Boolean(p.archived),p.id,p.companyId])),
+      sheet("Applications",[
+        ["Position",33],["Company",25],["Stage",20],["Contact",22],["Next step",44],["Follow-up",15,"date"],
+        ["Submitted",15,"date"],["Updated",15,"date"],["Outcome",22],["Résumé file",25],["Résumé link",40],
+        ["Position ID",18],["Company ID",18],["Contact ID",18]
+      ],appRows),
+      sheet("Companies",[
+        ["Company",26],["Careers link",40],["Portal login status",21],["Last checked",15,"date"],["Notes",52],["Company ID",18]
+      ],w.companies.map(c=>[c.name,c.url,c.login||"Not set up",c.lastChecked,c.notes,c.id])),
+      sheet("Contacts",[
+        ["Name",24],["Company",26],["Job title",27],["Email",34],["Phone",22],["Contact ID",18],["Company ID",18]
+      ],w.contacts.map(c=>[c.name,firm(c.companyId),c.title,c.email,c.phone,c.id,c.companyId])),
+      sheet("Activity",[
+        ["Date",15,"date"],["Position",33],["Company",26],["Activity",58],["Position ID",18],["Company ID",18]
+      ],activity)
+    ];
+  }
+  return {fromWorkspace,columnLetter};
+})();
+</script>
+<script>"use strict";
+
+const TrackerExcel=(()=>{
+  const main="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const documentRels="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const packageRels="http://schemas.openxmlformats.org/package/2006/relationships";
+  const mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const xmlHeader='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const encoder=new TextEncoder();
+  const crcTable=Uint32Array.from({length:256},(_,i)=>{
+    let n=i;
+    for(let bit=0;bit<8;bit++)n=(n>>>1)^((n&1)?0xedb88320:0);
+    return n>>>0;
+  });
+  function crc32(bytes){
+    let crc=0xffffffff;
+    for(const byte of bytes)crc=(crc>>>8)^crcTable[(crc^byte)&255];
+    return (crc^0xffffffff)>>>0;
+  }
+
+  // Package UTF-8 XML parts as stored ZIP entries. Each central entry points to its local header.
+  function zip(parts){
+    const files=[],directory=[];
+    let offset=0,centralSize=0;
+    for(const [path,xml] of parts){
+      const name=encoder.encode(path),data=encoder.encode(xmlHeader+xml),crc=crc32(data);
+      const local=new DataView(new ArrayBuffer(30));
+      local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0x0800,true);
+      local.setUint16(12,33,true);local.setUint32(14,crc,true);
+      local.setUint32(18,data.length,true);local.setUint32(22,data.length,true);local.setUint16(26,name.length,true);
+      files.push(local.buffer,name,data);
+      const entry=new DataView(new ArrayBuffer(46));
+      entry.setUint32(0,0x02014b50,true);entry.setUint16(4,20,true);entry.setUint16(6,20,true);
+      entry.setUint16(8,0x0800,true);entry.setUint16(14,33,true);entry.setUint32(16,crc,true);
+      entry.setUint32(20,data.length,true);entry.setUint32(24,data.length,true);entry.setUint16(28,name.length,true);
+      entry.setUint32(42,offset,true);directory.push(entry.buffer,name);
+      offset+=local.byteLength+name.length+data.length;centralSize+=entry.byteLength+name.length;
+    }
+    const end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);end.setUint16(8,parts.length,true);end.setUint16(10,parts.length,true);
+    end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+    return new Blob([...files,...directory,end.buffer],{type:mime});
+  }
+
+  function xmlText(value){
+    return String(value).replace(/_(?=x[0-9a-f]{4}_)/gi,"_x005F_")
+      .replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu,
+        ch=>"_x"+ch.charCodeAt(0).toString(16).toUpperCase().padStart(4,"0")+"_")
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\r/g,"&#13;");
+  }
+  function cell(ref,value,type){
+    if(value==null||value==="")return "";
+    if(type==="boolean")return `<c r="${ref}" t="b"><v>${value?1:0}</v></c>`;
+    if(type==="date"&&/^\d{4}-\d\d-\d\d$/.test(value)&&value>="1900-01-01"){
+      const stamp=Date.parse(value+"T00:00:00Z");
+      if(Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===value){
+        const serial=(stamp-Date.UTC(1899,11,31))/86400000+(value>="1900-03-01"?1:0);
+        return `<c r="${ref}" s="2"><v>${serial}</v></c>`;
+      }
+    }
+    const style=type==="heading"?' s="1"':"";
+    return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
+  }
+  function worksheet(sheet,selected){
+    const letters=sheet.columns.map((_,i)=>TrackerSheets.columnLetter(i));
+    const ref="A1:"+letters.at(-1)+(sheet.rows.length+1);
+    const widths=sheet.columns.map(({width},i)=>`<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join("");
+    const headings=sheet.columns.map(({label},i)=>cell(letters[i]+"1",label,"heading")).join("");
+    const body=sheet.rows.map((row,i)=>{
+      const n=i+2;
+      return `<row r="${n}">${row.map((value,j)=>cell(letters[j]+n,value,sheet.columns[j].type)).join("")}</row>`;
+    }).join("");
+    return `<worksheet xmlns="${main}"><dimension ref="${ref}"/><sheetViews><sheetView workbookViewId="0" tabSelected="${selected?1:0}"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${widths}</cols><sheetData><row r="1" ht="22" customHeight="1">${headings}</row>${body}</sheetData><autoFilter ref="${ref}"/></worksheet>`;
+  }
+
+  const styles=`<styleSheet xmlns="${main}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>
+    <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
+    <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF284D72"/><bgColor indexed="64"/></patternFill></fill></fills>
+    <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+    <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+    <cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>
+    <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  function toBlob(sheets,activeIndex=0){
+    const sheetType="application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    const types=sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${sheetType}worksheet+xml"/>`).join("");
+    const names=sheets.map((s,i)=>`<sheet name="${xmlText(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("");
+    const links=sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${documentRels}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("");
+    const parts=[
+      ["[Content_Types].xml",`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${sheetType}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${sheetType}styles+xml"/>${types}</Types>`],
+      ["_rels/.rels",`<Relationships xmlns="${packageRels}"><Relationship Id="rId1" Type="${documentRels}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml",`<workbook xmlns="${main}" xmlns:r="${documentRels}"><bookViews><workbookView activeTab="${activeIndex}"/></bookViews><sheets>${names}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels",`<Relationships xmlns="${packageRels}">${links}<Relationship Id="rStyles" Type="${documentRels}/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml",styles]
+    ];
+    sheets.forEach((s,i)=>parts.push(["xl/worksheets/sheet"+(i+1)+".xml",worksheet(s,i===activeIndex)]));
+    return zip(parts);
+  }
+  return {toBlob};
+})();
+</script>
+<script>"use strict";
+
+const databaseBooks=new WeakMap();
+const databaseSettings=new Map();
+const databaseCollator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});
+const databasePageSize=75;
+let databaseSheet="Positions";
+
+function resetDatabaseView(){
+  databaseSheet="Positions";databaseSettings.clear();
+}
+function databaseBook(){
+  if(!databaseBooks.has(db))databaseBooks.set(db,TrackerSheets.fromWorkspace(db));
+  return databaseBooks.get(db);
+}
+function currentSheet(){return databaseBook().find(sheet=>sheet.name===databaseSheet)}
+function sheetSettings(name){
+  if(!databaseSettings.has(name))databaseSettings.set(name,{filters:new Map(),widths:new Map(),sort:"",desc:false,open:false,page:0});
+  return databaseSettings.get(name);
+}
+function cellText(value){return typeof value==="boolean"?(value?"Yes":"No"):String(value??"")}
+function sheetOrder(sheet,state){
+  const order=sheet.rows.map((_,i)=>i);
+  const col=sheet.columns.findIndex(c=>c.label===state.sort);
+  if(col<0)return order;
+  return order.sort((i,j)=>{
+    const a=cellText(sheet.rows[i][col]),b=cellText(sheet.rows[j][col]);
+    if(!a||!b)return Number(!a)-Number(!b);
+    const diff=state.sort==="Stage"?M.stages.indexOf(a)-M.stages.indexOf(b):databaseCollator.compare(a,b);
+    return (state.desc?-diff:diff)||i-j;
+  });
+}
+function databaseHeader(sheet,state){
+  const filters=sheet.columns.map(({label},i)=>
+    `<td><input type="search" data-db-filter="${i}" aria-label="Filter ${esc(label)}" placeholder="Filter…" value="${esc(state.filters.get(label)||"")}"></td>`).join("");
+  const headings=sheet.columns.map(({label},i)=>`<th scope="col">
+    <button type="button" class="sort-label" data-db-sort="${i}" aria-label="Sort by ${esc(label)}"><span>${esc(label)}</span><span class="sort-mark" aria-hidden="true"></span></button>
+    <span class="col-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize ${esc(label)} column" aria-valuemin="80" aria-valuemax="1600" data-resize="${i}" data-grid="database"></span></th>`).join("");
+  return `<colgroup>${"<col>".repeat(sheet.columns.length+1)}</colgroup><thead>
+    <tr id="db-filters"${state.open?"":" hidden"}><td class="db-row-num"></td>${filters}</tr>
+    <tr class="sort-heading"><th scope="col" class="db-row-num" aria-label="Row number">#</th>${headings}</tr></thead><tbody></tbody>`;
+}
+function renderDatabase(){
+  const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
+  const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
+  return `<div class="database">${toolbar("Database",null,btn("Export to Excel","export-excel","primary"))}
+    <p class="db-note">Excel includes all five sheets and all records. Edit records in Dashboard or Network.</p>
+    <section class="card db-book">
+      <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
+        <div class="actions db-tools"><span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+          <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
+      <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
+        <div id="db-scroll" class="db-scroll" tabindex="0" role="region" aria-label="Scroll ${sheet.name.toLowerCase()} worksheet">
+          <table class="db-table" id="db-table" aria-label="${sheet.name} worksheet">${databaseHeader(sheet,state)}</table></div>
+        <div class="db-pager" id="db-pager" hidden><span id="db-range"></span><div class="actions"><button type="button" class="btn small" data-db-page="-1">Previous</button><button type="button" class="btn small" data-db-page="1">Next</button></div></div>
+        <div id="db-inspector" class="db-inspector" hidden><span id="db-address"></span><div id="db-value" tabindex="0" aria-labelledby="db-address"></div></div>
+      </div>
+    </section></div>`;
+}
+function sizeDatabaseTable(){
+  const table=$("db-table");if(!table)return;
+  const sheet=currentSheet(),state=sheetSettings(sheet.name);
+  const widths=[52,...sheet.columns.map(c=>state.widths.get(c.label)??(c.width*7+22))];
+  applyWidths(table,widths);
+}
+function resizeDatabaseColumn(index,width){
+  const sheet=currentSheet();
+  sheetSettings(sheet.name).widths.set(sheet.columns[index].label,width);sizeDatabaseTable();
+}
+function paintDatabaseRows(){
+  const table=$("db-table");if(!table)return;
+  const sheet=currentSheet(),state=sheetSettings(sheet.name);
+  const filters=sheet.columns.map((c,i)=>[i,M.norm(state.filters.get(c.label))]).filter(([,term])=>term);
+  const rows=[];
+  sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
+    if(filters.every(([i,term])=>M.norm(cellText(sheet.rows[idx][i])).includes(term)))rows.push([idx,sortIndex+2]);
+  });
+  state.page=Math.min(state.page,Math.max(0,Math.ceil(rows.length/databasePageSize)-1));
+  const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
+  const markup=visible.map(([idx,number],r)=>`<tr data-db-record="${idx}" data-db-row="${number}"><th scope="row" class="db-row-num">${number}</th>${sheet.rows[idx].map((value,i)=>{
+    const text=cellText(value),brief=text.length>180?text.slice(0,179)+"…":text;
+    return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${esc(brief)}</td>`;
+  }).join("")}</tr>`).join("");
+  table.tBodies[0].innerHTML=markup||`<tr><td class="db-empty" colspan="${sheet.columns.length+1}">${sheet.rows.length?"No matching rows.":"No records yet."}</td></tr>`;
+  const total=sheet.rows.length,range=rows.length===total?String(total):rows.length+" of "+total;
+  $("db-count").textContent=range+(total===1?" row":" rows");
+  $("db-filter-label").textContent=filters.length?"Filters ("+filters.length+")":"Filters";
+  table.querySelectorAll("[data-db-sort]").forEach(button=>{
+    const th=button.closest("th"),sorted=sheet.columns[Number(button.dataset.dbSort)].label===state.sort;
+    const direction=sorted?(state.desc?"descending":"ascending"):"none";
+    if(sorted)th.setAttribute("aria-sort",direction);else th.removeAttribute("aria-sort");
+    button.querySelector(".sort-mark").dataset.order=direction;
+  });
+  $("db-inspector").hidden=true;$("db-value").textContent="";
+  $("db-pager").hidden=rows.length<=databasePageSize;
+  $("db-range").textContent=visible.length?`Rows ${start+1}–${start+visible.length} of ${rows.length}`:"";
+  $("db-pager").querySelector('[data-db-page="-1"]').disabled=!state.page;
+  $("db-pager").querySelector('[data-db-page="1"]').disabled=start+visible.length>=rows.length;
+  $("db-scroll").scrollTop=0;
+}
+function inspectDatabaseCell(cell){
+  const sheet=currentSheet(),row=cell.parentElement,index=Number(cell.dataset.dbCell);
+  const old=$("db-table").querySelector('td[tabindex="0"]');
+  if(old){old.tabIndex=-1;old.classList.remove("db-selected")}
+  cell.tabIndex=0;cell.classList.add("db-selected");
+  $("db-address").textContent=TrackerSheets.columnLetter(index)+row.dataset.dbRow+" · "+sheet.columns[index].label;
+  $("db-value").textContent=cellText(sheet.rows[Number(row.dataset.dbRecord)][index])||"Empty cell";
+  $("db-inspector").hidden=false;
+}
+function selectDatabaseSheet(name){
+  if(!databaseBook().some(s=>s.name===name))return;
+  databaseSheet=name;render();
+  const tab=$("db-tab-"+name);tab.focus({preventScroll:true});tab.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function exportDatabase(){
+  if(!ready||view!=="database")return;
+  try{
+    const sheets=databaseBook().map(sheet=>{
+      const state=sheetSettings(sheet.name);
+      const columns=sheet.columns.map(c=>state.widths.has(c.label)?{...c,width:Math.max(8,Math.round((state.widths.get(c.label)-22)/7))}:c);
+      return {...sheet,columns,rows:sheetOrder(sheet,state).map(i=>sheet.rows[i])};
+    });
+    const blob=TrackerExcel.toBlob(sheets,sheets.findIndex(s=>s.name===databaseSheet));
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="job-tracker-"+(serverUser?"":"demo-")+M.localDay()+".xlsx";
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch{notify("The Excel workbook could not be downloaded. Try again.")}
+}
+
+document.addEventListener("click",event=>{
+  if(view!=="database"||!event.target.closest(".database"))return;
+  const target=event.target.closest("button,td[data-db-cell]");
+  if(!target)return;
+  if(target.dataset.dbSheet){selectDatabaseSheet(target.dataset.dbSheet);return}
+  const sheet=currentSheet(),state=sheetSettings(sheet.name);
+  if(target.id==="db-toggle"){
+    state.open=!state.open;$("db-filters").hidden=!state.open;$("db-reset").hidden=!state.open;target.setAttribute("aria-expanded",String(state.open));return;
+  }
+  if(target.id==="db-reset"){
+    databaseSettings.delete(sheet.name);sheetSettings(sheet.name).open=true;
+    render();$("db-reset").focus({preventScroll:true});return;
+  }
+  if(target.hasAttribute("data-db-sort")){
+    const label=sheet.columns[Number(target.dataset.dbSort)].label;
+    state.desc=state.sort===label&&!state.desc;state.sort=label;state.page=0;paintDatabaseRows();return;
+  }
+  if(target.dataset.dbPage){state.page=Math.max(0,state.page+Number(target.dataset.dbPage));paintDatabaseRows();return}
+  if(target.hasAttribute("data-db-cell"))inspectDatabaseCell(target);
+});
+document.addEventListener("input",event=>{
+  if(view!=="database"||!event.target.hasAttribute("data-db-filter"))return;
+  const sheet=currentSheet(),state=sheetSettings(sheet.name),col=sheet.columns[Number(event.target.dataset.dbFilter)];
+  if(event.target.value)state.filters.set(col.label,event.target.value);else state.filters.delete(col.label);
+  state.page=0;paintDatabaseRows();
+});
+document.addEventListener("keydown",event=>{
+  if(view!=="database"||!event.target.closest(".database"))return;
+  const tab=event.target.closest("[data-db-sheet]");
+  if(tab&&["ArrowLeft","ArrowRight","Home","End"].includes(event.key)){
+    event.preventDefault();const sheets=databaseBook(),i=sheets.findIndex(s=>s.name===databaseSheet);
+    const next=event.key==="Home"?0:event.key==="End"?sheets.length-1:(i+(event.key==="ArrowLeft"?-1:1)+sheets.length)%sheets.length;
+    selectDatabaseSheet(sheets[next].name);return;
+  }
+  const cell=event.target.closest("td[data-db-cell]");
+  if(!cell)return;
+  if(event.key==="Enter"||event.key===" "){event.preventDefault();inspectDatabaseCell(cell);return}
+  const row=cell.parentElement;
+  let next;
+  switch(event.key){
+    case "ArrowLeft":next=cell.previousElementSibling;break;
+    case "ArrowRight":next=cell.nextElementSibling;break;
+    case "ArrowUp":next=row.previousElementSibling?.cells[cell.cellIndex];break;
+    case "ArrowDown":next=row.nextElementSibling?.cells[cell.cellIndex];break;
+    default:return;
+  }
+  event.preventDefault();
+  if(next?.hasAttribute("data-db-cell")){inspectDatabaseCell(next);next.focus()}
+});
 </script>
 </body>
 </html>
