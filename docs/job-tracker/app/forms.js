@@ -33,7 +33,7 @@ function finishPosition(p,message){
   render();notify(visible?message:message+" This position is outside the current filters.");
 }
 function stageFields(stage="Found",outcome=""){
-  return selectField("stage","Application stage",M.stages.slice(1).map(s=>[s,s]),stage)+
+  return selectField("stage","Application stage",M.stages.map(s=>[s,s]),stage)+
     `<div id="close-outcome" ${stage==="Closed"?"":"hidden"}>${selectField("outcome","Closing outcome",[["","Choose an outcome"],...closingOutcomes.map(s=>[s,s])],outcome,stage==="Closed"?"required":"")}</div>`;
 }
 function tuneOutcome(form){
@@ -41,81 +41,44 @@ function tuneOutcome(form){
   const closed=form.elements.stage.value==="Closed";wrap.hidden=!closed;form.elements.outcome.required=closed;
 }
 function openEditor(kind,editing=null,explicitPosition=""){
-  if(kind==="company"){openCompanyForm(editing);return}
-  if(kind==="contact"){openContactForm(editing);return}
+  if(kind==="company"){openCompanyForm(editing);return;}
+  if(kind==="contact"){openContactForm(editing);return;}
   if(!["position","application"].includes(kind))return;
-  const p=editing?M.position(db,editing):null, a=p&&M.application(db,p.id);
-  const source=M.position(db,view==="network"?networkPosition:selectedPosition);
-  let choice=explicitPosition||(source&&!M.application(db,source.id)?source.id:"new");
-  const context=(view==="network"?M.company(db,selectedCompany)?.name:"")||"";
-  const isApplication=kind==="application",hasPicker=isApplication&&!editing;
-  let suggestions={},newDraft={},chosenStage="Found",chosenOutcome="";
-  const title=editing?"Edit posting":isApplication?"Add application":"Add position";
-  function picker(){
-    const sorted=db.positions.slice().sort((x,y)=>{
-      const cx=M.company(db,x.companyId).name,cy=M.company(db,y.companyId).name;
-      return Number(cy===context)-Number(cx===context)||cx.localeCompare(cy)||x.title.localeCompare(y.title);
-    });
-    return selectField("pick","Position",[["new","New position"],...sorted.map(x=>[x.id,M.company(db,x.companyId).name+" · "+x.title+" · "+M.stageOf(db,x.id)])],choice);
-  }
-  function body(){
-    if(editing)return positionFields(p,M.company(db,p.companyId).name,false)+(a?field("resumeUrl","Résumé link",a.resumeUrl,"text",'inputmode="url" maxlength="2200"')+field("submitted","Date submitted",a.submitted,"date"):"");
-    if(!hasPicker)return positionFields({},context);
-    if(choice==="new")return picker()+positionFields(newDraft,context)+stageFields(chosenStage,chosenOutcome);
-    const existing=M.position(db,choice),app=M.application(db,choice);
-    return picker()+`<div class="application-summary"><strong>${esc(existing.title)}</strong> ${stagePill(app?.stage||"Mapped")}<p class="quiet">${esc(M.company(db,existing.companyId).name)}</p></div>`+
-      (app?"":stageFields(chosenStage,chosenOutcome));
-  }
-  function buttonText(){
-    if(editing)return "Save changes";
-    if(!isApplication)return "Save position";
-    return choice!=="new"&&M.application(db,choice)?"Open application":"Add application";
-  }
-  function updatePosting(form){
-    const data=formData(form);
-    const result=mutate(w=>{
-      const saved=M.savePosition(w,data,editing);
-      if(a)M.updateApplication(w,saved.record.id,{resumeUrl:data.resumeUrl,submitted:data.submitted});
-      return saved.record.id;
-    });
-    $("form-error").hidden=true;return result;
-  }
-  openPanelForm(title,body(),(editing?"":cancelButton)+submitButton(buttonText()),{
+  const id=editing||explicitPosition,p=id?M.position(db,id):null,a=p&&M.application(db,p.id);
+  const firm=p?M.company(db,p.companyId)?.name:view==="network"?currentCompany()?.name:"";
+  const fields=positionFields(p||{},firm||"",!p)+stageFields(a?.stage||"Mapped",a?.outcome||"")+
+    (p?field("resumeUrl","Résumé link",a?.resumeUrl,"text",'inputmode="url" maxlength="2200"')+field("submitted","Date submitted",a?.submitted,"date"):"");
+  let suggestions={};
+  openPanelForm(p?"Edit posting":"Add position",fields,cancelButton+submitButton(p?"Save changes":"Save position"),{
     input(el){
-      if(el.name!=="description" || editing)return;
+      if(el.name!=="description"||p)return;
       const parsed=M.parsePosting(el.value),form=$("panel-form");
       for(const [key,value] of Object.entries(parsed)){
-        const target=form.elements.namedItem(key);if(!target)continue;
-        if(!target.value||target.value===suggestions[key]||(key==="company"&&target.value===context&&!target.dataset.touched)){
+        const target=form.elements.namedItem(key);
+        if(target&&(!target.value||target.value===suggestions[key]||(key==="company"&&target.value===firm&&!target.dataset.touched))){
           target.value=value;suggestions[key]=value;
         }
       }
     },
     change(el){
-      const form=$("panel-form");
-      if(editing){if(form.checkValidity()){updatePosting(form);refreshTable(view==="network"?"network":"positions");notify("Posting saved.")}return}
       if(el.name==="company")el.dataset.touched="1";
-      if(el.name==="stage"){chosenStage=el.value;tuneOutcome(form);return}
-      if(el.name==="outcome"){chosenOutcome=el.value;return}
-      if(el.name!=="pick")return;
-      if(choice==="new")newDraft=formData(form);
-      choice=el.value;$("form-fields").innerHTML=body();$("form-submit").textContent=buttonText();$("form-error").hidden=true;
-      form.elements.pick?.focus({preventScroll:true});
+      if(el.name==="stage")tuneOutcome($("panel-form"));
     },
     submit(form){
-      if(editing){const id=updatePosting(form);finishPosition(M.position(db,id),"Posting saved.");return}
       const data=formData(form);
-      const result=mutate(w=>{
-        let saved;
-        if(hasPicker&&choice!=="new"){
-          const record=M.position(w,choice);if(!record)throw Error("Choose an existing position.");
-          saved={record,existing:true};
-        }else saved=M.savePosition(w,data);
-        const app=isApplication?M.startApplication(w,saved.record.id,data.stage||"Found",data.outcome):null;
-        return {id:saved.record.id,same:saved.existing,app};
+      const saved=mutate(w=>{
+        const result=M.savePosition(w,data,p?.id);
+        const key=result.record.id;
+        if(result.existing&&!p)return key;
+        const current=M.application(w,key);
+        if(current){
+          const change={stage:data.stage,outcome:data.outcome||""};
+          if(p){change.resumeUrl=data.resumeUrl;change.submitted=data.submitted;}
+          M.updateApplication(w,key,change);
+        }else M.startApplication(w,key,data.stage,data.outcome);
+        return key;
       });
-      const message=isApplication?(result.app.existing?"Existing application opened.":"Application started at "+result.app.record.stage+"."):(result.same?"Existing position selected.":"Position saved as Mapped.");
-      finishPosition(M.position(db,result.id),message);
+      finishPosition(M.position(db,saved),"Position saved.");
     }
   });
 }

@@ -1,12 +1,12 @@
 "use strict";
 
-let pendingRecords=false,saveFlight=null,saveTimer,saveError="",saveConflict=false,sessionFlight=null;
-const pendingPrefs=new Set();
+let saveFlight=null,saveTimer,saveError="",saveConflict=false,sessionFlight=null;
+const saveQueue=[];
 const sessionChannel=serverHost&&"BroadcastChannel" in window?new BroadcastChannel("ronu-jobs-session"):null;
-const dirty=()=>pendingRecords||pendingPrefs.size>0;
+const dirty=()=>saveQueue.length>0;
 async function api(body){
-  const resp=await fetch("/api/tracker",body?{method:"POST",credentials:"same-origin",cache:"no-store",
-    headers:{"Content-Type":"application/json","X-Ronu-Tracker":"1"},body:JSON.stringify(body)}:{credentials:"same-origin",cache:"no-store"});
+  const resp=await fetch("/api/tracker?format=4",body?{method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{"Content-Type":"application/json","X-Ronu-Tracker":"1"},body:JSON.stringify({...body,format:4})}:{credentials:"same-origin",cache:"no-store"});
   let value;try{value=await resp.json()}catch{throw Error("The account service is unavailable. Try again.")}
   if(!resp.ok){const e=Error(value.error||"The request could not be saved.");e.status=resp.status;throw e}
   return value;
@@ -24,9 +24,9 @@ function paintSaveState(){
 function adopt(result,home=false){
   const signedOut=Boolean(serverUser&&!result?.user);
   if(serverUser?.id!==result?.user?.id)resetDatabaseView();
-  closePanelForm(false);clearTimeout(saveTimer);pendingRecords=false;pendingPrefs.clear();saveError="";saveConflict=false;
+  closePanelForm(false);clearTimeout(saveTimer);saveQueue.length=0;saveError="";saveConflict=false;
   serverUser=result?.user||null;serverRevision=result?.revision||0;
-  db=serverUser?TrackerWire.read(result.state,result.preferences):loadDemo();ready=true;
+  db=serverUser?TrackerWire.readWorkspace(result.workspace,result.preferences):demoWithLogs();ready=true;
   selectedPosition=db.positions[0]?.id||"";selectedCompany=db.companies[0]?.id||"";
   selectedContact="";networkPosition="";scrollPositions.clear();expandedPairs.clear();openSettings.clear();
   const goHome=home||signedOut;
@@ -41,10 +41,20 @@ async function loadSession(){
   })();
   return sessionFlight;
 }
-function queueSave(preference){
-  if(preference)pendingPrefs.add(preference);else pendingRecords=true;
+function queueSave(preference,event){
+  const operationId=crypto.randomUUID();
+  if(event?.kind==="export"||event?.kind==="backup"){
+    saveQueue.push({action:"workspaceEvent",event,operationId});
+  }else if(preference){
+    const value=preference==="theme"?db.theme:preference==="positions"?db.prefs:db.tablePrefs[preference];
+    saveQueue.push({action:"preference",key:preference,value:M.copy(value),operationId});
+  }else{
+    const state=TrackerWire.write(db);
+    for(const r of Object.values(state.records))r.history=[];
+    saveQueue.push({action:"save",state,event,operationId});
+  }
   clearTimeout(saveTimer);
-  if(!saveError)saveTimer=setTimeout(flushSaves,preference==="theme"?0:280);
+  if(!saveError)saveTimer=setTimeout(flushSaves,0);
   paintSaveState();
 }
 async function flushSaves(){
@@ -54,20 +64,19 @@ async function flushSaves(){
   const userId=serverUser.id;
   saveFlight=(async()=>{
     while(dirty()&&serverUser?.id===userId){
-      const records=pendingRecords,key=records?null:pendingPrefs.values().next().value;
+      const operation=saveQueue[0];
       try{
-        if(records){
-          pendingRecords=false;
-          const saved=await api({action:"save",userId,revision:serverRevision,state:TrackerWire.write(db)});
-          serverRevision=saved.revision;
-        }else{
-          pendingPrefs.delete(key);
-          const value=key==="theme"?db.theme:key==="positions"?db.prefs:db.tablePrefs[key];
-          await api({action:"preference",userId,key,value});
+        const result=await api({...operation,userId,revision:serverRevision});
+        if(result.revision!=null)serverRevision=result.revision;
+        saveQueue.shift();
+        if(result.logs?.length){
+          const known=new Set(db.logs.map(e=>e.seq));
+          db.logs=db.logs.concat(result.logs.filter(e=>!known.has(e.seq)));
+          databaseBooks.delete(db);
+          refreshVisibleLogs();
         }
         saveError="";
       }catch(e){
-        if(records)pendingRecords=true;else pendingPrefs.add(key);
         saveConflict=e.status===401||e.status===409;
         saveError=e.message||"The changes could not be saved.";return false;
       }
@@ -84,22 +93,36 @@ function downloadWorkspace(){
   const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="job-tracker-"+M.localDay()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(serverUser)void api({action:"workspaceEvent",userId:serverUser.id,operationId:crypto.randomUUID(),event:{kind:"backup"}}).catch(()=>notify("Copy downloaded. Its log entry could not be saved."));
 }
 function reloadWorkspace(){
   if(!dirty()){location.reload();return}
   openPanelForm("Reload saved workspace","<p>Reloading replaces unsaved edits with the saved copy. Download your changes first if you need them.</p>",
-    cancelButton+submitButton("Reload saved copy"),{scope:"aux",submit(){pendingRecords=false;pendingPrefs.clear();location.reload()}});
+    cancelButton+submitButton("Reload saved copy"),{scope:"aux",submit(){saveQueue.length=0;location.reload()}});
 }
 function hasSavedDemo(){
   try{return !!(readLocal("data."+demoId,null)||localStorage.getItem("jt-demo-v1"))}catch{return false}
 }
+function browserImport(){
+  const sample=demoWithLogs(),wire=TrackerWire.write(sample),imported=TrackerWire.read(wire);
+  const firms=new Map(),jobs=new Map(),people=new Map();
+  sample.companies.forEach((c,i)=>{
+    const firm=wire.companies[i];firms.set(c.id,String(firm.id));
+    sample.contacts.filter(p=>p.companyId===c.id).forEach((p,j)=>people.set(p.id,String(firm.contacts[j].id)));
+  });
+  sample.positions.forEach((p,i)=>jobs.set(p.id,String(wire.positions[i][8])));
+  const history=sample.logs.map(e=>({type:e.type,summary:e.summary,step:e.step,occurredAt:e.occurredAt,changes:e.changes||{},
+    applicationId:jobs.get(e.applicationId)||"",companyId:firms.get(e.companyId)||"",contactId:people.get(e.contactId)||""}));
+  return {imported,history};
+}
+
 function openImportDemo(){
   if(!serverUser||db.companies.length||db.positions.length||!hasSavedDemo())return;
   const sample=loadDemo(),counts=`${sample.companies.length} companies, ${sample.contacts.length} contacts and ${sample.positions.length} positions`;
   openPanelForm("Import browser data",`<p>Copy ${counts} into this empty account? This includes any sample records in the browser.</p>`,
     cancelButton+submitButton("Import records"),{scope:"aux",submit(){
-      const imported=TrackerWire.read(TrackerWire.write(sample));
-      mutate(w=>{for(const k of ["companies","contacts","positions","applications","lastId"])w[k]=imported[k]});
+      const {imported,history}=browserImport();
+      mutate(w=>{for(const k of ["companies","contacts","positions","applications","lastId"])w[k]=imported[k]},null,{kind:"import",history});
       closePanelForm(false);render();notify("Browser records imported.");
     }});
 }

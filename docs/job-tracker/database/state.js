@@ -1,3 +1,5 @@
+import "../app/journal.js";
+import {logFromRow,appendLogs} from "./journal.js";
 // Translate the existing tracker format at the API boundary. Only these fields reach D1.
 export class Problem extends Error {
   constructor(status,message){super(message);this.status=status}
@@ -26,7 +28,7 @@ function list(v,max){
   check(Array.isArray(v)&&v.length<=max,'This tracker is too large to save in a single update.');
   return v;
 }
-const statuses=['Found','Resume Tailored','Application Prepared','Ready to Submit','Submitted','Interview','Offer','Closed'];
+const statuses=['Mapped','Found','Resume Tailored','Application Prepared','Ready to Submit','Submitted','Interview','Offer','Closed'];
 function normalize(s) {
   check(s && s.records && typeof s.records==='object');
   const rows={companies:[],contacts:[],positions:[],applications:[],activities:[],position_details:[]};
@@ -87,26 +89,96 @@ function inflate(account, companies, contacts, positions, applications, activiti
   return state;
 }
 
-// SQL identifiers below are fixed. Values come only from bound parameters.
-const layout=[
- ['companies','id name careers_url login_status notes last_checked ordinal','ordinal',1],
- ['contacts','id company_id name position phone email ordinal','ordinal',1],
- ['positions','id company_id area title location salary found posting_url description published deadline archived ordinal','ordinal DESC',1],
- ['applications','position_id company_id company_label status status_date resume_name resume_url next_step follow_up submitted outcome contact_id ordinal','ordinal DESC',1],
- ['activities','position_id seq event_date details','position_id,seq DESC',2],
- ['position_details','position_id requisition fit_notes','position_id',1]
-];
-export async function loadAccount(db,session){
+const companyCols="id name careers_url login_status notes last_checked ordinal";
+const contactCols="id company_id name position phone email ordinal";
+const appCols="id company_id title area location salary found published deadline posting_url requisition description fit_notes archived status status_date contact_id next_step follow_up submitted outcome resume_name resume_url ordinal app_ordinal";
+const layout=[["companies",companyCols],["contacts",contactCols],["applications",appCols]];
+const mapRows=(names,rows)=>rows.map(row=>Object.fromEntries(names.split(" ").map((key,i)=>[key,row[i]])));
+function unified(input){
+  const raw=normalize(input),r=raw.rows;
+  const app=new Map(r.applications.map(a=>[a[0],a])),details=new Map(r.position_details.map(d=>[d[0],d]));
+  const apps=r.positions.map(p=>{
+    const a=app.get(p[0]),d=details.get(p[0]);
+    return [p[0],p[1],p[3],p[2],p[4],p[5],p[6],p[9],p[10],p[7],d?.[1]||"",p[8],d?.[2]||"",p[11],
+      a?.[3]||"Mapped",a?.[4]||p[6],a?.[11]||null,a?.[7]||"",a?.[8]||"",a?.[9]||"",a?.[10]||"",a?.[5]||"",a?.[6]||"",p[12],a?.[12]??p[12]];
+  });
+  return {rows:{companies:r.companies,contacts:r.contacts,applications:apps},rawHistory:r.activities,last:raw.last};
+}
+function asRecords(c,k,a){
+  return {
+    Companies:c.map(r=>({id:String(r.id),name:r.name,url:r.careers_url,login:r.login_status,notes:r.notes,lastChecked:r.last_checked})),
+    Contacts:k.map(r=>({id:String(r.id),companyId:String(r.company_id),name:r.name,title:r.position,phone:r.phone,email:r.email})),
+    Applications:a.map(r=>({id:String(r.id),companyId:String(r.company_id),title:r.title,area:r.area,location:r.location,salary:r.salary,
+      found:r.found,published:r.published,deadline:r.deadline,url:r.posting_url,requisition:r.requisition,description:r.description,fitNotes:r.fit_notes,
+      archived:!!r.archived,stage:r.status,updated:r.status_date,contactId:r.contact_id?String(r.contact_id):"",nextStep:r.next_step,
+      followUp:r.follow_up,submitted:r.submitted,outcome:r.outcome,resumeName:r.resume_name,resumeUrl:r.resume_url}))
+  };
+}
+const recordQueries=(db,uid)=>layout.map(([t])=>db.prepare(`SELECT * FROM ${t} WHERE user_id=? ORDER BY ${t==="applications"?"ordinal DESC":"ordinal"}`).bind(uid));
+function legacyState(a,c,k,apps,logs){
+  const firms=new Map(c.map(x=>[x.id,x.name]));
+  const active=apps.filter(r=>r.status!=="Mapped").sort((x,y)=>y.app_ordinal-x.app_ordinal).map(r=>({...r,position_id:r.id,company_label:firms.get(r.company_id)}));
+  const history=logs.filter(l=>l.legacy_order!=null).sort((x,y)=>y.legacy_order-x.legacy_order).map(h=>({position_id:Number(h.application_id),event_date:h.occurred_at,details:h.summary}));
+  return inflate(a,c,k,apps,active,history,apps.map(p=>({...p,position_id:p.id})));
+}
+async function loadAccount(db,session,format=3){
   const uid=session.user_id;
-  const [head,appearance,tables,...sets]=await db.batch([
-    db.prepare('SELECT username,revision,last_id FROM accounts WHERE id=?').bind(uid),
-    db.prepare('SELECT theme FROM account_preferences WHERE user_id=?').bind(uid),
-    db.prepare('SELECT view,settings FROM account_table_preferences WHERE user_id=?').bind(uid),
-    ...layout.map(([table,,order])=>db.prepare(`SELECT * FROM ${table} WHERE user_id=? ORDER BY ${order}`).bind(uid))
-  ]);
-  const a=head.results[0];
-  if(!a)throw new Problem(401,'Sign in again.');
-  return {user:{id:uid,username:a.username},revision:a.revision,preferences:{theme:appearance.results[0]?.theme||"dark",tables:Object.fromEntries(tables.results.map(r=>[r.view,JSON.parse(r.settings)]))},state:inflate(a,...sets.map(s=>s.results))};
+  const [head,prefs,tables,c,k,a,l]=await db.batch([
+    db.prepare("SELECT username,revision,last_id FROM accounts WHERE id=?").bind(uid),
+    db.prepare("SELECT theme FROM account_preferences WHERE user_id=?").bind(uid),
+    db.prepare("SELECT view,settings FROM account_table_preferences WHERE user_id=?").bind(uid),
+    ...recordQueries(db,uid),
+    db.prepare("SELECT * FROM logs WHERE user_id=?"+(format===4?"":" AND legacy_order IS NOT NULL")+" ORDER BY seq").bind(uid)]);
+  const account=head.results[0];if(!account)throw new Problem(401,"Sign in again.");
+  const result={user:{id:uid,username:account.username},revision:account.revision,preferences:{theme:prefs.results[0]?.theme||"dark",tables:Object.fromEntries(tables.results.map(row=>[row.view,JSON.parse(row.settings)]))}};
+  if(format===4){
+    result.workspace={...asRecords(c.results,k.results,a.results),Logs:l.results.map(logFromRow),lastId:account.last_id};
+  }else result.state=legacyState(account,c.results,k.results,a.results,l.results);
+  return result;
+}
+function command(input){
+  if(!input)return {};
+  check(typeof input==="object");
+  const kind=input.kind;
+  check(["manual","check","complete","import","export","backup"].includes(kind),"Unknown tracker action.");
+  if(kind==="import")return {kind,history:input.history};
+  if(["export","backup"].includes(kind))return {kind};
+  const group=input.group||"Applications";check(["Applications","Companies","Contacts","Workspace"].includes(group));
+  const record=kind==="manual"&&group==="Workspace"?"":String(id(Number(input.id)));
+  if(kind!=="manual")return {kind,id:record};
+  check(globalThis.TrackerJournal.manualTypes.includes(input.type),"Choose an event type.");
+  const occurredAt=str(input.occurredAt,30,true);
+  check(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(occurredAt)&&Number.isFinite(Date.parse(occurredAt))&&new Date(occurredAt).toISOString()===occurredAt,"Choose a valid event time.");
+  const note=str(input.note,4000);
+  check(input.type!=="Other event"||note.trim(),"Describe the event.");
+  return {kind,group,id:record,type:input.type,note,occurredAt};
+}
+function importHistory(action,oldRecords,newRecords){
+  check(!oldRecords.Companies.length&&!oldRecords.Contacts.length&&!oldRecords.Applications.length,"Import requires an empty tracker.");
+  const ids=Object.fromEntries(Object.entries(newRecords).map(([k,a])=>[k,new Set(a.map(r=>r.id))]));
+  const events=[];
+  for(const e of list(action.history||[],12000)){
+    check(e&&typeof e==="object");
+    const occurredAt=str(e.occurredAt,30,true);
+    if(occurredAt.length===10)date(occurredAt);else check(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(occurredAt)&&Number.isFinite(Date.parse(occurredAt)));
+    const relation=(key,group)=>{const id=str(e[key],32);check(!id||ids[group].has(id));return id;};
+    const details=e.changes||{};check(typeof details==="object"&&!Array.isArray(details));
+    const safe={};
+    for(const [key,v] of Object.entries(details)){
+      check(key.length<=60&&v&&typeof v==="object"&&Object.hasOwn(v,"from")&&Object.hasOwn(v,"to"));
+      safe[key]={from:v.from,to:v.to};
+    }
+    events.push({type:"Imported · "+str(e.type,100,true),summary:str(e.summary,32000,true),occurredAt,changes:safe,step:e.step===true,
+      applicationId:relation("applicationId","Applications"),companyId:relation("companyId","Companies"),contactId:relation("contactId","Contacts")});
+  }
+  return events;
+}
+
+async function receipt(db,uid,op){
+  const r=await db.prepare("SELECT * FROM tracker_operations WHERE user_id=? AND id=?").bind(uid,op).first();
+  if(!r)return null;
+  const logs=(await db.prepare("SELECT * FROM logs WHERE user_id=? AND seq>? AND seq<=? ORDER BY seq").bind(uid,r.first_seq,r.last_seq).all()).results;
+  return {revision:r.revision,logs:logs.map(logFromRow)};
 }
 function statements(db,uid,marker,table,names,keys,rows){
   const cols=names.split(' '), pk=cols.slice(0,keys),others=cols.slice(keys);
@@ -122,19 +194,73 @@ function statements(db,uid,marker,table,names,keys,rows){
   return [db.prepare(ins).bind(uid,JSON.stringify(rows),uid,marker),
     db.prepare(del).bind(uid,uid,marker,JSON.stringify(rows.map(row=>row.slice(0,keys))))];
 }
-export async function saveAccount(db,session,body,now){
-  if(body.userId!==session.user_id)throw new Problem(401,'The account changed. Reload to sign in again.');
+async function saveAccount(db,session,body,now){
+  const uid=session.user_id;
+  if(body.userId!==uid)throw new Problem(401,"The account changed. Reload to sign in again.");
   check(Number.isSafeInteger(body.revision)&&body.revision>=0);
-  const uid=session.user_id,{rows,last}=normalize(body.state),marker=crypto.randomUUID();
-  // The conditional UPDATE grants the rest of this atomic batch permission to write.
-  // A competing tab with an older revision cannot change any row.
-  const lock=db.prepare(`UPDATE accounts SET revision=revision+1, write_marker=?, last_id=?, updated_at=?
-    WHERE id=? AND revision=? AND EXISTS
-    (SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>?) RETURNING revision`)
-    .bind(marker,last,now,uid,body.revision,session.token_hash,uid,now);
-  const pairs=layout.filter(([table])=>table!=="position_details"||body.state.detailsVersion===1).map(([name,cols,,keys])=>statements(db,uid,marker,name,cols,keys,rows[name]));
-  const [write]=await db.batch([lock,...pairs.map(p=>p[0]),...pairs.reverse().map(p=>p[1])]);
-  if(!write.results.length)throw new Problem(409,'A newer copy was saved elsewhere. Download your unsaved changes before reloading.');
-  return {revision:write.results[0].revision};
+  const op=body.operationId||crypto.randomUUID();
+  check(typeof op==="string"&&/^[a-zA-Z0-9-]{8,80}$/.test(op));
+  const already=await receipt(db,uid,op);if(already)return already;
+  const current=await db.batch([db.prepare("SELECT revision FROM accounts WHERE id=?").bind(uid),...recordQueries(db,uid)]);
+  if(current[0].results[0]?.revision!==body.revision){
+    const done=await receipt(db,uid,op);if(done)return done;
+    throw new Problem(409,"A newer copy was saved elsewhere. Download your unsaved changes before reloading.");
+  }
+  const {rows,rawHistory,last}=unified(body.state);
+  if(body.state.detailsVersion!==1){
+    const old=new Map(current[3].results.map(a=>[a.id,a]));
+    for(const a of rows.applications){const p=old.get(a[0]);if(p){a[10]=p.requisition;a[12]=p.fit_notes;}}
+  }
+  if(body.format!==4){
+    const previous=new Map(current[3].results.map(row=>[row.id,row]));
+    for(const row of rows.applications){const old=previous.get(row[0]);if(row[14]==="Mapped"&&old?.status==="Mapped"){
+      for(let i=15;i<=22;i++)row[i]=old[appCols.split(" ")[i]];
+    }}
+  }
+  const oldRecords=asRecords(...current.slice(1).map(s=>s.results));
+  const newRecords=asRecords(...layout.map(([t,cols])=>mapRows(cols,rows[t])));
+  const action=command(body.event);
+  if(action.kind==="manual"&&action.group!=="Workspace"&&!newRecords[action.group].some(a=>a.id===action.id))throw new Problem(422,"Choose an application.");
+  const events=globalThis.TrackerJournal.changes(oldRecords,newRecords,action);
+  if(action.kind==="import")events.unshift(...importHistory(action,oldRecords,newRecords));
+  if(body.format!==4&&rawHistory.length){
+    const known=(await db.prepare("SELECT application_id,legacy_order,summary,occurred_at FROM logs WHERE user_id=? AND legacy_order IS NOT NULL").bind(uid).all()).results;
+    const seen=new Set(known.map(h=>JSON.stringify([Number(h.application_id),h.legacy_order,h.occurred_at,h.summary])));
+    const jobs=new Map(newRecords.Applications.map(p=>[p.id,p]));
+    for(const h of rawHistory.slice().sort((a,b)=>a[1]-b[1])){
+      if(seen.has(JSON.stringify(h)))continue;
+      events.push({type:"Earlier history",summary:h[3],step:globalThis.TrackerJournal.legacyType(h[3]),applicationId:String(h[0]),companyId:jobs.get(String(h[0])).companyId,legacyOrder:h[1],occurredAt:h[2]});
+    }
+  }
+  const marker=crypto.randomUUID(),guard="EXISTS(SELECT 1 FROM accounts WHERE id=? AND write_marker=?)";
+  const lock=db.prepare(`UPDATE accounts SET revision=revision+1,write_marker=?,last_id=?,updated_at=? WHERE id=? AND revision=? AND EXISTS
+    (SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>?) RETURNING revision`).bind(marker,last,now,uid,body.revision,session.token_hash,uid,now);
+  const pairs=layout.map(([table,cols])=>statements(db,uid,marker,table,cols,1,rows[table]));
+  const insertLog=appendLogs(db,uid,events,new Date().toISOString(),guard,[uid,marker]);
+  const recordReceipt=db.prepare(`INSERT INTO tracker_operations(user_id,id,revision,first_seq,last_seq)
+    SELECT ?,?,revision,coalesce((SELECT max(seq) FROM logs WHERE user_id=?),0)-?,coalesce((SELECT max(seq) FROM logs WHERE user_id=?),0)
+    FROM accounts WHERE id=? AND write_marker=?`).bind(uid,op,uid,events.length,uid,uid,marker);
+  const result=await db.batch([lock,...pairs.map(p=>p[0]),...pairs.reverse().map(p=>p[1]),insertLog,recordReceipt]);
+  if(!result[0].results.length){
+    const done=await receipt(db,uid,op);if(done)return done;
+    throw new Problem(409,"A newer copy was saved elsewhere. Download your unsaved changes before reloading.");
+  }
+  return {revision:result[0].results[0].revision,logs:result.at(-2).results.map(logFromRow)};
 }
 
+async function workspaceEvent(db,session,body,now){
+  if(!session||body.userId!==session.user_id)throw new Problem(401,"Sign in again.");
+  const kind=body.event?.kind,op=body.operationId,uid=session.user_id;
+  check(["export","backup"].includes(kind)&&typeof op==="string"&&/^[a-zA-Z0-9-]{8,80}$/.test(op));
+  const guard="EXISTS(SELECT 1 FROM sessions WHERE user_id=? AND token_hash=? AND expires_at>?) AND NOT EXISTS(SELECT 1 FROM tracker_operations WHERE user_id=? AND id=?)";
+  const args=[uid,session.token_hash,now,uid,op],type=kind==="export"?"Excel exported":"Workspace downloaded";
+  const save=appendLogs(db,uid,[{type,summary:type}],new Date().toISOString(),guard,args);
+  const mark=db.prepare(`INSERT OR IGNORE INTO tracker_operations(user_id,id,revision,first_seq,last_seq)
+    SELECT ?,?,revision,(SELECT max(seq)-1 FROM logs WHERE user_id=?),(SELECT max(seq) FROM logs WHERE user_id=?)
+    FROM accounts WHERE id=? AND ${guard}`).bind(uid,op,uid,uid,uid,...args);
+  await db.batch([save,mark]);
+  const stored=await receipt(db,uid,op);if(!stored)throw new Problem(401,"Sign in again.");
+  return {logs:stored.logs};
+}
+
+export {loadAccount,saveAccount,workspaceEvent};

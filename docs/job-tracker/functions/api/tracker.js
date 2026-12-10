@@ -1,5 +1,6 @@
+import {appendLogs,simpleEvent} from '../../database/journal.js';
 import {initialize} from '../../database/schema.js';
-import {Problem,loadAccount,saveAccount} from '../../database/state.js';
+import {Problem,loadAccount,saveAccount,workspaceEvent} from '../../database/state.js';
 import {savePreference} from '../../database/preferences.js';
 
 const SITE='https://jobs.ronu.one';
@@ -95,12 +96,12 @@ async function authenticate(db,body,ip,now){
   const create=db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(token_hash,uid,now+DAYS);
   try{
     await db.batch([...start,db.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(now),
-        db.prepare('DELETE FROM auth_limits WHERE expires_at<=?').bind(now),create]);
+        db.prepare('DELETE FROM auth_limits WHERE expires_at<=?').bind(now),create,appendLogs(db,uid,[...(action==="signup"?[simpleEvent("Account created")]:[]),simpleEvent("Signed in")],new Date().toISOString())]);
   }catch(err){
     if(action==='signup'&&String(err).includes('accounts.username'))throw new Problem(409,'That email is already registered. Sign in instead.');
     throw err;
   }
-  return send(await loadAccount(db,session),200,token);
+  return send(await loadAccount(db,session,body.format),200,token);
 }
 export async function onRequest({request,env}){
   try{
@@ -113,14 +114,17 @@ export async function onRequest({request,env}){
     requireThat(db,503,'Private trackers are temporarily unavailable.');
     await initialize(db);
     const session=await sessionFor(request,db,now);
-    if(request.method==='GET')return send(session?await loadAccount(db,session):{user:null});
+    if(request.method==='GET')return send(session?await loadAccount(db,session,new URL(request.url).searchParams.get('format')==='4'?4:3):{user:null});
     const body=await readBody(request);
+    if(body.action==='workspaceEvent')return send(await workspaceEvent(db,session,body,now));
     if(body.action==='preference')return send(await savePreference(db,session,body,now));
     if(['chatHistory','chatSend','chatClear'].includes(body.action))return send({error:'This feature has been retired.'},410);
     if(body.action==='logout'){
       if(session){
         requireThat(body.userId===session.user_id,409,'The active account has changed. Reload this page.');
-        await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(session.token_hash).run();
+        await db.batch([appendLogs(db,session.user_id,[simpleEvent("Signed out")],new Date().toISOString(),
+          "EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=?)",[session.token_hash,session.user_id]),
+          db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(session.token_hash)]);
       }
       return send({user:null},200,'');
     }

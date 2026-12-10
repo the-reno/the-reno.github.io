@@ -4,10 +4,10 @@ const databaseBooks=new WeakMap();
 const databaseSettings=new Map();
 const databaseCollator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});
 const databasePageSize=75;
-let databaseSheet="Positions";
+let databaseSheet="Applications";
 
 function resetDatabaseView(){
-  databaseSheet="Positions";databaseSettings.clear();
+  databaseSheet="Applications";databaseSettings.clear();detailLogMode.clear();
 }
 function databaseBook(){
   if(!databaseBooks.has(db))databaseBooks.set(db,TrackerSheets.fromWorkspace(db));
@@ -15,7 +15,7 @@ function databaseBook(){
 }
 function currentSheet(){return databaseBook().find(sheet=>sheet.name===databaseSheet)}
 function sheetSettings(name){
-  if(!databaseSettings.has(name))databaseSettings.set(name,{filters:new Map(),widths:new Map(),sort:"",desc:false,open:false,page:0});
+  if(!databaseSettings.has(name))databaseSettings.set(name,{filters:new Map(),widths:new Map(),sort:"",desc:false,open:false,page:0,mode:"all",from:"",to:""});
   return databaseSettings.get(name);
 }
 function cellText(value){return typeof value==="boolean"?(value?"Yes":"No"):String(value??"")}
@@ -44,11 +44,12 @@ function renderDatabase(){
   const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
   const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
   return `<div class="database">${toolbar("Database",null,btn("Export to Excel","export-excel","primary"))}
-    <p class="db-note">Excel includes all five sheets and all records. Edit records in Dashboard or Network.</p>
+    <p class="db-note">Excel includes all four sheets and all records. Edit records in Dashboard or Network.</p>
     <section class="card db-book">
       <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
-        <div class="actions db-tools"><span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"]],state.mode)}</select></label>${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
           <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
+      ${sheet.name==="Logs"?`<div id="log-date-range" class="log-tools" ${state.open?"":"hidden"}><label>From <input type="date" id="logs-from" value="${esc(state.from)}"></label><label>To <input type="date" id="logs-to" value="${esc(state.to)}"></label></div>`:""}
       <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
         <div id="db-scroll" class="db-scroll" tabindex="0" role="region" aria-label="Scroll ${sheet.name.toLowerCase()} worksheet">
           <table class="db-table" id="db-table" aria-label="${sheet.name} worksheet">${databaseHeader(sheet,state)}</table></div>
@@ -72,8 +73,14 @@ function paintDatabaseRows(){
   const sheet=currentSheet(),state=sheetSettings(sheet.name);
   const filters=sheet.columns.map((c,i)=>[i,M.norm(state.filters.get(c.label))]).filter(([,term])=>term);
   const rows=[];
+  const stepCol=sheet.columns.findIndex(c=>c.label==="Application step");
+  const dateCol=sheet.columns.findIndex(c=>c.label==="Occurred (UTC)");
   sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
-    if(filters.every(([i,term])=>M.norm(cellText(sheet.rows[idx][i])).includes(term)))rows.push([idx,sortIndex+2]);
+    if(sheet.name==="Logs"){
+      const date=String(sheet.rows[idx][dateCol]||"").slice(0,10);
+      if((state.mode==="steps"&&!sheet.rows[idx][stepCol])||(state.from&&date<state.from)||(state.to&&date>state.to))return;
+    }
+    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])).includes(term))))rows.push([idx,sortIndex+2]);
   });
   state.page=Math.min(state.page,Math.max(0,Math.ceil(rows.length/databasePageSize)-1));
   const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
@@ -112,9 +119,10 @@ function selectDatabaseSheet(name){
   databaseSheet=name;render();
   const tab=$("db-tab-"+name);tab.focus({preventScroll:true});tab.scrollIntoView({block:"nearest",inline:"nearest"});
 }
-function exportDatabase(){
+async function exportDatabase(){
   if(!ready||view!=="database")return;
   try{
+    if(serverUser&&!(await flushSaves())){notify("Save your changes before exporting.");return}
     const sheets=databaseBook().map(sheet=>{
       const state=sheetSettings(sheet.name);
       const columns=sheet.columns.map(c=>state.widths.has(c.label)?{...c,width:Math.max(8,Math.round((state.widths.get(c.label)-22)/7))}:c);
@@ -123,7 +131,7 @@ function exportDatabase(){
     const blob=TrackerExcel.toBlob(sheets,sheets.findIndex(s=>s.name===databaseSheet));
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="job-tracker-"+(serverUser?"":"demo-")+M.localDay()+".xlsx";
-    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    document.body.append(link);link.click();link.remove();mutate(()=>{},null,{kind:"export"});if(!serverUser)refreshVisibleLogs();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch{notify("The Excel workbook could not be downloaded. Try again.")}
 }
 
@@ -134,7 +142,7 @@ document.addEventListener("click",event=>{
   if(target.dataset.dbSheet){selectDatabaseSheet(target.dataset.dbSheet);return}
   const sheet=currentSheet(),state=sheetSettings(sheet.name);
   if(target.id==="db-toggle"){
-    state.open=!state.open;$("db-filters").hidden=!state.open;$("db-reset").hidden=!state.open;target.setAttribute("aria-expanded",String(state.open));return;
+    state.open=!state.open;$("db-filters").hidden=!state.open;if($("log-date-range"))$("log-date-range").hidden=!state.open;$("db-reset").hidden=!state.open;target.setAttribute("aria-expanded",String(state.open));return;
   }
   if(target.id==="db-reset"){
     databaseSettings.delete(sheet.name);sheetSettings(sheet.name).open=true;
@@ -175,4 +183,10 @@ document.addEventListener("keydown",event=>{
   }
   event.preventDefault();
   if(next?.hasAttribute("data-db-cell")){inspectDatabaseCell(next);next.focus()}
+});
+
+document.addEventListener("change",e=>{
+  if(view!=="database"||databaseSheet!=="Logs")return;
+  const key={"logs-show":"mode","logs-from":"from","logs-to":"to"}[e.target.id];
+  if(key){const state=sheetSettings("Logs");state[key]=e.target.value;state.page=0;paintDatabaseRows();}
 });

@@ -35,7 +35,7 @@ function loadDemo(){
   const saved=readLocal("data."+demoId,null);
   if(saved?.version===1&&Array.isArray(saved.positions)&&Array.isArray(saved.companies)){
     const {companies,contacts,positions,applications,prefs,tablePrefs,theme,lastId}=saved;
-    return {...M.emptyWorkspace(),companies,contacts,positions,applications,prefs,tablePrefs,theme:theme==="white"?"white":"dark",lastId};
+    return {...M.emptyWorkspace(),logs:saved.logs,companies,contacts,positions,applications,prefs,tablePrefs,theme:theme==="white"?"white":"dark",lastId};
   }
   try{
     const legacy=JSON.parse(localStorage.getItem("jt-demo-v1"));
@@ -43,7 +43,15 @@ function loadDemo(){
   }catch{}
   return M.sampleWorkspace(demoId);
 }
-let db=serverHost?M.emptyWorkspace():loadDemo();
+function demoWithLogs(){
+  const w=loadDemo();
+  if(!Array.isArray(w.logs))w.logs=TrackerJournal.legacy(w);
+  const active=new Set(w.applications.map(a=>a.positionId));
+  for(const p of w.positions)if(!active.has(p.id))w.applications.push({id:"app-"+p.id,positionId:p.id,stage:"Mapped",updated:p.found||"",history:[]});
+  return w;
+}
+
+let db=serverHost?M.emptyWorkspace():demoWithLogs();
 const views=["dashboard","network","database","profile"];
 const entryViews=["welcome","signin","signup"];
 const isEntryView=v=>entryViews.includes(v);
@@ -58,12 +66,26 @@ let selectedPosition=db.positions[0]?.id||"",selectedCompany=db.companies[0]?.id
 let noticeTimer,panelForm=null,lastFocus=null;
 const expandedPairs=new Set();
 const closingOutcomes=["Offer accepted","Offer declined","Not selected","Withdrawn","Position filled","Did not apply","Other"];
-function mutate(work,preference){
+function mutate(work,preference,event){
   if(!ready)throw Error("Wait for your workspace to load.");
-  const next=M.copy(serverUser?db:loadDemo()),result=work(next);
+  const before=serverUser?db:demoWithLogs();
+  const next=M.copy({...before,logs:[]});
+  next.logs=before.logs||[];
+  const result=work(next);
+  const prefValue=w=>preference==="theme"?w.theme:preference==="positions"?w.prefs:w.tablePrefs?.[preference];
+  let events;
+  if(preference){
+    const from=prefValue(before),to=prefValue(next);
+    events=JSON.stringify(from)===JSON.stringify(to)?[]:[{type:preference==="theme"?"Appearance changed":"Table preferences changed",
+      summary:preference==="theme"?"Appearance changed":preference+" table settings updated",step:false,changes:{[preference]:{from:from??"",to}}}];
+  }else events=TrackerJournal.changes(TrackerJournal.collections(before),TrackerJournal.collections(next),event);
   db=next;
-  if(serverUser)queueSave(preference);
-  else{writeLocal("data."+demoId,db);if(!persistent)notify("Browser storage is unavailable. Changes last for this visit.")}
+  if(!events.length)return result;
+  if(serverUser)queueSave(preference,event);
+  else{
+    TrackerJournal.addLocal(db,events);writeLocal("data."+demoId,db);
+    if(!persistent)notify("Browser storage is unavailable. Changes last for this visit.");
+  }
   return result;
 }
 function applyTheme(){document.documentElement.dataset.theme=db.theme==="white"?"white":"dark"}
@@ -182,14 +204,14 @@ function addMenu(){
   return `<div class="add-wrap">
     <button type="button" id="add-trigger" class="btn primary" data-action="add-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="add-menu"><span class="plus" aria-hidden="true">+</span> Add</button>
     <div id="add-menu" class="add-menu" role="menu" aria-label="Add record" hidden>
-    ${[["position","Add position"],["application","Add application"],["company","Add company"],["contact","Add contact"]].map(([action,label])=>`<button type="button" role="menuitem" data-action="create-${action}">${label}</button>`).join("")}</div></div>`;
+    ${[["position","Add position"],["company","Add company"],["contact","Add contact"]].map(([action,label])=>`<button type="button" role="menuitem" data-action="create-${action}">${label}</button>`).join("")}</div></div>`;
 }
 function toolbar(title,count,controls=""){
   return `<div class="toolbar"><div class="heading-set"><h1>${esc(title)}</h1>${count!==null?`<span class="count">${esc(count)}</span>`:""}</div><div class="actions">${controls}</div></div>`;
 }
 function detail(p){
   const a=M.application(db,p.id),c=M.company(db,p.companyId),stage=a?.stage||"Mapped";
-  const stages=a?M.stages.slice(1):M.stages;
+  const stages=M.stages;
   return `<article class="detail" data-record="${esc(p.id)}">
     <div class="hline detail-company">${linkBtn(c.name,"visit-company",c.id)}${btn("Edit posting","edit-position","small",p.id)}</div>
     <h3 class="detail-title">${esc(p.title)}</h3>
@@ -206,7 +228,7 @@ function detail(p){
       ${a?.resumeUrl?`<p><a class="link" href="${esc(a.resumeUrl)}">Open résumé</a></p>`:""}</details>
     <details class="record-block" data-section="description"><summary>Job description</summary><p class="compact description">${esc(p.description||"No description added.")}</p></details>
     <details class="record-block" data-section="fit"><summary>Fit notes</summary><textarea rows="3" aria-label="Fit notes" data-record-field="fitNotes" maxlength="8000" placeholder="Strengths, gaps, or questions">${esc(p.fitNotes)}</textarea></details>
-    ${a?`<details class="record-block" data-section="history"><summary>Activity history <span class="minor">(${a.history.length})</span></summary><ol class="history">${a.history.slice().reverse().map(h=>`<li><span class="minor">${day(h.at)}</span><br>${esc(h.text)}</li>`).join("")}</ol></details>`:""}
+    ${positionLogs(p.id)}
     <div class="detail-end">${linkBtn(p.archived?"Restore position":"Archive position","archive-position",p.id)}</div></article>`;
 }
 function reconcileSelection(key,rows=tableRows(key)){
@@ -326,16 +348,18 @@ function handleRecordChange(el){
   }catch(e){notify(e.message);paintSide()}
 }
 async function handleAction(name,key){
-  if(name==="export-excel"){exportDatabase();return}
+  if(name==="export-excel"){await exportDatabase();return}
+  if(name==="log-event"){openLogForm(key);return}
+  if(name==="application-logs"){databaseSheet="Logs";const settings=sheetSettings("Logs");settings.filters.clear();settings.filters.set("Application ID",String(key));settings.open=true;settings.mode=detailLogMode.get(key)==="all"?"all":"steps";setView("database");return}
   if(name==="add-menu"){openAddMenu();return}
   closeAddMenu();
   if(name.startsWith("create-")){openEditor(name.slice(7));return}
   if(name.startsWith("edit-")){openEditor(name.slice(5),key);return}
   if(name==="table-settings"){toggleSettings(key);return}
   if(name==="size-pane"){togglePane(key);return}
-  if(name==="mark-checked"){mutate(w=>{M.company(w,key).lastChecked=M.localDay()});render();notify("Company marked checked.");return}
+  if(name==="mark-checked"){mutate(w=>{M.company(w,key).lastChecked=M.localDay()},null,{kind:"check",id:key});render();notify("Company marked checked.");return}
   if(name==="archive-position"){const next=!M.position(db,key).archived;mutate(w=>{M.position(w,key).archived=next});render();notify(next?"Position archived.":"Position restored.");return}
-  if(name==="complete-next"){mutate(w=>{const a=M.application(w,key);if(!a?.nextStep)return;a.history.push({at:M.localDay(),text:"Completed: "+a.nextStep});a.nextStep="";a.updated=M.localDay()});render();notify("Next step completed.");return}
+  if(name==="complete-next"){mutate(w=>{const a=M.application(w,key);if(!a?.nextStep)return;a.history.push({at:M.localDay(),text:"Completed: "+a.nextStep});a.nextStep="";a.updated=M.localDay()},null,{kind:"complete",id:key});render();notify("Next step completed.");return}
   if(name==="visit-company"){visitCompany(key);return}
   if(name==="start-position"){openEditor("application",null,key);return}
   if(name==="login"||name==="signup"){setView(name==="login"?"signin":"signup");return}

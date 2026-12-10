@@ -63,6 +63,20 @@ const TrackerWire=(()=>{
     }
     return state;
   }
-  return {read,write,normalizeDemo};
+  function readWorkspace(data,prefs={}){
+  const w=TrackerModel.emptyWorkspace();
+  w.companies=data.Companies;w.contacts=data.Contacts;w.lastId=data.lastId;w.logs=data.Logs||[];
+  w.theme=prefs.theme==="white"?"white":"dark";
+  w.prefs={...w.prefs,...prefs.tables?.positions};
+  w.tablePrefs={...prefs.tables};delete w.tablePrefs.positions;
+  for(const item of data.Applications){
+    const {stage,updated,contactId,nextStep,followUp,submitted,outcome,resumeName,resumeUrl,...posting}=item;
+    w.positions.push(posting);
+    w.applications.push({positionId:item.id,id:"app-"+item.id,stage,updated,contactId,nextStep,followUp,submitted,outcome,resumeName,resumeUrl,history:[]});
+  }
+  return w;
+}
+
+  return {read,write,normalizeDemo,readWorkspace};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=TrackerWire;

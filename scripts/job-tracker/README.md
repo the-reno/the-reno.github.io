@@ -1,20 +1,22 @@
 # Job Tracker
 
-[Jobs](https://jobs.ronu.one/) opens with a short introduction and email sign-in. Choose **Create account** to start a private tracker or **Explore demo** to try sample positions saved in this browser. An active session opens the Dashboard directly. The [public demo](https://ronu.one/job-tracker/?view=dashboard) also works on its own, with account links to jobs.ronu.one. Dashboard and Network share the same companies, contacts, positions and applications.
+[Jobs](https://jobs.ronu.one/) opens with a short introduction and email sign-in. Choose **Create account** to start a private tracker or **Explore demo** to try sample positions saved in this browser. An active session opens the Dashboard directly. The [public demo](https://ronu.one/job-tracker/?view=dashboard) also works on its own, with account links to jobs.ronu.one. Dashboard and Network share each account’s applications, companies, contacts, and logs.
 
 ## Use the tracker
 
-Start with a job description or a company and position title. Saving a position marks it Mapped. Starting an application links it to that position. Each column supports sorting. Filters & display controls a table's filters, columns and reset. The plus and minus buttons adjust a detail panel in place.
+Start with a job description or a company and position title. Saving a position marks it Mapped. Choose any stage in the same position form from Dashboard or Network. A mapped opening already has an application ID. Each column supports sorting. Filters & display controls a table's filters, columns and reset. The plus and minus buttons adjust a detail panel in place.
 
 Profile includes account access and Dark or White appearance. Dark is the default. A signed-in account restores its appearance and table settings across devices. The demo remembers its choice in that browser. New accounts use email and passwords of at least eight characters with an uppercase letter and a special character. Existing username sign-ins still work. Import browser data is available for an empty account with a saved demo.
 
-Database shows the current workspace in five read-only worksheets covering positions, applications, companies, contacts and activity. Select a cell to read its full value. Sort column headers or use Filters above the columns. Export to Excel downloads every row on all five sheets, including archived positions. The workbook preserves dates, phone numbers, record IDs and long descriptions. Sorting carries over to Excel. On-screen filters and pagination apply to browsing only.
+Database and Excel use the same four worksheets: Applications, Companies, Contacts, and Logs. Applications includes every position, including mapped and archived roles. Logs opens on All events in Database and Application steps in a position. Record a call, meeting, or another event with Add event. The event time and the time it was recorded are separate. Column sorting carries over to Excel. Filters and pagination apply only on screen.
 
 ## Storage and deployment
 
 Cloudflare Pages serves the tracker at jobs.ronu.one. Its Pages Function uses the existing JOBS_DB binding to ronu-jobs. Signed-in saves retain account ownership, expiry checks and revision protection. Private records stay in memory in the browser while open. A failed save offers recovery. A table setting or theme change is saved separately from tracker edits.
 
-Schema version 3 adds account_preferences, account_table_preferences and position_details for requisitions and fit notes. It migrates existing databases on the first tracker request. On an upgrade from version 2, old conversation tables move to archived tables inside one transaction. New databases create only active tracker tables. The former key and inbox database is detached. Retired API paths return HTTP 410.
+Version 4 stores one current row per opening in applications, keyed by account and the original position ID. The migration combines the previous positions, application details and requisitions in one D1 transaction. It transfers every earlier history row to logs before retiring the previous tables. Date-only entries keep their known date and within-application order. Preferences, sessions and credentials are separate. The former chat and connector routes stay retired.
+
+The signed-in page reads the four collections from /api/tracker?format=4. An accepted record edit and its events commit together. A per-account sequence orders events, including changes in the same millisecond. One operation ID identifies each queued save across retries. Demo changes remain in the browser until explicitly imported into an empty account. Older tracker clients can still read their prior response format.
 
 The editable frontend lives in docs/job-tracker/app. Node builds a self-contained docs/job-tracker/index.html with content hashes so both the GitHub Pages demo and the Cloudflare Pages build serve the same release. Include that generated file in commits. The Cloudflare project copies it to dist and compiles the sibling functions directory.
 
@@ -25,4 +27,5 @@ node scripts/job-tracker/build.mjs
 node scripts/job-tracker/api.test.mjs
 node scripts/job-tracker/preferences.test.mjs
 node scripts/job-tracker/ui.test.mjs
+node scripts/job-tracker/logs.test.mjs
 ```

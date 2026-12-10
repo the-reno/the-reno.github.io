@@ -157,7 +157,7 @@
     if(!position(w,positionId)) throw Error("Choose an existing position.");
     const known=application(w,positionId);
     if(known) return {record:known,existing:true};
-    if(!stages.slice(1).includes(stage)) throw Error("Choose an application stage.");
+    if(!stages.includes(stage)) throw Error("Choose an application stage.");
     if(stage==="Closed" && !clean(outcome)) throw Error("Choose a closing outcome.");
     const today=localDay();
     const record={id:id("a"),positionId,stage,updated:today,contactId:"",nextStep:"",followUp:"",
@@ -170,7 +170,7 @@
     const a=application(w,positionId),p=position(w,positionId);
     if(!a || !p) throw Error("Start the application first.");
     const values={...a,...data};
-    if(!stages.slice(1).includes(values.stage)) throw Error("Choose an application stage.");
+    if(!stages.includes(values.stage)) throw Error("Choose an application stage.");
     const contactId=values.contactId||"",followUp=clean(values.followUp),nextStep=clean(values.nextStep);
     if(contactId && !w.contacts.some(c=>c.id===contactId && c.companyId===p.companyId)) throw Error("Choose a contact at this company.");
     if(!validDay(followUp)) throw Error("Choose a valid follow-up date.");
