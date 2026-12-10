@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" font-family="-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+<rect width="1280" height="760" fill="#0c0e11"/>
+<rect x="0" y="0" width="1280" height="52" rx="0" fill="#0c0e11" stroke="#262c36"/>
+<rect x="18" y="17" width="18" height="18" rx="4" fill="none" stroke="#98a1ad"/>
+<text x="46" y="35" font-size="16" fill="#e9ebee" font-weight="600" text-anchor="start">Job Applications Tracker</text>
+<text x="950" y="35" font-size="12" fill="#6b7480" font-weight="400" text-anchor="end">Demo · saved in this browser</text>
+<rect x="962" y="8" width="110" height="36" rx="8" fill="#191d24" stroke="#262c36"/>
+<text x="1017.0" y="31" font-size="14" fill="#e9ebee" font-weight="500" text-anchor="middle">Reset demo</text>
+<rect x="1082" y="8" width="92" height="36" rx="8" fill="#191d24" stroke="#262c36"/>
+<text x="1128.0" y="31" font-size="14" fill="#e9ebee" font-weight="500" text-anchor="middle">Sign in</text>
+<rect x="1184" y="8" width="82" height="36" rx="8" fill="#bcd4f7" stroke="#bcd4f7"/>
+<text x="1225.0" y="31" font-size="14" fill="#12233f" font-weight="500" text-anchor="middle">Create account</text>
+<rect x="18" y="64" width="134.8" height="38" rx="8" fill="rgba(120,160,230,0.08)" stroke="#8fb4ec"/>
+<text x="85.4" y="88" font-size="15" fill="#e9ebee" font-weight="400" text-anchor="middle">Applications</text>
+<text x="230.0" y="88" font-size="15" fill="#e9ebee" font-weight="400" text-anchor="middle">Daily Check</text>
+<text x="341.00000000000006" y="88" font-size="15" fill="#e9ebee" font-weight="400" text-anchor="middle">Chat</text>
+<text x="435.20000000000005" y="88" font-size="15" fill="#e9ebee" font-weight="400" text-anchor="middle">Connect</text>
+<text x="18" y="746" font-size="11" fill="#6b7480" font-weight="400" text-anchor="start">Schematic rendering from source (index.html) with anonymized demo seed data — not a screenshot.</text>
+<rect x="18" y="118" width="300" height="38" rx="10" fill="#101318" stroke="#262c36"/>
+<text x="30" y="142" font-size="13" fill="#98a1ad" font-weight="400" text-anchor="start">Search company, role, status or keywords</text>
+<text x="330" y="142" font-size="13" fill="#98a1ad" font-weight="400" text-anchor="start">7 applications</text>
+<rect x="1010" y="118" width="110" height="36" rx="8" fill="#191d24" stroke="#262c36"/>
+<text x="1065.0" y="141" font-size="14" fill="#e9ebee" font-weight="500" text-anchor="middle">Columns</text>
+<rect x="1132" y="118" width="130" height="36" rx="8" fill="#bcd4f7" stroke="#bcd4f7"/>
+<text x="1197.0" y="141" font-size="14" fill="#12233f" font-weight="500" text-anchor="middle">Add application</text>
+<rect x="18" y="168" width="820" height="470" rx="10" fill="#14171c" stroke="#262c36"/>
+<text x="30" y="194" font-size="13" fill="#98a1ad" font-weight="500" text-anchor="start">Company</text>
+<text x="202" y="194" font-size="13" fill="#98a1ad" font-weight="500" text-anchor="start">Area</text>
+<text x="332" y="194" font-size="13" fill="#98a1ad" font-weight="500" text-anchor="start">Position</text>
+<text x="652" y="194" font-size="13" fill="#98a1ad" font-weight="500" text-anchor="start">Date</text>
+<text x="742" y="194" font-size="13" fill="#98a1ad" font-weight="500" text-anchor="start">Status</text>
+<rect x="24" y="206" width="120" height="28" rx="6" fill="#101318" stroke="#262c36"/>
+<text x="32" y="224" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">All</text>
+<rect x="196" y="206" width="120" height="28" rx="6" fill="#101318" stroke="#262c36"/>
+<text x="204" y="224" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">All</text>
+<rect x="326" y="206" width="150" height="28" rx="6" fill="#101318" stroke="#262c36"/>
+<text x="334" y="224" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Filter position...</text>
+<rect x="646" y="206" width="120" height="28" rx="6" fill="#101318" stroke="#262c36"/>
+<text x="654" y="224" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">All</text>
+<rect x="736" y="206" width="120" height="28" rx="6" fill="#101318" stroke="#262c36"/>
+<text x="744" y="224" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">All</text>
+<text x="30" y="252" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Atlas North</text>
+<text x="202" y="252" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Corporate Banking</text>
+<text x="332" y="252" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">LatAm Planning Administrator, Assoc.</text>
+<text x="652" y="252" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">20/02/2027</text>
+<rect x="742" y="235" width="54.0" height="24" rx="12" fill="#232c3d" stroke="#35445e"/>
+<text x="769.0" y="251" font-size="12" fill="#9db4d8" font-weight="400" text-anchor="middle">Found</text>
+<text x="30" y="304" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Cobalt Ridge Bank</text>
+<text x="202" y="304" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">FX Trading</text>
+<text x="332" y="304" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">GEM Local Markets FX Trader, Director</text>
+<text x="652" y="304" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">19/02/2027</text>
+<rect x="742" y="287" width="126.0" height="24" rx="12" fill="#3d2408" stroke="#6e4a12"/>
+<text x="805.0" y="303" font-size="12" fill="#f0a832" font-weight="400" text-anchor="middle">Resume Tailored</text>
+<rect x="19" y="332" width="818" height="46" rx="0" fill="#1b2740" stroke="none"/>
+<text x="30" y="356" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Northbridge</text>
+<text x="202" y="356" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">FX Sales</text>
+<text x="332" y="356" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Commercial Bank FX Salesperson</text>
+<text x="652" y="356" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">18/02/2027</text>
+<rect x="742" y="339" width="82.8" height="24" rx="12" fill="#123324" stroke="#1e5c38"/>
+<text x="783.4" y="355" font-size="12" fill="#3fb96f" font-weight="400" text-anchor="middle">Submitted</text>
+<text x="30" y="408" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Northbridge</text>
+<text x="202" y="408" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Trade Finance</text>
+<text x="332" y="408" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Director, Payables Finance</text>
+<text x="652" y="408" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">18/02/2027</text>
+<rect x="742" y="391" width="82.8" height="24" rx="12" fill="#123324" stroke="#1e5c38"/>
+<text x="783.4" y="407" font-size="12" fill="#3fb96f" font-weight="400" text-anchor="middle">Submitted</text>
+<text x="30" y="460" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Sterling &amp; Vance</text>
+<text x="202" y="460" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">Structuring</text>
+<text x="332" y="460" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">LatAm Structuring Vice President</text>
+<text x="652" y="460" font-size="13" fill="#e9ebee" font-weight="400" text-anchor="start">15/02/2027</text>
+<rect x="742" y="443" width="82.8" height="24" rx="12" fill="#123324" stroke="#1e5c38"/>
+<text x="783.4" y="459" font-size="12" fill="#3fb96f" font-weight="400" text-anchor="middle">Submitted</text>
+<rect x="854" y="168" width="408" height="470" rx="10" fill="#14171c" stroke="#262c36"/>
+<text x="872" y="200" font-size="16" fill="#e9ebee" font-weight="600" text-anchor="start">Northbridge — Commercial Bank</text>
+<text x="872" y="224" font-size="16" fill="#e9ebee" font-weight="600" text-anchor="start">FX Salesperson</text>
+<rect x="872" y="240" width="82.8" height="24" rx="12" fill="#123324" stroke="#1e5c38"/>
+<text x="913.4" y="256" font-size="12" fill="#3fb96f" font-weight="400" text-anchor="middle">Submitted</text>
+<text x="1244" y="257" font-size="13" fill="#98a1ad" font-weight="400" text-anchor="end">19 Feb</text>
+<text x="872" y="292" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Resume</text>
+<rect x="872" y="298" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="315" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">Daniel Costa - Northbridge - … Resume.pdf</text>
+<text x="872" y="330" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Posting</text>
+<rect x="872" y="336" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="353" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">Open posting</text>
+<text x="872" y="368" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Date found / Published / Deadline</text>
+<rect x="872" y="374" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="391" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">18/02/2027 · 23/01/2027 · 18/01/2027</text>
+<text x="872" y="406" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Location / Area</text>
+<rect x="872" y="412" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="429" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">New York, NY · FX Sales</text>
+<text x="872" y="444" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Salary</text>
+<rect x="872" y="450" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="467" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">$100 to $100</text>
+<text x="872" y="482" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Contact</text>
+<rect x="872" y="488" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="505" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">Select a company contact</text>
+<text x="872" y="520" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Next step</text>
+<rect x="872" y="526" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="543" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">Submitted; confirmation received. Awaiting…</text>
+<text x="872" y="558" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Follow-up date</text>
+<rect x="872" y="564" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="581" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">(date input)</text>
+<text x="872" y="596" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Activity history (n)</text>
+<rect x="872" y="602" width="372" height="26" rx="8" fill="#101318" stroke="#262c36"/>
+<text x="882" y="619" font-size="12" fill="#e9ebee" font-weight="400" text-anchor="start">dated log lines, newest first</text>
+</svg>

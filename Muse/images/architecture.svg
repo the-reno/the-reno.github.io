@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="700" viewBox="0 0 1280 700" font-family="-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+<rect width="1280" height="700" fill="#0c0e11"/>
+<text x="40" y="52" font-size="19" fill="#e9ebee" font-weight="600" text-anchor="start">jobs.ronu.one — current architecture (commit 42fb2b3)</text>
+<rect x="40" y="90" width="360" height="120" rx="10" fill="#14171c" stroke="#262c36"/>
+<text x="58" y="124" font-size="15" fill="#e9ebee" font-weight="600" text-anchor="start">Browser (single-file SPA)</text>
+<text x="58" y="152" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">index.html: Applications · Daily Check</text>
+<text x="58" y="174" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Chat · Connect · demo in localStorage</text>
+<rect x="460" y="90" width="360" height="120" rx="10" fill="#14171c" stroke="#262c36"/>
+<text x="478" y="124" font-size="15" fill="#e9ebee" font-weight="600" text-anchor="start">Cloudflare Pages: ronu-jobs</text>
+<text x="478" y="152" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Static dist + Pages Functions</text>
+<text x="478" y="174" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">/api/tracker · /api/v1/[[path]]</text>
+<rect x="880" y="90" width="360" height="120" rx="10" fill="#14171c" stroke="#262c36"/>
+<text x="898" y="124" font-size="15" fill="#e9ebee" font-weight="600" text-anchor="start">User&#x27;s own Muse</text>
+<text x="898" y="152" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Connector + skill v1 installed by user</text>
+<text x="898" y="174" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">Bearer API key (secure card)</text>
+<text x="430" y="155" font-size="12" fill="#8fb4ec" font-weight="400" text-anchor="middle">HTTPS, same origin →</text>
+<text x="850" y="155" font-size="12" fill="#8fb4ec" font-weight="400" text-anchor="middle">← HTTPS Bearer key</text>
+<rect x="180" y="300" width="420" height="150" rx="10" fill="#191d24" stroke="#262c36"/>
+<text x="198" y="332" font-size="15" fill="#e9ebee" font-weight="600" text-anchor="start">D1: ronu-jobs  (binding JOBS_DB)</text>
+<text x="198" y="358" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">accounts · sessions · auth_limits</text>
+<text x="198" y="379" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">companies · contacts · positions</text>
+<text x="198" y="400" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">applications · activities</text>
+<text x="198" y="421" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">chat_conversations · chat_messages (legacy)</text>
+<text x="198" y="442" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">tracker_schema (v1 → v2)</text>
+<rect x="680" y="300" width="420" height="150" rx="10" fill="#191d24" stroke="#262c36"/>
+<text x="698" y="332" font-size="15" fill="#e9ebee" font-weight="600" text-anchor="start">D1: jobs-tracker  (binding DB)</text>
+<text x="698" y="358" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">api_keys (SHA-256 hash only)</text>
+<text x="698" y="379" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">inbox_messages (queued/picked_up/replied)</text>
+<text x="698" y="400" font-size="12" fill="#98a1ad" font-weight="400" text-anchor="start">api_activity (last call per operation)</text>
+<text x="640" y="262" font-size="12" fill="#8fb4ec" font-weight="400" text-anchor="middle">Pages Functions read/write both databases; account UUID is shared</text>
+<rect x="180" y="500" width="920" height="110" rx="10" fill="#14171c" stroke="#262c36"/>
+<text x="198" y="532" font-size="15" fill="#e9ebee" font-weight="600" text-anchor="start">Design principle</text>
+<text x="198" y="560" font-size="13" fill="#98a1ad" font-weight="400" text-anchor="start">The site stores the tracker and messages and supplies the workflow. It runs no AI of its own:</text>
+<text x="198" y="584" font-size="13" fill="#98a1ad" font-weight="400" text-anchor="start">each user&#x27;s own Muse does the AI work, scoped to that user&#x27;s account by their API key.</text>
+<text x="40" y="676" font-size="11" fill="#6b7480" font-weight="400" text-anchor="start">Schematic diagram from source — not a screenshot.</text>
+</svg>
