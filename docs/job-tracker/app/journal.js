@@ -20,6 +20,14 @@ globalThis.TrackerJournal=(()=>{
     return {type,summary,step,changes,applicationId:group==="Applications"?String(record.id):"",
       companyId:String(group==="Companies"?record.id:record.companyId||""),contactId:String(group==="Contacts"?record.id:record.contactId||"")};
   }
+  function initialOrRemovedFields(group,record,removed=false){
+    const diff={};
+    for(const key of fields[group]){
+      const value=record[key];
+      if(value!=null&&value!==""&&value!==false)diff[key]=removed?{from:value,to:""}:{from:"",to:value};
+    }
+    return diff;
+  }
   function changes(before,after,action={}){
     const events=[];
     for(const group of Object.keys(fields)){
@@ -30,7 +38,7 @@ globalThis.TrackerJournal=(()=>{
         const name=r.title&&group==="Applications"?r.title:r.name;
         if(!old){
           const summary=singular[group]+" added: "+name+(group==="Applications"?" ("+r.stage+")":"");
-          events.push(event(singular[group]+" added",summary,group,r,group==="Applications"));
+          events.push(event(singular[group]+" added",summary,group,r,group==="Applications",initialOrRemovedFields(group,r)));
           continue;
         }
         const diff={};
@@ -51,7 +59,7 @@ globalThis.TrackerJournal=(()=>{
         else if(diff.contactId||diff.companyId){type="Link changed";}
         events.push(event(type,summary,group,r,step,diff));
       }
-      for(const r of previous.values())events.push(event(singular[group]+" removed",singular[group]+" removed: "+(r.name||r.title),group,r));
+      for(const r of previous.values())events.push(event(singular[group]+" removed",singular[group]+" removed: "+(r.name||r.title),group,r,false,initialOrRemovedFields(group,r,true)));
     }
     if(action.kind==="manual"){
       const group=action.group||"Applications";

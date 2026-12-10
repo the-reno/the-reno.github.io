@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Track job positions from the first posting to the final decision. Keep companies, contacts, applications, and follow-ups together in your private workspace.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qGWftHk5djk+/nvBqL9A4xVtmgFZ0pv5rDIyYjJPpy0=' 'sha256-OCEVbaBv0/UPU8Fe3ui1kjQcPTVfWI9Acfw9Zpwe+yw=' 'sha256-NNnDl2mgwmehGXPRKDVQbNv/x0dOKsa2fEyCBEvaEpo=' 'sha256-DHARwhRbZ1UoTkvkDltR4YSnvuWHa7gZ2c9oezSfAak=' 'sha256-8zRHmMFtzRHkWCCATszEOmF+NUuEjsbmiPKrOkR6JdM=' 'sha256-usOu1bNP6FMsq0SHRCoG653wNVAdf+prP7MUETjiZg0=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-TR6fzcNd3CY6w721cVfj4UULZL9g/fOqx7VmjdPo3tU=' 'sha256-kM6sGpv8OyGrFt2OQmCX4mhkJqYk7dsdPaO6MdPj6rM=' 'sha256-ZdlAvgjjH97gvib7mnRFd6NNmB/ZXjc34FNx+OtLt4U=' 'sha256-5bU6nRWmTH9dGvoJDXTCcUhQ9kSXHWdxusfgjddsv6s=' 'sha256-fqvyj6wBE/tX4pEevruN86JH0owrzqy3CMGzDCA8m0g='; style-src 'sha256-js/YsRtPEippmkMfbyj4zmqBLL2RuaHCZ126GBOTIMo='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GGyaAqHenuBUs9KpjizXyYFevFoiY7BnUmBZHDuCohI=' 'sha256-QEXetyJlwMhP//8FtFZuL2Y8LXYs3kNeSbkYdvNAzSE=' 'sha256-OLKt/0b4cQkA6GIeMR/oPD8Sgrg8vSEQW+L90T+ssIQ=' 'sha256-NNnDl2mgwmehGXPRKDVQbNv/x0dOKsa2fEyCBEvaEpo=' 'sha256-GjmZe6bVGN/lGjKBryQa8SrH+cXNCiEhfqn3HQKuH1A=' 'sha256-8zRHmMFtzRHkWCCATszEOmF+NUuEjsbmiPKrOkR6JdM=' 'sha256-usOu1bNP6FMsq0SHRCoG653wNVAdf+prP7MUETjiZg0=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-EwU1STcskPkyz6cfvJ4z60kRKo7oP0YhGS8g8AyL920=' 'sha256-bD4lIdID4cb6bkltLjTxWsZnm0Ppinuu3kNXt+Bo76g=' 'sha256-NO5TErHoWp9QGdjwHIV0eYIBc2Of52p4TryP0mgY30o=' 'sha256-5bU6nRWmTH9dGvoJDXTCcUhQ9kSXHWdxusfgjddsv6s=' 'sha256-rFL52KbDVOtwkeK23sW4rE4iBxziZ6EMv71F+xeK8hI='; style-src 'sha256-/ybCKztn4B3vAJyXWAYqZtNtBCU9uLeH6E38Tdy1Wr0='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>Job Tracker</title>
   <style>/* The prototype uses the published tracker's palette and system typography. */
 :root{
@@ -362,6 +362,9 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
 }
 
 .log-tools,.db-show{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.log-tools{margin:.55rem 0}.log-tools .field{max-width:14rem}.log-tools select,.db-show select,.log-tools input{width:auto;max-width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:.3rem .45rem}.log-tools[hidden]{display:none}#log-date-range{padding:0 .8rem}.db-tools{flex-wrap:wrap}
+
+.db-change{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:inherit}
+.log-field-controls{display:grid;gap:.7rem}.log-current{display:block;max-height:5.5rem;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--text)}
 </style>
 </head>
 <body>
@@ -545,6 +548,8 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
     if(match){if(editing)throw Error("This contact already exists at this company.");return {record:match,existing:true}}
     const item=editing?w.contacts.find(c=>c.id===editing):{id:recordId(w,"person")};
     if(!item)throw Error("Choose an existing contact.");
+    if(editing&&item.companyId!==data.companyId&&w.applications.some(a=>a.contactId===editing))
+      throw Error("This contact is linked to a position at the current company. Update the position’s contact before moving them.");
     Object.assign(item,{name,email,companyId:data.companyId,title:clean(data.title),phone:clean(data.phone)});
     if(!editing)w.contacts.push(item);
     return {record:item,existing:false};
@@ -713,6 +718,14 @@ globalThis.TrackerJournal=(()=>{
     return {type,summary,step,changes,applicationId:group==="Applications"?String(record.id):"",
       companyId:String(group==="Companies"?record.id:record.companyId||""),contactId:String(group==="Contacts"?record.id:record.contactId||"")};
   }
+  function initialOrRemovedFields(group,record,removed=false){
+    const diff={};
+    for(const key of fields[group]){
+      const value=record[key];
+      if(value!=null&&value!==""&&value!==false)diff[key]=removed?{from:value,to:""}:{from:"",to:value};
+    }
+    return diff;
+  }
   function changes(before,after,action={}){
     const events=[];
     for(const group of Object.keys(fields)){
@@ -723,7 +736,7 @@ globalThis.TrackerJournal=(()=>{
         const name=r.title&&group==="Applications"?r.title:r.name;
         if(!old){
           const summary=singular[group]+" added: "+name+(group==="Applications"?" ("+r.stage+")":"");
-          events.push(event(singular[group]+" added",summary,group,r,group==="Applications"));
+          events.push(event(singular[group]+" added",summary,group,r,group==="Applications",initialOrRemovedFields(group,r)));
           continue;
         }
         const diff={};
@@ -744,7 +757,7 @@ globalThis.TrackerJournal=(()=>{
         else if(diff.contactId||diff.companyId){type="Link changed";}
         events.push(event(type,summary,group,r,step,diff));
       }
-      for(const r of previous.values())events.push(event(singular[group]+" removed",singular[group]+" removed: "+(r.name||r.title),group,r));
+      for(const r of previous.values())events.push(event(singular[group]+" removed",singular[group]+" removed: "+(r.name||r.title),group,r,false,initialOrRemovedFields(group,r,true)));
     }
     if(action.kind==="manual"){
       const group=action.group||"Applications";
@@ -774,6 +787,85 @@ globalThis.TrackerJournal=(()=>{
     w.logs=(w.logs||[]).concat(events.map(e=>({...e,seq:++seq,occurredAt:e.occurredAt||now,recordedAt:now})));
   }
   return {manualTypes,fields,label,collections,changes,legacy,legacyType,addLocal};
+})();
+</script>
+<script>"use strict";
+const TrackerLogFields=(()=>{
+  const M=TrackerModel;
+  const outcomes=["Offer accepted","Offer declined","Not selected","Withdrawn","Position filled","Did not apply","Other"];
+  const dates=new Set(["found","published","deadline","submitted","followUp","lastChecked"]);
+  const longText=new Set(["description","fitNotes","notes","nextStep"]);
+  const applicationDetails=new Set(["stage","contactId","nextStep","followUp","submitted","outcome","resumeUrl","resumeName"]);
+  const names={companyId:"Company",contactId:"Contact",stage:"Status",found:"Date found",published:"Date published",deadline:"Deadline",requisition:"Requisition number",description:"Job description",resumeName:"Résumé file",archived:"Archived",theme:"Appearance"};
+  function label(group,key){
+    if(key==="title")return group==="Contacts"?"Job title":"Position title";
+    if(key==="name")return group==="Companies"?"Company name":"Contact name";
+    if(key==="url")return group==="Companies"?"Careers link":"Posting link";
+    return Object.hasOwn(names,key)?names[key]:TrackerJournal.label(key);
+  }
+  function subject(event){
+    if(event.applicationId)return {group:"Applications",id:String(event.applicationId)};
+    if(event.contactId)return {group:"Contacts",id:String(event.contactId)};
+    if(event.companyId)return {group:"Companies",id:String(event.companyId)};
+    if(event.type==="Appearance changed")return {group:"Profile",id:""};
+    return null;
+  }
+  function record(w,group,id){
+    if(group==="Profile")return {theme:w.theme||"dark"};
+    if(group==="Companies")return M.company(w,id);
+    if(group==="Contacts")return w.contacts.find(c=>c.id===id);
+    if(group==="Applications"){
+      const p=M.position(w,id);
+      if(p)return {...p,...M.application(w,id),id,stage:M.stageOf(w,p.id)};
+    }
+  }
+  function keys(group){return group==="Profile"?["theme"]:TrackerJournal.fields[group]||[]}
+  function editable(group,key,r){
+    return Boolean(r&&keys(group).includes(key)&&(key!=="outcome"||r.stage==="Closed"));
+  }
+  function value(r,key){return key==="archived"?Boolean(r[key]):r[key]??""}
+  function options(w,r,key){
+    if(key==="companyId")return w.companies.map(c=>[c.id,c.name]);
+    if(key==="contactId")return [["","No contact"],...w.contacts.filter(c=>c.companyId===r.companyId).map(c=>[c.id,c.name])];
+    if(key==="stage")return M.stages.map(x=>[x,x]);
+    if(key==="outcome")return outcomes.map(x=>[x,x]);
+    if(key==="archived")return [["false","No"],["true","Yes"]];
+    if(key==="login")return [["","Not set up"],["Saved","Saved"]];
+    if(key==="theme")return [["dark","Dark"],["white","White"]];
+    return null;
+  }
+  function inputType(key){
+    if(dates.has(key))return "date";
+    if(longText.has(key))return "textarea";
+    return key==="email"?"email":key==="phone"?"tel":"text";
+  }
+  function apply(w,group,id,key,expected,input,outcome=""){
+    const r=record(w,group,id);
+    if(!editable(group,key,r))throw Error("Choose an available field on an existing record.");
+    if(value(r,key)!==expected)throw Error("This field changed while you were editing. Reopen it to see its current value.");
+    const choices=options(w,r,key),text=String(input??"").trim();
+    if(choices&&!choices.some(([v])=>String(v)===text))throw Error("Choose an available value.");
+    if(dates.has(key)&&(!M.validDay(text)||(key==="found"&&!text)))throw Error("Choose a valid date.");
+    const next=key==="archived"?text==="true":text;
+    if(next===expected)return;
+    if(group==="Profile"){w.theme=next;return}
+    if(group==="Companies"){M.saveCompany(w,{...r,[key]:next},id);return}
+    if(group==="Contacts"){M.saveContact(w,{...r,[key]:next},id);return}
+    if(key==="archived"){M.position(w,id).archived=next;return}
+    if(applicationDetails.has(key)){
+      if(key==="stage"&&next==="Closed"&&!outcomes.includes(outcome))throw Error("Choose a closing outcome.");
+      const app=M.application(w,id)||M.startApplication(w,id,"Mapped").record;
+      if(key==="resumeName"){app.resumeName=next;app.updated=M.localDay();return}
+      const data={[key]:next};
+      if(key==="stage"&&next==="Closed")data.outcome=outcome;
+      M.updateApplication(w,id,data);return;
+    }
+    const companyId=key==="companyId"?next:r.companyId;
+    const firm=M.company(w,companyId);
+    if(!firm)throw Error("Choose an existing company.");
+    M.savePosition(w,{...r,[key]:next,company:firm.name},id);
+  }
+  return {subject,record,label,keys,editable,value,options,inputType,apply,outcomes};
 })();
 </script>
 <script>"use strict";
@@ -926,7 +1018,7 @@ let view=routeView();
 let selectedPosition=db.positions[0]?.id||"",selectedCompany=db.companies[0]?.id||"",networkPosition="",selectedContact="";
 let noticeTimer,panelForm=null,lastFocus=null;
 const expandedPairs=new Set();
-const closingOutcomes=["Offer accepted","Offer declined","Not selected","Withdrawn","Position filled","Did not apply","Other"];
+const closingOutcomes=TrackerLogFields.outcomes;
 function mutate(work,preference,event){
   if(!ready)throw Error("Wait for your workspace to load.");
   const before=serverUser?db:demoWithLogs();
@@ -963,6 +1055,7 @@ function setView(v,write=true){
   if(write){
     const u=new URL(location.href);
     if(v==="welcome"||(v==="dashboard"&&serverUser))u.searchParams.delete("view");else u.searchParams.set("view",v);
+    if(v!=="database")u.searchParams.delete("sheet");else if(databaseSheet!=="Applications")u.searchParams.set("sheet",databaseSheet.toLowerCase());
     if(u.href!==location.href)history[write==="replace"?"replaceState":"pushState"](null,"",u);
   }
   render();
@@ -1210,6 +1303,7 @@ function handleRecordChange(el){
 }
 async function handleAction(name,key){
   if(name==="export-excel"){await exportDatabase();return}
+  if(name==="log-field"){openLogFieldForm();return}
   if(name==="log-event"){openLogForm(key);return}
   if(name==="application-logs"){databaseSheet="Logs";const settings=sheetSettings("Logs");settings.filters.clear();settings.filters.set("Application ID",String(key));settings.open=true;settings.mode=detailLogMode.get(key)==="all"?"all":"steps";setView("database");return}
   if(name==="add-menu"){openAddMenu();return}
@@ -1265,7 +1359,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
   });
   document.addEventListener("change",event=>{if(event.target.hasAttribute("data-theme-choice")){mutate(w=>{w.theme=event.target.value},"theme");applyTheme()}else if(event.target.id==="mobile-company")visitCompany(event.target.value);else if(event.target.dataset.recordField)handleRecordChange(event.target)});
-  window.addEventListener("popstate",()=>{closePanelForm(false);setView(routeView(),false)});
+  window.addEventListener("popstate",()=>{closePanelForm(false);if(routeView()==="database")databaseSheet=linkedWorksheet();setView(routeView(),false)});
   window.addEventListener("storage",event=>{
     if(!serverUser&&ready&&event.key===storagePrefix+"data."+demoId){db=loadDemo();applyTheme();if(!panelForm)render()}
   });
@@ -1932,7 +2026,6 @@ function openContactForm(editing){
       const data=formData(form);
       const result=mutate(w=>{
         const owner=M.saveCompany(w,{name:data.company}).record;
-        if(person&&person.companyId!==owner.id&&w.applications.some(a=>a.contactId===person.id))throw Error("This contact is linked to a position at the current company. Update the position’s contact before moving them.");
         return M.saveContact(w,{...data,companyId:owner.id},editing);
       });
       visitCompany(result.record.companyId,result.record.id);notify(result.existing?"Existing contact selected.":person?"Contact updated.":"Contact added.");
@@ -1955,12 +2048,69 @@ function positionLogs(id){
     ${entries.length>40?linkBtn("View all in Database","application-logs",id):""}</details>`;
 }
 function refreshVisibleLogs(){
-  if(view==="database"&&databaseSheet==="Logs"&&$("db-table")){paintDatabaseRows();return;}
+  if(view==="database"&&databaseSheet==="Logs"&&$("db-table")){
+    const sheet=currentSheet(),table=$("db-table");
+    if(table.tHead.rows[1].cells.length!==sheet.columns.length+1){table.innerHTML=databaseHeader(sheet,sheetSettings("Logs"));sizeDatabaseTable()}
+    paintDatabaseRows();return;
+  }
   for(const old of document.querySelectorAll('[data-record] [data-section="history"]')){
     const id=old.closest("[data-record]").dataset.record,b=document.createElement("template");
     b.innerHTML=positionLogs(id);old.innerHTML=b.content.firstElementChild.innerHTML;
   }
 }
+function openLogFieldForm(selected){
+  const F=TrackerLogFields;
+  const list=[
+    ...db.positions.map(p=>["Applications",p.id,p.title+" · "+(M.company(db,p.companyId)?.name||"")]),
+    ...db.companies.map(c=>["Companies",c.id,c.name]),...db.contacts.map(c=>["Contacts",c.id,c.name+" · "+(M.company(db,c.companyId)?.name||"")]),
+    ["Profile","","My profile"]
+  ];
+  let [group,id]=selected?[selected.group,selected.id]:list[0],key=selected?.key,expected;
+  const recordList=()=>{
+    const groups=["Applications","Companies","Contacts","Profile"];
+    return groups.map(g=>{
+      const records=list.filter(([type])=>type===g);
+      return records.length?`<optgroup label="${esc(g)}">${opts(records.map(([,i,name])=>[g+":"+i,name]),group+":"+id)}</optgroup>`:"";
+    }).join("");
+  };
+  function fieldControls(){
+    const r=F.record(db,group,id);
+    if(!r)throw Error("This record is no longer available.");
+    const keys=F.keys(group).filter(k=>F.editable(group,k,r));
+    if(!keys.includes(key))key=group==="Applications"?"stage":keys[0];
+    expected=F.value(r,key);
+    const choices=F.options(db,r,key),type=F.inputType(key);
+    const from=choices?.find(([v])=>String(v)===String(expected))?.[1]??String(expected);
+    const attrs=selected?"data-autofocus":"";
+    const limit={description:60000,fitNotes:8000,notes:4000,nextStep:4000,url:2200,resumeUrl:2200,phone:70,email:250,
+      name:150,title:group==="Applications"?240:180,area:150,location:200,salary:180,requisition:150,resumeName:250}[key];
+    const rules=[attrs,limit?`maxlength="${limit}"`:"",["title","name","found"].includes(key)&&!(group==="Contacts"&&key==="title")?"required":""].filter(Boolean).join(" ");
+    const input=choices?selectField("to","To",choices,String(expected),attrs):
+      type==="textarea"?textarea("to","To",expected,3,rules):field("to","To",expected,type,rules);
+    const closing=key==="stage"?`<div id="log-closing"${expected==="Closed"?"":" hidden"}>${selectField("closing","Closing outcome",[["","Choose an outcome"],...F.outcomes.map(s=>[s,s])],r.outcome||"",expected==="Closed"?"required":"")}</div>`:"";
+    return selectField("key","Field",keys.map(k=>[k,F.label(group,k)]),key)+
+      `<div class="field"><span>From <span class="minor">(current value)</span></span><output class="log-current">${esc(from||"Empty")}</output></div>`+input+closing;
+  }
+  const content=`<label class="field">Record<select name="record">${recordList()}</select></label><div class="log-field-controls" id="log-field-controls">${fieldControls()}</div>`;
+  openPanelForm("Change field",content,cancelButton+submitButton("Save change"),{
+    change(el){
+      if(el.name==="record"||el.name==="key"){
+        if(el.name==="record"){const n=el.value.indexOf(":");group=el.value.slice(0,n);id=el.value.slice(n+1);key=""}
+        else key=el.value;
+        $("log-field-controls").innerHTML=fieldControls();
+        if(el.name==="key")$("panel-form").elements.namedItem("key").focus({preventScroll:true});
+      }else if(el.name==="to"&&key==="stage"){
+        const closed=el.value==="Closed";$("log-closing").hidden=!closed;$("panel-form").elements.namedItem("closing").required=closed;
+      }
+    },
+    submit(form){
+      const data=formData(form);
+      mutate(w=>F.apply(w,group,id,key,expected,data.to,data.closing),group==="Profile"?"theme":null);
+      closePanelForm(false);if(group==="Profile")applyTheme();render();
+    }
+  });
+}
+
 function openLogForm(id=""){
   const choices=[["Workspace","Workspace"],...db.positions.map(p=>["Applications:"+p.id,p.title+" · "+M.company(db,p.companyId).name]),
     ...db.companies.map(c=>["Companies:"+c.id,"Company · "+c.name]),...db.contacts.map(c=>["Contacts:"+c.id,"Contact · "+c.name])];
@@ -2019,14 +2169,42 @@ const TrackerSheets=(()=>{
     return {name,columns,rows};
   }
 
+function logSheet(w,logs,collections,firm,people,jobs){
+    const groups={Profile:new Map([["",{theme:w.theme}]])};
+    for(const [name,records] of Object.entries(collections))groups[name]=new Map(records.map(r=>[String(r.id),r]));
+    const values=[],targets=[],stepFields=new Set(["stage","nextStep","followUp","submitted","outcome"]);
+    const printable=v=>v==null?"":typeof v==="object"?JSON.stringify(v):v;
+    for(const e of logs){
+      const subject=TrackerLogFields.subject(e),group=subject?.group;
+      const record=subject&&groups[group]?.get(subject.id);
+      const fields=Object.entries(e.changes||{}).filter(([k,v])=>k&&v&&typeof v==="object"&&Object.hasOwn(v,"from")&&Object.hasOwn(v,"to"));
+      if(!fields.length)fields.push(["",{}]);
+      for(const [key,change] of fields){
+        values.push([String(e.seq),key?TrackerLogFields.label(group,key):"",printable(change.from),printable(change.to),
+          e.occurredAt,e.type,jobs.get(e.applicationId),firm.get(e.companyId),people.get(e.contactId),e.summary,e.recordedAt,
+          Boolean(e.step)&&(!key||stepFields.has(key)),e.applicationId,e.companyId,e.contactId]);
+        targets.push(key&&subject&&TrackerLogFields.editable(group,key,record)?{...subject,key,seq:e.seq}:null);
+      }
+    }
+    const result=sheet("Logs",[["Log ID",10],["Field",19],["From",24],["To",24],["Time (UTC)",28],["Event type",23],["Position",31],
+      ["Company",25],["Contact",23],["Details",42],["Recorded (UTC)",28],["Application step",17,"boolean"],
+      ["Application ID",18],["Company ID",18],["Contact ID",18]],values);
+    // Keep the five audit columns together even for descriptions spanning several Excel cells.
+    const baseColumns=[],continued=[];
+    result.columns.forEach((c,i)=>(/\s\(\d+\)$/.test(c.label)?continued:baseColumns).push(i));
+    if(continued.length){
+      const order=baseColumns.concat(continued);
+      result.columns=order.map(i=>result.columns[i]);
+      result.rows=result.rows.map(r=>order.map(i=>r[i]));
+    }
+    result.targets=targets;
+    return result;
+  }
+
 function fromWorkspace(w){
-  const {Companies,Contacts,Applications}=TrackerJournal.collections(w);
+  const collections=TrackerJournal.collections(w),{Companies,Contacts,Applications}=collections;
   const firm=new Map(Companies.map(c=>[c.id,c.name])),people=new Map(Contacts.map(c=>[c.id,c.name])),jobs=new Map(Applications.map(a=>[a.id,a.title]));
   const logs=(w.logs??TrackerJournal.legacy(w)).slice().sort((a,b)=>b.seq-a.seq);
-  const changeText=changes=>Object.entries(changes||{}).map(([key,v])=>{
-    const show=x=>typeof x==="object"?JSON.stringify(x):String(x??"");
-    return TrackerJournal.label(key)+": "+show(v.from)+" → "+show(v.to);
-  }).join("\n");
   return [
     sheet("Applications",[
       ["Position",33],["Company",25],["Stage",20],["Area",21],["Location",23],["Date found",15,"date"],
@@ -2041,10 +2219,7 @@ function fromWorkspace(w){
       Companies.map(c=>[c.name,c.url,c.login||"Not set up",c.lastChecked,c.notes,c.id])),
     sheet("Contacts",[["Name",24],["Company",26],["Job title",27],["Email",34],["Phone",22],["Contact ID",18],["Company ID",18]],
       Contacts.map(c=>[c.name,firm.get(c.companyId),c.title,c.email,c.phone,c.id,c.companyId])),
-    sheet("Logs",[["Occurred (UTC)",30],["Event type",25],["Position",33],["Company",25],["Contact",23],["Details",48],["Changes",56],
-      ["Recorded (UTC)",30],["Application step",17,"boolean"],["Sequence",12],["Application ID",18],["Company ID",18],["Contact ID",18]],
-      logs.map(e=>[e.occurredAt,e.type,jobs.get(e.applicationId),firm.get(e.companyId),people.get(e.contactId),e.summary,changeText(e.changes),
-        e.recordedAt,Boolean(e.step),String(e.seq),e.applicationId,e.companyId,e.contactId]))
+    logSheet(w,logs,collections,firm,people,jobs)
   ];
 }
   return {fromWorkspace,columnLetter};
@@ -2156,10 +2331,14 @@ const databaseBooks=new WeakMap();
 const databaseSettings=new Map();
 const databaseCollator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});
 const databasePageSize=75;
-let databaseSheet="Applications";
+function linkedWorksheet(){
+  const name=new URLSearchParams(location.search).get("sheet");
+  return ["Applications","Companies","Contacts","Logs"].find(s=>s.toLowerCase()===name)||"Applications";
+}
+let databaseSheet=linkedWorksheet();
 
 function resetDatabaseView(){
-  databaseSheet="Applications";databaseSettings.clear();detailLogMode.clear();
+  databaseSheet=linkedWorksheet();databaseSettings.clear();detailLogMode.clear();
 }
 function databaseBook(){
   if(!databaseBooks.has(db))databaseBooks.set(db,TrackerSheets.fromWorkspace(db));
@@ -2196,10 +2375,10 @@ function renderDatabase(){
   const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
   const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
   return `<div class="database">${toolbar("Database",null,btn("Export to Excel","export-excel","primary"))}
-    <p class="db-note">Excel includes all four sheets and all records. Edit records in Dashboard or Network.</p>
+    <p class="db-note">${sheet.name==="Logs"?"Select a value in To to update its record. Changes made together share a Log ID.":"Excel includes all four sheets and all records."}</p>
     <section class="card db-book">
       <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
-        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"]],state.mode)}</select></label>${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
           <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
       ${sheet.name==="Logs"?`<div id="log-date-range" class="log-tools" ${state.open?"":"hidden"}><label>From <input type="date" id="logs-from" value="${esc(state.from)}"></label><label>To <input type="date" id="logs-to" value="${esc(state.to)}"></label></div>`:""}
       <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
@@ -2226,7 +2405,7 @@ function paintDatabaseRows(){
   const filters=sheet.columns.map((c,i)=>[i,M.norm(state.filters.get(c.label))]).filter(([,term])=>term);
   const rows=[];
   const stepCol=sheet.columns.findIndex(c=>c.label==="Application step");
-  const dateCol=sheet.columns.findIndex(c=>c.label==="Occurred (UTC)");
+  const dateCol=sheet.columns.findIndex(c=>c.label==="Time (UTC)");
   sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
     if(sheet.name==="Logs"){
       const date=String(sheet.rows[idx][dateCol]||"").slice(0,10);
@@ -2238,7 +2417,9 @@ function paintDatabaseRows(){
   const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
   const markup=visible.map(([idx,number],r)=>`<tr data-db-record="${idx}" data-db-row="${number}"><th scope="row" class="db-row-num">${number}</th>${sheet.rows[idx].map((value,i)=>{
     const text=cellText(value),brief=text.length>180?text.slice(0,179)+"…":text;
-    return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${esc(brief)}</td>`;
+    const binding=sheet.columns[i].label==="To"&&sheet.targets?.[idx];
+    const content=binding?`<button type="button" tabindex="-1" class="link db-change" data-db-edit="${idx}" aria-label="Change ${esc(TrackerLogFields.label(binding.group,binding.key))} from log ${esc(binding.seq)}">${esc(brief||"Set value")}</button>`:esc(brief);
+    return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${content}</td>`;
   }).join("")}</tr>`).join("");
   table.tBodies[0].innerHTML=markup||`<tr><td class="db-empty" colspan="${sheet.columns.length+1}">${sheet.rows.length?"No matching rows.":"No records yet."}</td></tr>`;
   const total=sheet.rows.length,range=rows.length===total?String(total):rows.length+" of "+total;
@@ -2268,7 +2449,9 @@ function inspectDatabaseCell(cell){
 }
 function selectDatabaseSheet(name){
   if(!databaseBook().some(s=>s.name===name))return;
-  databaseSheet=name;render();
+  databaseSheet=name;
+  const url=new URL(location.href);url.searchParams.set("view","database");url.searchParams.set("sheet",name.toLowerCase());history.replaceState(null,"",url);
+  render();
   const tab=$("db-tab-"+name);tab.focus({preventScroll:true});tab.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 async function exportDatabase(){
@@ -2293,6 +2476,7 @@ document.addEventListener("click",event=>{
   if(!target)return;
   if(target.dataset.dbSheet){selectDatabaseSheet(target.dataset.dbSheet);return}
   const sheet=currentSheet(),state=sheetSettings(sheet.name);
+  if(target.hasAttribute("data-db-edit")){const binding=sheet.targets[Number(target.dataset.dbEdit)];if(binding)openLogFieldForm(binding);return}
   if(target.id==="db-toggle"){
     state.open=!state.open;$("db-filters").hidden=!state.open;if($("log-date-range"))$("log-date-range").hidden=!state.open;$("db-reset").hidden=!state.open;target.setAttribute("aria-expanded",String(state.open));return;
   }
@@ -2323,7 +2507,9 @@ document.addEventListener("keydown",event=>{
   }
   const cell=event.target.closest("td[data-db-cell]");
   if(!cell)return;
-  if(event.key==="Enter"||event.key===" "){event.preventDefault();inspectDatabaseCell(cell);return}
+  if(event.key==="Enter"||event.key===" "){
+    event.preventDefault();const edit=cell.querySelector("[data-db-edit]");if(edit)edit.click();else inspectDatabaseCell(cell);return;
+  }
   const row=cell.parentElement;
   let next;
   switch(event.key){

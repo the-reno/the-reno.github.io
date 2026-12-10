@@ -108,7 +108,6 @@ function openContactForm(editing){
       const data=formData(form);
       const result=mutate(w=>{
         const owner=M.saveCompany(w,{name:data.company}).record;
-        if(person&&person.companyId!==owner.id&&w.applications.some(a=>a.contactId===person.id))throw Error("This contact is linked to a position at the current company. Update the position’s contact before moving them.");
         return M.saveContact(w,{...data,companyId:owner.id},editing);
       });
       visitCompany(result.record.companyId,result.record.id);notify(result.existing?"Existing contact selected.":person?"Contact updated.":"Contact added.");

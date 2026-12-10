@@ -352,3 +352,6 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
 }
 
 .log-tools,.db-show{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.log-tools{margin:.55rem 0}.log-tools .field{max-width:14rem}.log-tools select,.db-show select,.log-tools input{width:auto;max-width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:.3rem .45rem}.log-tools[hidden]{display:none}#log-date-range{padding:0 .8rem}.db-tools{flex-wrap:wrap}
+
+.db-change{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:inherit}
+.log-field-controls{display:grid;gap:.7rem}.log-current{display:block;max-height:5.5rem;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--text)}
