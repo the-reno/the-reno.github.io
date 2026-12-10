@@ -45,10 +45,13 @@ function loadDemo(){
 }
 let db=serverHost?M.emptyWorkspace():loadDemo();
 const views=["dashboard","network","profile"];
+const entryViews=["welcome","signin","signup"];
+const isEntryView=v=>entryViews.includes(v);
 function routeView(){
   const alias=new URL(location.href).searchParams.get("view");
+  if(!alias)return "welcome";
   if(alias==="dc")return "network";
-  return views.includes(alias)?alias:"dashboard";
+  return views.includes(alias)||isEntryView(alias)?alias:"dashboard";
 }
 let view=routeView();
 let selectedPosition=db.positions[0]?.id||"",selectedCompany=db.companies[0]?.id||"",networkPosition="",selectedContact="";
@@ -69,15 +72,18 @@ function notify(message){
   noticeTimer=setTimeout(()=>{box.hidden=true},3400);
 }
 function setView(v,write=true){
-  if(!views.includes(v))return;
+  if(!views.includes(v)&&!isEntryView(v))return;
+  if(serverUser&&isEntryView(v)){v="dashboard";write="replace"}
+  const switchingAccess=isEntryView(view)&&isEntryView(v);
   if(v!==view){openSettings.clear();if(panelForm)closePanelForm(false)}
   view=v;
   if(write){
-    const u=new URL(location.href);if(v==="dashboard")u.searchParams.delete("view");else u.searchParams.set("view",v);
-    if(u.href!==location.href)history.pushState(null,"",u);
+    const u=new URL(location.href);
+    if(v==="welcome"||(v==="dashboard"&&serverUser))u.searchParams.delete("view");else u.searchParams.set("view",v);
+    if(u.href!==location.href)history[write==="replace"?"replaceState":"pushState"](null,"",u);
   }
   render();
-  window.scrollTo(0,0);
+  if(!switchingAccess)window.scrollTo(0,0);
 }
 function detailsLabel(key){return key==="contacts"?"Contact details":"Position details"}
 function renderPair(key,level,actions=""){
@@ -231,7 +237,7 @@ function renderNetwork(){
 function renderProfile(){
   const user=serverUser;
   const signControls=serverHost?btn("Sign in","login","primary")+btn("Create account","signup"):
-    '<a class="btn primary" href="https://jobs.ronu.one/?view=profile">Sign in on Jobs</a>';
+    '<a class="btn primary" href="https://jobs.ronu.one/?view=signin">Sign in</a><a class="btn" href="https://jobs.ronu.one/?view=signup">Create account</a>';
   const mode=user?"Private workspace":"Browser demo";
   const account=`<section class="card profile-card"><div class="account-row"><div><h2>${mode}</h2>
     <p class="quiet">${user?esc(user.username):"Changes are saved in this browser."}</p></div>
@@ -244,10 +250,20 @@ function renderProfile(){
     ${canImport?`<section class="card profile-card"><div class="hline"><h2>Browser records</h2>${btn("Import browser data","import-demo","small")}</div></section>`:""}</div>`;
 }
 function render(){
+  const entry=isEntryView(view);
+  $("welcome-header").hidden=!entry;$("welcome-view").hidden=!entry;
+  $("workspace-nav").hidden=entry;$("work-grid").hidden=entry;
+  $("workspace").classList.toggle("welcome-page",entry);
   document.querySelectorAll(".nav-link").forEach(el=>{if(el.dataset.view===view)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current")});
   $("profile-nav").innerHTML=serverUser?`<span class="avatar" aria-hidden="true">${esc(initials(serverUser.username.split("@")[0]))}</span>Profile`:"Profile";
   $("profile-nav").setAttribute("aria-label","Profile");
-  document.title=titleCase(view)+" · Job Tracker";applyTheme();paintSaveState();
+  const titles={signin:"Sign in",signup:"Create account"};
+  document.title=view==="welcome"?"Job Tracker":(titles[view]||titleCase(view))+" · Job Tracker";applyTheme();paintSaveState();
+  if(entry){
+    if($("panel-form").parentElement!==$("aux-form-slot"))$("aux-form-slot").append($("panel-form"));
+    $("view-content").replaceChildren();paintSide();observeTables();paintWelcomeAccess();return;
+  }
+  $("access-form-slot").replaceChildren();
   if(!ready){$("view-content").innerHTML='<p class="quiet" role="status">Opening your workspace…</p>';return}
   rememberScroll();
   if($("panel-form").parentElement!==$("aux-form-slot"))$("aux-form-slot").append($("panel-form"));
@@ -320,7 +336,8 @@ async function handleAction(name,key){
   if(name==="complete-next"){mutate(w=>{const a=M.application(w,key);if(!a?.nextStep)return;a.history.push({at:M.localDay(),text:"Completed: "+a.nextStep});a.nextStep="";a.updated=M.localDay()});render();notify("Next step completed.");return}
   if(name==="visit-company"){visitCompany(key);return}
   if(name==="start-position"){openEditor("application",null,key);return}
-  if(name==="login"||name==="signup"){openLogin(name==="signup");return}
+  if(name==="login"||name==="signup"){setView(name==="login"?"signin":"signup");return}
+  if(name==="change-identity"){switchAccessIdentity();return}
   if(name==="sign-out"){await signOut();return}
   if(name==="import-demo"){openImportDemo();return}
   if(name==="download-workspace"){downloadWorkspace();return}
@@ -332,7 +349,17 @@ document.addEventListener("DOMContentLoaded",()=>{
   form.addEventListener("submit",event=>{event.preventDefault();try{panelForm?.submit?.(form)}catch(e){formError(e.message)}});
   form.addEventListener("input",event=>{try{panelForm?.input?.(event.target)}catch(e){formError(e.message)}});
   form.addEventListener("change",event=>{try{panelForm?.change?.(event.target)}catch(e){formError(e.message)}});
+  document.addEventListener("submit",event=>{
+    if(event.target.id==="access-form"){event.preventDefault();void submitAccess(event.target)}
+  });
   document.addEventListener("click",event=>{
+    const link=event.target.closest("a[data-route]");
+    if(link&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+      event.preventDefault();if($("access-form")?.dataset.busy)return;
+      setView(link.dataset.route);
+      if(link.id==="access-switch")$("access-form")?.elements.username.focus();else $("workspace").focus({preventScroll:true});
+      return;
+    }
     const target=event.target.closest("button,[data-pos],[data-contact]");
     if(!event.target.closest(".add-wrap"))closeAddMenu();
     if(!target)return;

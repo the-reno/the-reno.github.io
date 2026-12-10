@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Track job positions from the first posting to the final decision. Keep companies, contacts, applications, and follow-ups together in your private workspace.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <title>Dashboard · Job Tracker</title>
+  <title>Job Tracker</title>
   <link rel="stylesheet" href="tracker.css">
   <script defer src="model.js"></script>
   <script defer src="wire.js"></script>
@@ -18,7 +19,11 @@
 </head>
 <body>
   <a class="skip" href="#workspace">Skip to workspace</a>
-  <nav class="nav" aria-label="Main navigation"><div class="nav-inner">
+  <header id="welcome-header" class="welcome-header"><div class="welcome-bar">
+    <a class="welcome-brand" href="?" data-route="welcome" aria-label="Job Tracker home"><span class="tracker-mark" aria-hidden="true"><i></i><i></i><i></i></span>Job Tracker</a>
+    <a class="btn demo-link" href="?view=dashboard" data-route="dashboard">Explore demo</a>
+  </div></header>
+  <nav id="workspace-nav" class="nav" aria-label="Main navigation" hidden><div class="nav-inner">
     <button type="button" data-view="dashboard" class="nav-link" aria-current="page">Dashboard</button>
     <button type="button" data-view="network" class="nav-link">Network</button>
     <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
@@ -29,7 +34,40 @@
       <button type="button" class="btn small" data-action="retry-workspace">Retry</button>
       <button type="button" class="btn small" data-action="download-workspace">Download changes</button>
       <button type="button" class="btn small" data-action="reload-workspace">Reload</button></div>
-    <div id="work-grid" class="work-grid">
+    <section id="welcome-view" class="welcome-layout" aria-labelledby="welcome-title">
+      <div class="welcome-intro">
+        <h1 id="welcome-title">Your job search, in one place.</h1>
+        <p>Start with a job description. Keep the company, contacts, and next follow-up with each position, from the first lead to the final decision.</p>
+      </div>
+      <section class="access-card" aria-label="Account access">
+        <div id="access-links">
+          <h2>Your private workspace</h2>
+          <p>Sign in on jobs.ronu.one to open your tracker, or create an account to start one.</p>
+          <a class="btn primary" href="https://jobs.ronu.one/?view=signin">Sign in</a>
+          <a class="btn" href="https://jobs.ronu.one/?view=signup">Create account</a>
+        </div>
+        <p id="access-wait" class="quiet" role="status" hidden>Checking your session…</p>
+        <div id="access-form-slot"></div>
+      </section>
+      <figure class="welcome-example">
+        <figcaption>Example position</figcaption>
+        <div class="example-position"><div><span>Northbridge Bank</span><h2>Corporate FX Sales, VP</h2></div><span class="stage stage-interview">Interview</span></div>
+        <dl><div><dt>Contact</dt><dd>Maya Ortiz</dd></div><div><dt>Next step</dt><dd>Prepare two hedging examples</dd></div></dl>
+      </figure>
+    </section>
+    <template id="access-template">
+      <h2 id="access-title">Sign in</h2>
+      <p class="access-switch"><span id="access-switch-label">New here?</span> <a id="access-switch" href="?view=signup" data-route="signup">Create account</a></p>
+      <form id="access-form" method="post" aria-labelledby="access-title">
+        <label class="field"><span id="identity-label">Email address</span><input name="username" type="email" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="field">Password<input name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+        <p id="password-help" class="access-help" hidden>Use at least 8 characters, one uppercase letter, and one special character.</p>
+        <p id="access-error" class="access-error" role="alert" hidden></p>
+        <button id="access-submit" class="btn primary" type="submit">Sign in</button>
+        <button id="identity-switch" class="link" type="button" data-action="change-identity">Use an existing username</button>
+      </form>
+    </template>
+    <div id="work-grid" class="work-grid" hidden>
       <div id="view-content" class="view-content"></div>
       <aside id="side-panel" class="side-panel card" aria-labelledby="pane-label" hidden>
         <div class="pane-head"><h2 id="pane-label"></h2><button type="button" id="min-pane" class="icon-control" data-action="size-pane" data-id="aux" aria-controls="aux-form-slot"></button></div>
