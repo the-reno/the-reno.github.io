@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Dashboard · Job Tracker</title>
+  <link rel="stylesheet" href="tracker.css">
+  <script defer src="model.js"></script>
+  <script defer src="wire.js"></script>
+  <script defer src="tracker.js"></script>
+  <script defer src="account.js"></script>
+  <script defer src="tables.js"></script>
+  <script defer src="filters.js"></script>
+  <script defer src="forms.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <nav class="nav" aria-label="Main navigation"><div class="nav-inner">
+    <button type="button" data-view="dashboard" class="nav-link" aria-current="page">Dashboard</button>
+    <button type="button" data-view="network" class="nav-link">Network</button>
+    <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
+    <button type="button" id="profile-nav" data-view="profile" class="nav-link profile-nav">Profile</button>
+  </div></nav>
+  <main id="workspace" class="workspace" tabindex="-1">
+    <div id="save-issue" class="save-issue" role="alert" hidden><span id="save-issue-text"></span>
+      <button type="button" class="btn small" data-action="retry-workspace">Retry</button>
+      <button type="button" class="btn small" data-action="download-workspace">Download changes</button>
+      <button type="button" class="btn small" data-action="reload-workspace">Reload</button></div>
+    <div id="work-grid" class="work-grid">
+      <div id="view-content" class="view-content"></div>
+      <aside id="side-panel" class="side-panel card" aria-labelledby="pane-label" hidden>
+        <div class="pane-head"><h2 id="pane-label"></h2><button type="button" id="min-pane" class="icon-control" data-action="size-pane" data-id="aux" aria-controls="aux-form-slot"></button></div>
+        <div id="aux-form-slot" class="form-slot">
+        <form id="panel-form" hidden>
+          <div id="form-fields" class="pane-body"></div>
+          <p id="form-error" role="alert" hidden></p>
+          <div id="form-footer" class="pane-foot"></div>
+        </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <noscript>Enable JavaScript to use Job Tracker.</noscript>
+</body>
+</html>

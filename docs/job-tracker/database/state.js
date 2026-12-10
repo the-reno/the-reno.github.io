@@ -29,11 +29,11 @@ function list(v,max){
 const statuses=['Found','Resume Tailored','Application Prepared','Ready to Submit','Submitted','Interview','Offer','Closed'];
 function normalize(s) {
   check(s && s.records && typeof s.records==='object');
-  const rows={companies:[],contacts:[],positions:[],applications:[],activities:[]};
+  const rows={companies:[],contacts:[],positions:[],applications:[],activities:[],position_details:[]};
   const co=new Set(),people=new Map(),jobs=new Map(),applied=new Map();
   let last=0;
   for(const x of list(s.companies,500)){
-    check(x&&!co.has(id(x.id)));co.add(x.id);
+    check(x&&!co.has(id(x.id)));co.add(x.id);last=Math.max(last,x.id);
     rows.companies.push([x.id,str(x.name,240,true),url(x.url),str(x.login,40),str(x.notes,30000),str(x.last_checked,60),rows.companies.length]);
     for(const p of list(x.contacts,500)){
       check(p&&!people.has(id(p.id)));people.set(p.id,x.id);last=Math.max(last,p.id);
@@ -48,6 +48,7 @@ function normalize(s) {
     check(Array.isArray(p)&&p.length===9&&co.has(id(p[0]))&&!jobs.has(id(p[8])));
     const key=p[8],r=s.records[key],a=applied.get(key);
     check(r&&r.id===key);last=Math.max(last,key);jobs.set(key,p);
+    if(s.detailsVersion===1&&(r.requisition||r.fitNotes))rows.position_details.push([key,str(r.requisition,150),str(r.fitNotes,8000)]);
     rows.positions.push([key,p[0],str(p[1]),str(p[2],700,true),str(p[3]),str(p[4]),date(p[5]),url(p[7]),
       str(r.description,180000),date(a?a[5]:r.published),date(a?a[6]:r.deadline),r.archived?1:0,s.positions.length-rows.positions.length]);
   }
@@ -62,7 +63,7 @@ function normalize(s) {
   check(rows.contacts.length<=2500&&rows.activities.length<=12000);
   return {rows,last:Math.max(last,s.lastId?id(s.lastId):0)};
 }
-function inflate(account, companies, contacts, positions, applications, activities){
+function inflate(account, companies, contacts, positions, applications, activities, details){
   const state={companies:[],positions:[],applications:[],records:{},lastId:account.last_id};
   const co=new Map(),pos=new Map();
   for(const c of companies){
@@ -82,6 +83,7 @@ function inflate(account, companies, contacts, positions, applications, activiti
     state.applications.push([a.company_label,p[1],p[2],p[3],p[5],r.published,r.deadline,a.status,a.status_date,p[4],p[7],a.resume_name,a.resume_url,a.next_step,key]);
   }
   for(const h of activities)state.records[h.position_id].history.push([h.event_date,h.details]);
+  for(const p of details){const r=state.records[p.position_id];if(p.requisition)r.requisition=p.requisition;if(p.fit_notes)r.fitNotes=p.fit_notes}
   return state;
 }
 
@@ -91,17 +93,20 @@ const layout=[
  ['contacts','id company_id name position phone email ordinal','ordinal',1],
  ['positions','id company_id area title location salary found posting_url description published deadline archived ordinal','ordinal DESC',1],
  ['applications','position_id company_id company_label status status_date resume_name resume_url next_step follow_up submitted outcome contact_id ordinal','ordinal DESC',1],
- ['activities','position_id seq event_date details','position_id,seq DESC',2]
+ ['activities','position_id seq event_date details','position_id,seq DESC',2],
+ ['position_details','position_id requisition fit_notes','position_id',1]
 ];
 export async function loadAccount(db,session){
   const uid=session.user_id;
-  const [head,...sets]=await db.batch([
+  const [head,appearance,tables,...sets]=await db.batch([
     db.prepare('SELECT username,revision,last_id FROM accounts WHERE id=?').bind(uid),
+    db.prepare('SELECT theme FROM account_preferences WHERE user_id=?').bind(uid),
+    db.prepare('SELECT view,settings FROM account_table_preferences WHERE user_id=?').bind(uid),
     ...layout.map(([table,,order])=>db.prepare(`SELECT * FROM ${table} WHERE user_id=? ORDER BY ${order}`).bind(uid))
   ]);
   const a=head.results[0];
   if(!a)throw new Problem(401,'Sign in again.');
-  return {user:{id:uid,username:a.username},revision:a.revision,state:inflate(a,...sets.map(s=>s.results))};
+  return {user:{id:uid,username:a.username},revision:a.revision,preferences:{theme:appearance.results[0]?.theme||"dark",tables:Object.fromEntries(tables.results.map(r=>[r.view,JSON.parse(r.settings)]))},state:inflate(a,...sets.map(s=>s.results))};
 }
 function statements(db,uid,marker,table,names,keys,rows){
   const cols=names.split(' '), pk=cols.slice(0,keys),others=cols.slice(keys);
@@ -127,7 +132,7 @@ export async function saveAccount(db,session,body,now){
     WHERE id=? AND revision=? AND EXISTS
     (SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>?) RETURNING revision`)
     .bind(marker,last,now,uid,body.revision,session.token_hash,uid,now);
-  const pairs=layout.map(([name,cols,,keys])=>statements(db,uid,marker,name,cols,keys,rows[name]));
+  const pairs=layout.filter(([table])=>table!=="position_details"||body.state.detailsVersion===1).map(([name,cols,,keys])=>statements(db,uid,marker,name,cols,keys,rows[name]));
   const [write]=await db.batch([lock,...pairs.map(p=>p[0]),...pairs.reverse().map(p=>p[1])]);
   if(!write.results.length)throw new Problem(409,'A newer copy was saved elsewhere. Download your unsaved changes before reloading.');
   return {revision:write.results[0].revision};
