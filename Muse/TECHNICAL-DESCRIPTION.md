@@ -16,13 +16,17 @@ read-only look at the live site. No account was created, no sign-in was
 performed, no message was sent, and no API key was issued. Where a view needs
 sign-in, it is described from source code and marked as such.
 
-Images: the figures below are schematic renderings drawn from the source
-(layout, labels, anonymized demo seed data), not screenshots. Real PNG
-screenshots could not be captured in this pass (no live-browser access in the
-authoring environment, and the GitHub connector used for this push accepts
-UTF-8 text files only, so binary PNGs cannot be pushed through it). They can
-be added later under `Muse/images/` by anyone with browser access; the
-signed-out demo views contain only anonymized example data.
+Images: the four view figures in section 3 are real screenshots of
+https://jobs.ronu.one/ captured on December 10, 2026 in a fresh, signed-out
+browser profile at a 1440x900 viewport (Applications, `?view=dc`,
+`?view=chat`, `?view=connect`). No account was created and nothing was
+submitted. Signed-out, the tracker views show only the anonymized demo seed
+(fictional companies, "$100 to $100" salaries, `example.com` links), and
+Chat and Connect show their signed-out prompts, so the screenshots contain
+no real personal data. Each PNG screenshot is embedded as a base64 data URI
+inside its SVG file under `Muse/images/`, because the GitHub connector used
+for this push accepts UTF-8 text files only. The architecture figure in
+section 1 remains a schematic diagram drawn from the source.
 
 No secrets, keys, tokens, passwords, database IDs, or real personal data
 appear in this document. Secret handling is described generically.
@@ -113,7 +117,7 @@ Connect are usable only signed in; signed-out they show sign-in prompts
 
 ### 3.1 Applications
 
-![Applications view](images/view-applications.svg)
+![Applications view screenshot, signed-out, December 10, 2026](images/view-applications.svg)
 
 - Toolbar: free-text search (company, role, status, keywords), result count,
   Clear filters, a Columns menu (toggle Location / Published / Deadline,
@@ -156,7 +160,7 @@ server-side area taxonomy.
 
 ### 3.2 Daily Check
 
-![Daily Check view](images/view-daily-check.svg)
+![Daily Check view screenshot, signed-out, December 10, 2026](images/view-daily-check.svg)
 
 - Left: watchlist companies with non-archived position counts, plus an
   add-company form (name required; careers/listing URL, login status, notes
@@ -184,7 +188,7 @@ derived from the linked application when one exists.
 
 ### 3.3 Chat (per-account inbox)
 
-![Chat view](images/view-chat.svg)
+![Chat view screenshot, signed-out, December 10, 2026](images/view-chat.svg)
 
 - "Message your AI": the signed-in user types a message or pastes a job
   description (max 16,000 characters) and sends it into their private inbox
@@ -208,7 +212,7 @@ derived from the linked application when one exists.
 
 ### 3.4 Connect
 
-![Connect view](images/view-connect.svg)
+![Connect view screenshot, signed-out, December 10, 2026](images/view-connect.svg)
 
 Three steps:
 
