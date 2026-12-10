@@ -1,6 +1,6 @@
 # Job Tracker
 
-[Jobs](https://jobs.ronu.one/) opens with a short introduction, an example position and email sign-in. Choose **Create account** to start a private tracker or **Explore demo** to try sample positions saved in this browser. An active session opens the Dashboard directly. The [public demo](https://ronu.one/job-tracker/?view=dashboard) also works on its own, with account links to jobs.ronu.one. Dashboard and Network share the same companies, contacts, positions and applications.
+[Jobs](https://jobs.ronu.one/) opens with a short introduction and email sign-in. Choose **Create account** to start a private tracker or **Explore demo** to try sample positions saved in this browser. An active session opens the Dashboard directly. The [public demo](https://ronu.one/job-tracker/?view=dashboard) also works on its own, with account links to jobs.ronu.one. Dashboard and Network share the same companies, contacts, positions and applications.
 
 ## Use the tracker
 
