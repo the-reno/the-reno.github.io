@@ -314,3 +314,39 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
   .welcome-intro p{margin-top:10px;font-size:.98rem;line-height:1.48}
   .access-card{padding:20px}
 }
+
+.database .toolbar{margin-bottom:3px}
+.db-note{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.db-book{min-width:0;overflow:hidden}
+.db-sheet-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.db-tabs{display:flex;min-width:0;gap:5px;overflow-x:auto;padding:0 11px;scrollbar-width:thin}
+.db-tools{padding:4px 12px;flex:none}
+#db-count{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.db-tabs button{flex:none;min-height:39px;padding:7px 10px;border-bottom:2px solid transparent;color:var(--muted);font-size:.91rem}
+.db-tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+.db-tabs button:focus-visible{outline-offset:-3px}
+.db-scroll{max-width:100%;overflow:auto;max-height:clamp(225px,58dvh,540px);overscroll-behavior:contain;scrollbar-width:thin}
+.db-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.db-table{table-layout:fixed;border-spacing:0;border-collapse:separate;text-align:left;font-size:.9rem}
+.db-table thead{position:sticky;top:0;z-index:3}
+.db-table th,.db-table td{height:30px;padding:3px 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.db-table thead th,.db-table thead td,.db-table .db-row-num{background:var(--panel2);color:var(--soft)}
+.db-table thead th{position:relative;padding:0 13px 0 8px;font-size:.86rem;font-weight:550}
+.db-table .sort-label{min-width:0;width:100%;height:31px}
+.db-table thead input{height:30px;padding:3px 6px;font-size:.87rem;background:var(--bg)}
+.db-table .db-row-num{position:sticky;left:0;z-index:1;padding-inline:5px;text-align:center;color:var(--muted);font-size:.82rem;font-weight:400;font-variant-numeric:tabular-nums}
+.db-table thead .db-row-num{z-index:2}
+.db-table td[data-db-cell]{cursor:cell}
+.db-table td[data-db-cell]:focus-visible,.db-table .db-selected{outline:2px solid var(--accent);outline-offset:-2px;background:var(--selected)}
+.db-table .db-empty{height:58px;padding-left:15px;color:var(--muted)}
+.db-pager,.db-inspector{padding:7px 12px;border-top:1px solid var(--border);font-size:.87rem}
+.db-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}
+.db-inspector{display:grid;grid-template-columns:minmax(95px,max-content) minmax(0,1fr);gap:12px;align-items:start}
+#db-address{color:var(--muted)}
+#db-value{max-height:9rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+@media(max-width:650px){
+  .db-sheet-bar{display:block}.db-tools{justify-content:flex-end;padding:5px 9px;border-top:1px solid var(--line)}#db-count{margin-right:auto}
+  .db-tabs{padding-inline:5px;gap:1px}.db-tabs button{padding-inline:8px}
+  .db-note{margin-bottom:12px}.db-inspector{grid-template-columns:1fr;gap:3px}.db-scroll{max-height:min(54dvh,400px)}
+  .save-state{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

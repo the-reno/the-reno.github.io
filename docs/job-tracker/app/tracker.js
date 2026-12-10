@@ -44,7 +44,7 @@ function loadDemo(){
   return M.sampleWorkspace(demoId);
 }
 let db=serverHost?M.emptyWorkspace():loadDemo();
-const views=["dashboard","network","profile"];
+const views=["dashboard","network","database","profile"];
 const entryViews=["welcome","signin","signup"];
 const isEntryView=v=>entryViews.includes(v);
 function routeView(){
@@ -267,7 +267,8 @@ function render(){
   if(!ready){$("view-content").innerHTML='<p class="quiet" role="status">Opening your workspace…</p>';return}
   rememberScroll();
   if($("panel-form").parentElement!==$("aux-form-slot"))$("aux-form-slot").append($("panel-form"));
-  $("view-content").innerHTML=({dashboard:renderDashboard,network:renderNetwork,profile:renderProfile}[view])();
+  $("view-content").innerHTML=({dashboard:renderDashboard,network:renderNetwork,database:renderDatabase,profile:renderProfile}[view])();
+  if(view==="database"){sizeDatabaseTable();paintDatabaseRows()}
   paintSide();observeTables();
 }
 function visitCompany(id,contactId=""){
@@ -325,6 +326,7 @@ function handleRecordChange(el){
   }catch(e){notify(e.message);paintSide()}
 }
 async function handleAction(name,key){
+  if(name==="export-excel"){exportDatabase();return}
   if(name==="add-menu"){openAddMenu();return}
   closeAddMenu();
   if(name.startsWith("create-")){openEditor(name.slice(7));return}

@@ -23,6 +23,7 @@ function paintSaveState(){
 }
 function adopt(result,home=false){
   const signedOut=Boolean(serverUser&&!result?.user);
+  if(serverUser?.id!==result?.user?.id)resetDatabaseView();
   closePanelForm(false);clearTimeout(saveTimer);pendingRecords=false;pendingPrefs.clear();saveError="";saveConflict=false;
   serverUser=result?.user||null;serverRevision=result?.revision||0;
   db=serverUser?TrackerWire.read(result.state,result.preferences):loadDemo();ready=true;
