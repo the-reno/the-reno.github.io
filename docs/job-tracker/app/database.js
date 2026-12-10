@@ -4,10 +4,14 @@ const databaseBooks=new WeakMap();
 const databaseSettings=new Map();
 const databaseCollator=new Intl.Collator("en",{numeric:true,sensitivity:"base"});
 const databasePageSize=75;
-let databaseSheet="Applications";
+function linkedWorksheet(){
+  const name=new URLSearchParams(location.search).get("sheet");
+  return ["Applications","Companies","Contacts","Logs"].find(s=>s.toLowerCase()===name)||"Applications";
+}
+let databaseSheet=linkedWorksheet();
 
 function resetDatabaseView(){
-  databaseSheet="Applications";databaseSettings.clear();detailLogMode.clear();
+  databaseSheet=linkedWorksheet();databaseSettings.clear();detailLogMode.clear();
 }
 function databaseBook(){
   if(!databaseBooks.has(db))databaseBooks.set(db,TrackerSheets.fromWorkspace(db));
@@ -44,10 +48,10 @@ function renderDatabase(){
   const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
   const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
   return `<div class="database">${toolbar("Database",null,btn("Export to Excel","export-excel","primary"))}
-    <p class="db-note">Excel includes all four sheets and all records. Edit records in Dashboard or Network.</p>
+    <p class="db-note">${sheet.name==="Logs"?"Select a value in To to update its record. Changes made together share a Log ID.":"Excel includes all four sheets and all records."}</p>
     <section class="card db-book">
       <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
-        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"]],state.mode)}</select></label>${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
           <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
       ${sheet.name==="Logs"?`<div id="log-date-range" class="log-tools" ${state.open?"":"hidden"}><label>From <input type="date" id="logs-from" value="${esc(state.from)}"></label><label>To <input type="date" id="logs-to" value="${esc(state.to)}"></label></div>`:""}
       <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
@@ -74,7 +78,7 @@ function paintDatabaseRows(){
   const filters=sheet.columns.map((c,i)=>[i,M.norm(state.filters.get(c.label))]).filter(([,term])=>term);
   const rows=[];
   const stepCol=sheet.columns.findIndex(c=>c.label==="Application step");
-  const dateCol=sheet.columns.findIndex(c=>c.label==="Occurred (UTC)");
+  const dateCol=sheet.columns.findIndex(c=>c.label==="Time (UTC)");
   sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
     if(sheet.name==="Logs"){
       const date=String(sheet.rows[idx][dateCol]||"").slice(0,10);
@@ -86,7 +90,9 @@ function paintDatabaseRows(){
   const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
   const markup=visible.map(([idx,number],r)=>`<tr data-db-record="${idx}" data-db-row="${number}"><th scope="row" class="db-row-num">${number}</th>${sheet.rows[idx].map((value,i)=>{
     const text=cellText(value),brief=text.length>180?text.slice(0,179)+"…":text;
-    return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${esc(brief)}</td>`;
+    const binding=sheet.columns[i].label==="To"&&sheet.targets?.[idx];
+    const content=binding?`<button type="button" tabindex="-1" class="link db-change" data-db-edit="${idx}" aria-label="Change ${esc(TrackerLogFields.label(binding.group,binding.key))} from log ${esc(binding.seq)}">${esc(brief||"Set value")}</button>`:esc(brief);
+    return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${content}</td>`;
   }).join("")}</tr>`).join("");
   table.tBodies[0].innerHTML=markup||`<tr><td class="db-empty" colspan="${sheet.columns.length+1}">${sheet.rows.length?"No matching rows.":"No records yet."}</td></tr>`;
   const total=sheet.rows.length,range=rows.length===total?String(total):rows.length+" of "+total;
@@ -116,7 +122,9 @@ function inspectDatabaseCell(cell){
 }
 function selectDatabaseSheet(name){
   if(!databaseBook().some(s=>s.name===name))return;
-  databaseSheet=name;render();
+  databaseSheet=name;
+  const url=new URL(location.href);url.searchParams.set("view","database");url.searchParams.set("sheet",name.toLowerCase());history.replaceState(null,"",url);
+  render();
   const tab=$("db-tab-"+name);tab.focus({preventScroll:true});tab.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 async function exportDatabase(){
@@ -141,6 +149,7 @@ document.addEventListener("click",event=>{
   if(!target)return;
   if(target.dataset.dbSheet){selectDatabaseSheet(target.dataset.dbSheet);return}
   const sheet=currentSheet(),state=sheetSettings(sheet.name);
+  if(target.hasAttribute("data-db-edit")){const binding=sheet.targets[Number(target.dataset.dbEdit)];if(binding)openLogFieldForm(binding);return}
   if(target.id==="db-toggle"){
     state.open=!state.open;$("db-filters").hidden=!state.open;if($("log-date-range"))$("log-date-range").hidden=!state.open;$("db-reset").hidden=!state.open;target.setAttribute("aria-expanded",String(state.open));return;
   }
@@ -171,7 +180,9 @@ document.addEventListener("keydown",event=>{
   }
   const cell=event.target.closest("td[data-db-cell]");
   if(!cell)return;
-  if(event.key==="Enter"||event.key===" "){event.preventDefault();inspectDatabaseCell(cell);return}
+  if(event.key==="Enter"||event.key===" "){
+    event.preventDefault();const edit=cell.querySelector("[data-db-edit]");if(edit)edit.click();else inspectDatabaseCell(cell);return;
+  }
   const row=cell.parentElement;
   let next;
   switch(event.key){

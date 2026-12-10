@@ -117,6 +117,8 @@
     if(match){if(editing)throw Error("This contact already exists at this company.");return {record:match,existing:true}}
     const item=editing?w.contacts.find(c=>c.id===editing):{id:recordId(w,"person")};
     if(!item)throw Error("Choose an existing contact.");
+    if(editing&&item.companyId!==data.companyId&&w.applications.some(a=>a.contactId===editing))
+      throw Error("This contact is linked to a position at the current company. Update the position’s contact before moving them.");
     Object.assign(item,{name,email,companyId:data.companyId,title:clean(data.title),phone:clean(data.phone)});
     if(!editing)w.contacts.push(item);
     return {record:item,existing:false};

@@ -65,7 +65,7 @@ let view=routeView();
 let selectedPosition=db.positions[0]?.id||"",selectedCompany=db.companies[0]?.id||"",networkPosition="",selectedContact="";
 let noticeTimer,panelForm=null,lastFocus=null;
 const expandedPairs=new Set();
-const closingOutcomes=["Offer accepted","Offer declined","Not selected","Withdrawn","Position filled","Did not apply","Other"];
+const closingOutcomes=TrackerLogFields.outcomes;
 function mutate(work,preference,event){
   if(!ready)throw Error("Wait for your workspace to load.");
   const before=serverUser?db:demoWithLogs();
@@ -102,6 +102,7 @@ function setView(v,write=true){
   if(write){
     const u=new URL(location.href);
     if(v==="welcome"||(v==="dashboard"&&serverUser))u.searchParams.delete("view");else u.searchParams.set("view",v);
+    if(v!=="database")u.searchParams.delete("sheet");else if(databaseSheet!=="Applications")u.searchParams.set("sheet",databaseSheet.toLowerCase());
     if(u.href!==location.href)history[write==="replace"?"replaceState":"pushState"](null,"",u);
   }
   render();
@@ -349,6 +350,7 @@ function handleRecordChange(el){
 }
 async function handleAction(name,key){
   if(name==="export-excel"){await exportDatabase();return}
+  if(name==="log-field"){openLogFieldForm();return}
   if(name==="log-event"){openLogForm(key);return}
   if(name==="application-logs"){databaseSheet="Logs";const settings=sheetSettings("Logs");settings.filters.clear();settings.filters.set("Application ID",String(key));settings.open=true;settings.mode=detailLogMode.get(key)==="all"?"all":"steps";setView("database");return}
   if(name==="add-menu"){openAddMenu();return}
@@ -404,7 +406,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
   });
   document.addEventListener("change",event=>{if(event.target.hasAttribute("data-theme-choice")){mutate(w=>{w.theme=event.target.value},"theme");applyTheme()}else if(event.target.id==="mobile-company")visitCompany(event.target.value);else if(event.target.dataset.recordField)handleRecordChange(event.target)});
-  window.addEventListener("popstate",()=>{closePanelForm(false);setView(routeView(),false)});
+  window.addEventListener("popstate",()=>{closePanelForm(false);if(routeView()==="database")databaseSheet=linkedWorksheet();setView(routeView(),false)});
   window.addEventListener("storage",event=>{
     if(!serverUser&&ready&&event.key===storagePrefix+"data."+demoId){db=loadDemo();applyTheme();if(!panelForm)render()}
   });

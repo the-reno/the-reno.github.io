@@ -36,14 +36,42 @@ const TrackerSheets=(()=>{
     return {name,columns,rows};
   }
 
+function logSheet(w,logs,collections,firm,people,jobs){
+    const groups={Profile:new Map([["",{theme:w.theme}]])};
+    for(const [name,records] of Object.entries(collections))groups[name]=new Map(records.map(r=>[String(r.id),r]));
+    const values=[],targets=[],stepFields=new Set(["stage","nextStep","followUp","submitted","outcome"]);
+    const printable=v=>v==null?"":typeof v==="object"?JSON.stringify(v):v;
+    for(const e of logs){
+      const subject=TrackerLogFields.subject(e),group=subject?.group;
+      const record=subject&&groups[group]?.get(subject.id);
+      const fields=Object.entries(e.changes||{}).filter(([k,v])=>k&&v&&typeof v==="object"&&Object.hasOwn(v,"from")&&Object.hasOwn(v,"to"));
+      if(!fields.length)fields.push(["",{}]);
+      for(const [key,change] of fields){
+        values.push([String(e.seq),key?TrackerLogFields.label(group,key):"",printable(change.from),printable(change.to),
+          e.occurredAt,e.type,jobs.get(e.applicationId),firm.get(e.companyId),people.get(e.contactId),e.summary,e.recordedAt,
+          Boolean(e.step)&&(!key||stepFields.has(key)),e.applicationId,e.companyId,e.contactId]);
+        targets.push(key&&subject&&TrackerLogFields.editable(group,key,record)?{...subject,key,seq:e.seq}:null);
+      }
+    }
+    const result=sheet("Logs",[["Log ID",10],["Field",19],["From",24],["To",24],["Time (UTC)",28],["Event type",23],["Position",31],
+      ["Company",25],["Contact",23],["Details",42],["Recorded (UTC)",28],["Application step",17,"boolean"],
+      ["Application ID",18],["Company ID",18],["Contact ID",18]],values);
+    // Keep the five audit columns together even for descriptions spanning several Excel cells.
+    const baseColumns=[],continued=[];
+    result.columns.forEach((c,i)=>(/\s\(\d+\)$/.test(c.label)?continued:baseColumns).push(i));
+    if(continued.length){
+      const order=baseColumns.concat(continued);
+      result.columns=order.map(i=>result.columns[i]);
+      result.rows=result.rows.map(r=>order.map(i=>r[i]));
+    }
+    result.targets=targets;
+    return result;
+  }
+
 function fromWorkspace(w){
-  const {Companies,Contacts,Applications}=TrackerJournal.collections(w);
+  const collections=TrackerJournal.collections(w),{Companies,Contacts,Applications}=collections;
   const firm=new Map(Companies.map(c=>[c.id,c.name])),people=new Map(Contacts.map(c=>[c.id,c.name])),jobs=new Map(Applications.map(a=>[a.id,a.title]));
   const logs=(w.logs??TrackerJournal.legacy(w)).slice().sort((a,b)=>b.seq-a.seq);
-  const changeText=changes=>Object.entries(changes||{}).map(([key,v])=>{
-    const show=x=>typeof x==="object"?JSON.stringify(x):String(x??"");
-    return TrackerJournal.label(key)+": "+show(v.from)+" → "+show(v.to);
-  }).join("\n");
   return [
     sheet("Applications",[
       ["Position",33],["Company",25],["Stage",20],["Area",21],["Location",23],["Date found",15,"date"],
@@ -58,10 +86,7 @@ function fromWorkspace(w){
       Companies.map(c=>[c.name,c.url,c.login||"Not set up",c.lastChecked,c.notes,c.id])),
     sheet("Contacts",[["Name",24],["Company",26],["Job title",27],["Email",34],["Phone",22],["Contact ID",18],["Company ID",18]],
       Contacts.map(c=>[c.name,firm.get(c.companyId),c.title,c.email,c.phone,c.id,c.companyId])),
-    sheet("Logs",[["Occurred (UTC)",30],["Event type",25],["Position",33],["Company",25],["Contact",23],["Details",48],["Changes",56],
-      ["Recorded (UTC)",30],["Application step",17,"boolean"],["Sequence",12],["Application ID",18],["Company ID",18],["Contact ID",18]],
-      logs.map(e=>[e.occurredAt,e.type,jobs.get(e.applicationId),firm.get(e.companyId),people.get(e.contactId),e.summary,changeText(e.changes),
-        e.recordedAt,Boolean(e.step),String(e.seq),e.applicationId,e.companyId,e.contactId]))
+    logSheet(w,logs,collections,firm,people,jobs)
   ];
 }
   return {fromWorkspace,columnLetter};

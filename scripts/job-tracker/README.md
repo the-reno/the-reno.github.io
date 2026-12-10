@@ -8,7 +8,7 @@ Start with a job description or a company and position title. Saving a position 
 
 Profile includes account access and Dark or White appearance. Dark is the default. A signed-in account restores its appearance and table settings across devices. The demo remembers its choice in that browser. New accounts use email and passwords of at least eight characters with an uppercase letter and a special character. Existing username sign-ins still work. Import browser data is available for an empty account with a saved demo.
 
-Database and Excel use the same four worksheets: Applications, Companies, Contacts, and Logs. Applications includes every position, including mapped and archived roles. Logs opens on All events in Database and Application steps in a position. Record a call, meeting, or another event with Add event. The event time and the time it was recorded are separate. Column sorting carries over to Excel. Filters and pagination apply only on screen.
+Database and Excel use the same four worksheets: Applications, Companies, Contacts, and Logs. Applications includes every position, including mapped and archived roles. Logs opens on All events in Database and Application steps in a position. Record a call, meeting, or another event with Add event. Each field change shows its Log ID, Field, From, To and UTC time. Fields changed together share an event ID. Select an editable To value or choose Change field to update an application, company, contact or appearance. The editor uses the current value, applies the usual record rules and appends the actual changes. Older entries retain their original values, even when a later correction starts from that entry. Manual and historical events retain their known time and details. The event time and the time it was recorded are separate. Column sorting carries over to Excel. Filters and pagination apply only on screen.
 
 ## Storage and deployment
 
@@ -28,4 +28,5 @@ node scripts/job-tracker/api.test.mjs
 node scripts/job-tracker/preferences.test.mjs
 node scripts/job-tracker/ui.test.mjs
 node scripts/job-tracker/logs.test.mjs
+node scripts/job-tracker/field-logs.test.mjs
 ```

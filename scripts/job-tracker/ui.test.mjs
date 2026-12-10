@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 const root=new URL('../../docs/job-tracker/',import.meta.url);
 const html=await readFile(new URL('index.html',root),'utf8'),context=vm.createContext({Intl,Date,crypto,URL});
-for(const f of ['model.js','journal.js','wire.js'])vm.runInContext(await readFile(new URL('app/'+f,root),'utf8'),context);
+for(const f of ['model.js','journal.js','log-fields.js','wire.js'])vm.runInContext(await readFile(new URL('app/'+f,root),'utf8'),context);
 const {M,W}=vm.runInContext('({M:TrackerModel,W:TrackerWire})',context);
 const sample=M.sampleWorkspace('alex');assert.equal(sample.positions.length,12);
 assert.ok(!('connection' in sample)&&!('messages' in sample));assert.equal(sample.theme,'dark');
