@@ -53,42 +53,43 @@ CREATE TABLE IF NOT EXISTS tracker_schema (version INTEGER PRIMARY KEY) STRICT;
 INSERT OR IGNORE INTO tracker_schema(version) VALUES (1);
 `;
 
-// Additive migration. A chat has its own cursor, independent of application saves.
-export const chatSchema = `
-CREATE TABLE IF NOT EXISTS chat_conversations (
+export const preferencesSchema = `
+CREATE TABLE IF NOT EXISTS account_preferences (
+ user_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+ theme TEXT NOT NULL DEFAULT 'dark' CHECK(theme IN ('dark','white'))
+) STRICT;
+CREATE TABLE IF NOT EXISTS account_table_preferences (
  user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
- id TEXT NOT NULL, created_at INTEGER NOT NULL,
- last_seq INTEGER NOT NULL DEFAULT 0 CHECK(last_seq>=0 AND last_seq%2=0),
- pending_token TEXT, pending_until INTEGER NOT NULL DEFAULT 0,
- PRIMARY KEY(user_id,id), UNIQUE(user_id)
+ view TEXT NOT NULL CHECK(view IN ('positions','network','contacts')),
+ settings TEXT NOT NULL CHECK(json_valid(settings) AND length(settings)<=32000),
+ PRIMARY KEY(user_id,view)
 ) STRICT;
-CREATE TABLE IF NOT EXISTS chat_messages (
- user_id TEXT NOT NULL, conversation_id TEXT NOT NULL, seq INTEGER NOT NULL CHECK(seq>0),
- turn_id TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('user','assistant')),
- content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 16000), created_at INTEGER NOT NULL,
- PRIMARY KEY(user_id,conversation_id,seq), UNIQUE(user_id,conversation_id,turn_id,role),
- FOREIGN KEY(user_id,conversation_id) REFERENCES chat_conversations(user_id,id) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS position_details (
+ user_id TEXT NOT NULL, position_id INTEGER NOT NULL, requisition TEXT NOT NULL, fit_notes TEXT NOT NULL,
+ PRIMARY KEY(user_id,position_id),
+ FOREIGN KEY(user_id,position_id) REFERENCES positions(user_id,id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
-INSERT OR IGNORE INTO tracker_schema(version) VALUES (2);
+INSERT OR IGNORE INTO tracker_schema(version) VALUES (3);
 `;
-
-const initialized = new WeakMap();
-export async function initialize(db) {
-  if (!initialized.has(db)) {
-    const create = async () => {
-      let version=0;
-      try {
-        version=(await db.prepare('SELECT max(version) AS v FROM tracker_schema').first())?.v;
-        if (version===2) return;
-        if (version!==1) throw new Error('Unsupported tracker schema');
-      } catch (e) {
-        if (!/no such table: (?:main\.)?tracker_schema/i.test(String(e))) throw e;
-      }
-      const sql=version===1?chatSchema:schema+chatSchema;
-      await db.batch(sql.split(';').map(q=>q.trim()).filter(Boolean).map(q=>db.prepare(q)));
-    };
-    initialized.set(db,create().catch(e=>{initialized.delete(db);throw e}));
-  }
+const initialized=new WeakMap();
+async function installed(db){
+  try{return (await db.prepare('SELECT max(version) AS v FROM tracker_schema').first())?.v||0}
+  catch(e){if(/no such table: (?:main\.)?tracker_schema/i.test(String(e)))return 0;throw e}
+}
+async function migrate(db){
+  const version=await installed(db);
+  if(version===3)return;
+  if(![0,1,2].includes(version))throw Error('Unsupported tracker schema');
+  const archive=version===2?[
+    'ALTER TABLE chat_conversations RENAME TO archived_chat_conversations',
+    'ALTER TABLE chat_messages RENAME TO archived_chat_messages'
+  ]:[];
+  const ddl=(version===0?schema:'')+preferencesSchema;
+  const sql=[...archive,...ddl.split(';').map(q=>q.trim()).filter(Boolean)];
+  try{await db.batch(sql.map(q=>db.prepare(q)))}
+  catch(e){if(await installed(db)!==3)throw e}
+}
+export async function initialize(db){
+  if(!initialized.has(db))initialized.set(db,migrate(db).catch(e=>{initialized.delete(db);throw e}));
   return initialized.get(db);
 }
-
