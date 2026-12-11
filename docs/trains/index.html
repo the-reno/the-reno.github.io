@@ -3,76 +3,181 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Westfield Trains — ronu.one</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#17202a;--muted:#667085;--line:#d8dee6;--green:#178a4c;--red:#c0392b;--amber:#b7791f}
-@media(prefers-color-scheme:dark){:root{--bg:#101418;--card:#171d24;--text:#edf2f7;--muted:#9aa7b4;--line:#2b3540}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--text)}
-header,main{max-width:1180px;margin:auto;padding:16px}h1{margin:.2em 0}.muted{color:var(--muted)}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-button,input{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
-.side{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:hidden}
-h2{margin:.1em 0 .6em}h3{margin:1em 0 .4em;font-size:.95em;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
-.pill{font-size:.82em;border:1px solid var(--line);border-radius:99px;padding:1px 8px}.late{color:var(--red)}.ok{color:var(--green)}
-.map{position:relative;height:92px;margin:8px 0}.rail{position:absolute;left:4%;right:4%;top:44px;height:4px;background:var(--line);border-radius:4px}
-.station{position:absolute;top:40px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--muted);transform:translateX(-50%)}
-.station span{position:absolute;top:16px;left:50%;transform:translateX(-50%) rotate(-24deg);transform-origin:top left;font-size:10px;color:var(--muted);white-space:nowrap}
-.dot{position:absolute;top:28px;min-width:34px;text-align:center;transform:translateX(-50%);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:3px 6px;background:var(--amber)}
+:root{color-scheme:dark;--bg:#0b1220;--card:#0f2a4a;--board:#111827;--row:#1f2937;--text:#f8fafc;--muted:#a8b3c2;--line:#334155;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--orange:#F2A537}
+*{box-sizing:border-box}body{margin:0;font:15px/1.35 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header,main,footer{max-width:980px;margin:auto;padding:12px 14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toggle{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.toggle button{border:0;background:transparent;color:var(--muted);padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.toggle button.on{background:var(--orange);color:#1a1200}
+#update{font:inherit;font-weight:700;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:#fff;color:#111;cursor:pointer}
+.muted{color:var(--muted);font-size:.9em}
+.mapwrap{background:var(--card);border-radius:14px;padding:10px 6px 2px;margin:12px 0;overflow:hidden}
+.map{position:relative;height:96px}
+.rail{position:absolute;left:3%;right:3%;top:42px;height:6px;background:var(--orange);border-radius:4px}
+.station{position:absolute;top:39px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--orange);transform:translateX(-50%)}
+.station span{position:absolute;top:16px;left:50%;transform:translateX(-50%) rotate(-22deg);transform-origin:top left;font-size:10px;color:var(--muted);white-space:nowrap}
+.station.wf{border-color:#fff;background:var(--orange)}
+.dot{position:absolute;min-width:36px;text-align:center;transform:translateX(-50%);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:3px 6px;background:var(--amber);border:2px solid #fff3}
 .dot.ok{background:var(--green)}.dot.late{background:var(--red)}
-footer{max-width:1180px;margin:auto;padding:0 16px 28px;color:var(--muted);font-size:.9em}
+.board{background:var(--board);border:1px solid var(--line);border-radius:14px;padding:8px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px;font-family:ui-monospace,Menlo,Consolas,monospace}
+th{color:var(--muted);font-size:11px;letter-spacing:.08em;text-align:left;padding:6px}
+td{padding:7px 6px;border-top:1px solid #ffffff14;vertical-align:top;white-space:nowrap}
+tr.conn td{background:#ffffff08}
+tr.conn td:first-child{padding-left:34px}
+.time{font-weight:800}.arr{color:var(--muted)}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:4px;padding:1px 6px;margin-top:3px}
+.direct{background:var(--green);color:#052e12}.change{background:var(--amber);color:#451a03}
+.express{background:#fff;color:#111}.local{background:#374151;color:#d1d5db}
+.linebadge{display:inline-block;font-weight:800;font-size:11px;border-radius:4px;padding:2px 7px;letter-spacing:.05em}
+.late{color:var(--red);font-weight:800}.ok{color:var(--green);font-weight:700}
+details{margin:10px 0}summary{cursor:pointer;color:var(--muted);font-weight:700;padding:6px 2px}
+footer{color:var(--muted);font-size:.85em}
+@media(max-width:640px){body{font-size:13px}table{min-width:600px}.toggle button{padding:7px 10px}}
 </style></head><body>
-<header><h1>Westfield trains</h1>
-<p class="muted">Westfield ⇄ New York · previous, live, and future trains</p>
-<div class="bar">
-<label>From <input id="from" type="time" value="00:00"></label>
-<label>To <input id="to" type="time" value="23:59"></label>
-<button id="preset-all">All day</button><button id="preset-commute">5 AM–8 PM</button>
-<button id="refresh">Update</button><span id="status" class="muted">Loading…</span>
+<header><div class="bar">
+<div class="toggle" role="tablist">
+<button id="toNY" class="on">To New York</button><button id="fromNY">From New York</button>
+</div>
+<button id="update">Update</button><span id="status" class="muted">Loading…</span>
 </div></header>
-<main class="grid">
-<section class="side" id="east"></section>
-<section class="side" id="west"></section>
+<main>
+<div class="mapwrap"><div class="map" id="map"></div></div>
+<details id="prevWrap"><summary>Previous trains</summary><div id="prev"></div></details>
+<div class="board" id="board"></div>
 </main>
 <footer>Data obtained from NJ Transit and redistributed from this site's own server; not licensed by NJ Transit.
-Live data is cached briefly; if it is more than a minute old it may not be real time. Confirm critical travel with NJ Transit.</footer>
+Live data is cached briefly; if it is more than a minute old it may not be real time. Arrival times are estimates. Confirm critical travel with NJ Transit.</footer>
 <script>
 const WORKER_URL = "https://ronu-trains.rafatreno.workers.dev";
-const STATIONS = ["High Bridge","Annandale","Lebanon","White House","North Branch","Raritan","Somerville","Bridgewater","Bound Brook","Dunellen","Plainfield","Netherwood","Fanwood","Westfield","Garwood","Cranford","Roselle Park","Union","Newark Penn","New York Penn"];
-const $ = id => document.getElementById(id);
-const mins = iso => iso ? (+iso.slice(11,13))*60 + (+iso.slice(14,16)) : -1;
-const hhmm = iso => iso ? iso.slice(11,16) : "—";
-function inWindow(t){const f=$("from").value,t2=$("to").value,m=mins(t.scheduled);
-  const a=(+f.slice(0,2))*60+(+f.slice(3,5)), b=(+t2.slice(0,2))*60+(+t2.slice(3,5));
-  return m>=a && m<=b;}
-function delay(t){if(t.cancelled)return '<span class="late">cancelled</span>';
-  if(t.delaySeconds==null)return '<span class="muted">scheduled</span>';
-  const m=Math.round(t.delaySeconds/60);
-  return m<=1?'<span class="ok">on time</span>':`<span class="late">${m} min late</span>`;}
-function rows(list){list=list.filter(inWindow);
-  return list.length?`<table>${list.map(t=>`<tr><td><b>${t.train}</b></td><td>${hhmm(t.scheduled)}</td><td>${hhmm(t.estimated)}</td><td>${t.destination||""}</td><td>${delay(t)}</td></tr>`).join("")}</table>`:'<p class="muted">None in window.</p>';}
-function map(side,dir){const live=side.live.filter(inWindow);
-  const stations=STATIONS.map((s,i)=>`<div class="station" style="left:${4+i*(92/(STATIONS.length-1))}%"><span>${s}</span></div>`).join("");
-  const dots=live.map((t,i)=>{ // Position by next station when known, else spread near Westfield.
-    let idx=STATIONS.findIndex(s=>t.gps?.nextStation && s.toLowerCase().includes(t.gps.nextStation.toLowerCase().slice(0,6)));
-    if(idx<0)idx=13; const left=4+idx*(92/(STATIONS.length-1))+(dir==="west"?2:-2);
-    const cls=t.cancelled||(t.delaySeconds>60)?"late":t.delaySeconds!=null?"ok":"";
-    return `<div class="dot ${cls}" style="left:${left}%;top:${18+(i%2)*34}px" title="${t.train} ${t.gps?.nextStation||""}">${t.train}</div>`;}).join("");
-  return `<div class="map"><div class="rail"></div>${stations}${dots}</div>`;}
-function render(el,title,side,dir){el.innerHTML=`<h2>${title}</h2><h3>Previous</h3>${rows(side.previous)}<h3>Live</h3>${map(side,dir)}${rows(side.live)}<h3>Future</h3>${rows(side.future)}`;}
-let board=null;
-function draw(){if(!board)return;render($("east"),"Westfield → New York",board.eastbound,"east");
-  render($("west"),"New York → Westfield",board.westbound,"west");}
-async function load(){ $("status").textContent="Loading…";$("refresh").disabled=true;
-  try{const r=await fetch(`${WORKER_URL}/api/board?station=WF`);board=await r.json();
-    const at=new Date(board.generatedAt||Date.now()).toLocaleTimeString();
-    $("status").textContent=board.source==="live"
-      ?`Live · last updated ${at}${board.cached?" (cached)":""} · click Update for latest`
+// Westfield -> New York Penn only (orange Raritan Valley segment)
+const STATIONS=[["Westfield",40.650,-74.347],["Garwood",40.652,-74.323],["Cranford",40.657,-74.299],
+["Roselle Park",40.668,-74.264],["Union",40.697,-74.238],["Newark Penn",40.734,-74.164],
+["Secaucus",40.761,-74.076],["New York Penn",40.750,-73.994]];
+let dir="east", boards={}, showAllPrev=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tmin=iso=>iso?(+iso.slice(11,13))*60+(+iso.slice(14,16)):null;
+const fmt=iso=>{if(!iso)return"—";let h=+iso.slice(11,13),m=iso.slice(14,16),ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${m} ${ap}`;};
+const all=b=>b?[...(b.previous||[]),...(b.live||[]),...(b.future||[])]:[];
+function status(t,nowMin){
+  if(t.cancelled)return '<span class="late">CANCELLED</span>';
+  const d=t.delaySeconds!=null?Math.round(t.delaySeconds/60):null;
+  if(d!=null&&d>1)return `<span class="late">${d} MIN LATE</span>`;
+  const e=tmin(t.estimated);
+  if(e!=null&&nowMin!=null&&e>=nowMin)return `<span class="ok">IN ${e-nowMin} MIN</span>`;
+  if(e!=null&&nowMin!=null)return '<span class="muted">DEPARTED</span>';
+  return '<span class="muted">SCHEDULED</span>';
+}
+function isExpress(t){
+  if(t.express)return true;
+  const n=+t.train;
+  // RARV express patterns observed in prototype GTFS analysis (57xx nonstop Newark-Westfield, 571x)
+  return (n>=5710&&n<5750)||/express/i.test(t.line||"");
+}
+function firstStop(t,legDir){
+  if(t.firstStop)return t.firstStop;
+  if(legDir==="east")return isExpress(t)?"Cranford":"Garwood";
+  return /new york/i.test(t.origin||"")?"Secaucus":"Union";
+}
+function row(t,opts={}){
+  const legDir=opts.legDir||dir, dest=opts.dest||t.destination||"";
+  const direct=opts.direct;
+  const late=t.delaySeconds>60;
+  const timeCls=late?' class="time late"':' class="time"';
+  return `<tr${opts.conn?' class="conn"':''}>
+  <td><span${timeCls}>${fmt(t.estimated)}</span> <span class="arr">→ ${fmt(t.arrivalEstimated)}</span><br>
+  <span class="badge ${direct?'direct':'change'}">${direct?'DIRECT':'CHANGE'}</span></td>
+  <td>${esc(dest)}<br><span class="badge ${isExpress(t)?'express':'local'}">${isExpress(t)?'EXPRESS':'LOCAL'}</span></td>
+  <td>${esc(firstStop(t,legDir))}</td><td>${esc(t.track||"—")}</td>
+  <td><span class="linebadge" style="background:${esc(t.lineColor||'#F2A537')};color:${esc(t.lineText||'#fff')}">${esc(t.lineCode||'RARV')}</span></td>
+  <td>${esc(t.train)}</td><td>${status(t,opts.nowMin)}${opts.wait!=null?`<br><span class="muted">${opts.wait}m change</span>`:''}</td></tr>`;
+}
+function head(){return `<table><thead><tr><th>TIME</th><th>TO</th><th>1st STOP</th><th>TRK</th><th>LINE</th><th>TRAIN</th><th>STATUS</th></tr></thead><tbody>`;}
+function connectionEast(arrMin,nowMin){
+  const cands=all(boards.NP?.eastbound).filter(t=>/new york/i.test(t.destination||"")&&tmin(t.estimated)>=arrMin+4)
+    .sort((a,b)=>tmin(a.estimated)-tmin(b.estimated));
+  return cands[0]||null;
+}
+function connectionWest(arrMin){
+  const cands=all(boards.NP?.westbound).filter(t=>/raritan|high bridge/i.test(t.destination||"")&&tmin(t.estimated)>=arrMin+4)
+    .sort((a,b)=>tmin(a.estimated)-tmin(b.estimated));
+  return cands[0]||null;
+}
+function buildRows(list,nowMin){
+  let html="";
+  for(const t of list){
+    if(dir==="east"){
+      const toNY=/new york/i.test(t.destination||"");
+      html+=row(t,{direct:toNY,dest:toNY?"New York Penn":"Newark Penn",nowMin});
+      if(!toNY){const arr=tmin(t.arrivalEstimated);const c=arr!=null&&connectionEast(arr,nowMin);
+        if(c)html+=row(c,{conn:true,direct:true,dest:"New York Penn",nowMin,wait:tmin(c.estimated)-arr});}
+    }else{
+      // Westbound WF trains: direct if line RARV from NY (51xx), else change at Newark feeder shown indented below is onward leg itself;
+      // feeder from NY shown when train number indicates Newark origin (57xx/59xx).
+      const n=+t.train, direct=n>=5100&&n<5200;
+      html+=row(t,{direct,dest:"Westfield",nowMin});
+      if(!direct){
+        const dep=tmin(t.estimated);
+        const feeders=all(boards.NY?.westbound).filter(f=>tmin(f.estimated)!=null&&dep!=null&&tmin(f.estimated)<=dep-20&&tmin(f.estimated)>=dep-70)
+          .sort((a,b)=>tmin(b.estimated)-tmin(a.estimated));
+        const f=feeders[0];
+        if(f)html+=row(f,{conn:true,direct:false,dest:"Newark Penn",legDir:"west",nowMin,wait:dep-(tmin(f.arrivalEstimated)??tmin(f.estimated)+16)});
+      }
+    }
+  }
+  return html;
+}
+function drawMap(){
+  const side=dir==="east"?boards.WF?.eastbound:boards.WF?.westbound;
+  const live=side?.live||[];
+  const stations=STATIONS.map(([s],i)=>`<div class="station${s==="Westfield"?' wf':''}" style="left:${3+i*(94/(STATIONS.length-1))}%"><span>${s}</span></div>`).join("");
+  const dots=live.map((t,i)=>{
+    let left=3; // interpolate GPS lon between Westfield and NY Penn
+    if(t.gps?.lon){const lo=STATIONS[0][2],hi=STATIONS[STATIONS.length-1][2];
+      left=3+Math.min(1,Math.max(0,(t.gps.lon-lo)/(hi-lo)))*94;}
+    else{const idx=STATIONS.findIndex(([s])=>t.gps?.nextStation&&s.toLowerCase().includes(String(t.gps.nextStation).toLowerCase().slice(0,6)));
+      if(idx>=0)left=3+idx*(94/(STATIONS.length-1));}
+    const cls=t.cancelled||t.delaySeconds>60?"late":t.delaySeconds!=null?"ok":"";
+    return `<div class="dot ${cls}" style="left:${left}%;top:${14+(i%2)*30}px" title="${esc(t.train)} ${esc(t.gps?.nextStation||'')}">${esc(t.train)}</div>`;
+  }).join("");
+  $("map").innerHTML=`<div class="rail"></div>${stations}${dots}`;
+}
+function draw(){
+  if(!boards.WF)return;
+  const side=dir==="east"?boards.WF.eastbound:boards.WF.westbound;
+  const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();
+  const prev=[...(side.previous||[])].sort((a,b)=>tmin(b.estimated)-tmin(a.estimated));
+  const shownPrev=showAllPrev?prev:prev.slice(0,2);
+  $("prev").innerHTML=prev.length?`<div class="board">${head()}${buildRows([...shownPrev].reverse(),nowMin)}</tbody></table></div>
+    ${prev.length>2?`<button id="showAll" style="margin:8px">${showAllPrev?'Show last two':'Show all previous'}</button>`:''}`
+    :'<p class="muted">No previous trains.</p>';
+  const sa=$("showAll"); if(sa)sa.onclick=()=>{showAllPrev=!showAllPrev;draw();};
+  const upcoming=[...(side.live||[]),...(side.future||[])];
+  $("board").innerHTML=upcoming.length?`${head()}${buildRows(upcoming,nowMin)}</tbody></table>`
+    :'<p class="muted" style="padding:10px">No live trains right now. Click Update.</p>';
+  drawMap();
+}
+async function fetchBoard(st){const r=await fetch(`${WORKER_URL}/api/board?station=${st}`);return r.json();}
+async function load(){
+  $("status").textContent="Loading…";$("update").disabled=true;
+  try{
+    const [wf,np,ny]=await Promise.all([fetchBoard("WF"),fetchBoard("NP").catch(()=>null),fetchBoard("NY").catch(()=>null)]);
+    boards={WF:wf,NP:np,NY:ny};
+    const at=new Date(wf.generatedAt||Date.now()).toLocaleTimeString();
+    $("status").textContent=wf.source==="live"
+      ?`Live · last updated ${at}${wf.cached?" (cached)":""} · click Update for latest`
       :`Live data unavailable · last checked ${at} · showing no trains rather than estimates`;
-  }catch(e){board={eastbound:{previous:[],live:[],future:[]},westbound:{previous:[],live:[],future:[]}};
-    $("status").textContent=`Could not reach live data service · last checked ${new Date().toLocaleTimeString()}`;}
-  $("refresh").disabled=false;draw();}
-$("preset-all").onclick=()=>{$("from").value="00:00";$("to").value="23:59";draw();};
-$("preset-commute").onclick=()=>{$("from").value="05:00";$("to").value="20:00";draw();};
-$("from").onchange=draw;$("to").onchange=draw;$("refresh").onclick=load;
+    if(wf.source!=="live")boards.WF={eastbound:{previous:[],live:[],future:[]},westbound:{previous:[],live:[],future:[]}};
+  }catch(e){
+    boards={WF:{eastbound:{previous:[],live:[],future:[]},westbound:{previous:[],live:[],future:[]}}};
+    $("status").textContent=`Could not reach live data service · last checked ${new Date().toLocaleTimeString()}`;
+  }
+  $("update").disabled=false;draw();
+}
+$("toNY").onclick=()=>{dir="east";$("toNY").classList.add("on");$("fromNY").classList.remove("on");draw();};
+$("fromNY").onclick=()=>{dir="west";$("fromNY").classList.add("on");$("toNY").classList.remove("on");draw();};
+$("update").onclick=load;
 load(); // Manual update only: fetch on load and on Update click, no auto-refresh.
 </script></body></html>
