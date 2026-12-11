@@ -40,10 +40,10 @@ export async function savePreference(db,session,body,now){
     "(SELECT settings FROM account_table_preferences WHERE user_id=? AND view=?)";
   const priorArgs=theme?[uid]:[uid,body.key];
   const at=new Date().toISOString(),label=theme?"Appearance changed":"Table preferences changed";
-  const log=db.prepare(`INSERT INTO logs(user_id,seq,type,summary,step,occurred_at,recorded_at,changes)
-    SELECT ?,coalesce((SELECT max(seq) FROM logs WHERE user_id=?),0)+1,?,?,0,?,?,json_object(?,json_object('from',previous,'to',?))
+  const log=db.prepare(`INSERT INTO logs(user_id,seq,type,summary,step,occurred_at,recorded_at,changes,source_code,event_code,entity_code)
+    SELECT ?,coalesce((SELECT max(seq) FROM logs WHERE user_id=?),0)+1,?,?,0,?,?,json_object(?,json_object('from',previous,'to',?)),'SR01',?,?
     FROM (SELECT ${prior} AS previous) WHERE previous IS NOT ? AND ${owns} RETURNING *`)
-    .bind(uid,uid,label,theme?label:body.key+" table settings updated",at,at,body.key,value,...priorArgs,value,session.token_hash,uid,now);
+    .bind(uid,uid,label,theme?label:body.key+" table settings updated",at,at,body.key,value,theme?"EV33":"EV34",theme?"ET05":"ET04",...priorArgs,value,session.token_hash,uid,now);
   const [logs,saved]=await db.batch([log,stmt]);
   if(!saved.results.length)throw new Problem(401,'Please sign in again.');
   return {saved:true,logs:logs.results.map(logFromRow)};

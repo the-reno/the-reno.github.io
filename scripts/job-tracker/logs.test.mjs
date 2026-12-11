@@ -30,7 +30,14 @@ assert.equal(migrated.workspace.Applications.length,2);
 const [mapped,active]=migrated.workspace.Applications;
 assert.equal(mapped.stage,"Mapped");assert.equal(mapped.requisition,"00009");assert.equal(mapped.fitNotes,"Good fit");assert.equal(mapped.id,"3");
 assert.equal(active.archived,true);assert.equal(active.contactId,"2");assert.equal(active.nextStep,"Call");assert.equal(active.submitted,"2026-12-07");
-assert.deepEqual(migrated.workspace.Logs.map(l=>[l.seq,l.summary,l.occurredAt,l.recordedAt]),[[1,"Found","2026-12-08",""],[2,"Submitted","2026-12-08",""]]);
+assert.deepEqual(migrated.workspace.Logs.filter(l=>l.eventCode==="EV09").map(l=>[l.seq,l.summary,l.occurredAt,l.recordedAt]),[[1,"Found","2026-12-08",""],[2,"Submitted","2026-12-08",""]]);
+const baselines=migrated.workspace.Logs.filter(e=>e.eventCode==="EV04");
+assert.deepEqual(baselines.map(e=>e.entityCode),["ET02","ET03","ET01","ET01"]);
+for(const event of baselines){
+  const group=TrackerCodes.groupOf(event);
+  const record=migrated.workspace[group].find(x=>x.id===(event.applicationId||event.contactId||event.companyId));
+  for(const f of TrackerCodes.byGroup(group))assert.equal(event.changes[f.key].to,record[f.key],f.label);
+}
 const compat=await loadAccount(db,{user_id:"existing"});
 const state=compat.state;state.detailsVersion=1;let rev=migrated.revision;
 function req(event){return {action:"save",userId:"existing",operationId:crypto.randomUUID(),revision:rev,state:structuredClone(state),event};}
@@ -48,7 +55,7 @@ const m=(await apply(manual))[0];
 assert.equal(m.occurredAt,prior);assert.ok(m.recordedAt&&m.recordedAt!==prior);assert.ok(m.step);
 const retry=(await api(session,manual)).v;assert.equal(retry.logs[0].seq,m.seq);
 await api(session,{...manual,operationId:crypto.randomUUID()},409);
-assert.equal((await api(session)).v.workspace.Logs.length,6);
+assert.equal((await api(session)).v.workspace.Logs.length,6+migrated.workspace.Logs.filter(l=>l.eventCode==="EV04").length);
 state.records[3].fitNotes="Updated fit";
 const detail=(await apply(req()))[0];assert.equal(detail.step,false);assert.equal(detail.changes.fitNotes.from,"Good fit");
 await apply(req({kind:"check",id:"1"}));await apply(req({kind:"check",id:"1"}));await apply(req({kind:"export"}));

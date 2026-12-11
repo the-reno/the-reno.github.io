@@ -349,6 +349,8 @@ function handleRecordChange(el){
   }catch(e){notify(e.message);paintSide()}
 }
 async function handleAction(name,key){
+  if(name==="import-excel"){startWorkbook();return}
+  if(name==="undo-import"){await reviewWorkbook(null,true);return}
   if(name==="export-excel"){await exportDatabase();return}
   if(name==="log-field"){openLogFieldForm();return}
   if(name==="log-event"){openLogForm(key);return}

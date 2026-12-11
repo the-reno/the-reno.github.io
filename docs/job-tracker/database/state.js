@@ -1,4 +1,9 @@
+import "../app/codes.js";
+import "../app/model.js";
 import "../app/journal.js";
+import "../app/log-fields.js";
+import "../app/wire.js";
+import "../app/import-plan.js";
 import {logFromRow,appendLogs} from "./journal.js";
 // Translate the existing tracker format at the API boundary. Only these fields reach D1.
 export class Problem extends Error {
@@ -28,7 +33,7 @@ function list(v,max){
   check(Array.isArray(v)&&v.length<=max,'This tracker is too large to save in a single update.');
   return v;
 }
-const statuses=['Mapped','Found','Resume Tailored','Application Prepared','Ready to Submit','Submitted','Interview','Offer','Closed'];
+const statuses=globalThis.TrackerModel.stages;
 function normalize(s) {
   check(s && s.records && typeof s.records==='object');
   const rows={companies:[],contacts:[],positions:[],applications:[],activities:[],position_details:[]};
@@ -91,7 +96,7 @@ function inflate(account, companies, contacts, positions, applications, activiti
 
 const companyCols="id name careers_url login_status notes last_checked ordinal";
 const contactCols="id company_id name position phone email ordinal";
-const appCols="id company_id title area location salary found published deadline posting_url requisition description fit_notes archived status status_date contact_id next_step follow_up submitted outcome resume_name resume_url ordinal app_ordinal";
+const appCols="id company_id title area location salary found published deadline posting_url requisition description fit_notes archived status status_date contact_id next_step follow_up submitted outcome resume_name resume_url ordinal app_ordinal status_code outcome_code";
 const layout=[["companies",companyCols],["contacts",contactCols],["applications",appCols]];
 const mapRows=(names,rows)=>rows.map(row=>Object.fromEntries(names.split(" ").map((key,i)=>[key,row[i]])));
 function unified(input){
@@ -100,7 +105,8 @@ function unified(input){
   const apps=r.positions.map(p=>{
     const a=app.get(p[0]),d=details.get(p[0]);
     return [p[0],p[1],p[3],p[2],p[4],p[5],p[6],p[9],p[10],p[7],d?.[1]||"",p[8],d?.[2]||"",p[11],
-      a?.[3]||"Mapped",a?.[4]||p[6],a?.[11]||null,a?.[7]||"",a?.[8]||"",a?.[9]||"",a?.[10]||"",a?.[5]||"",a?.[6]||"",p[12],a?.[12]??p[12]];
+      a?.[3]||"Mapped",a?.[4]||p[6],a?.[11]||null,a?.[7]||"",a?.[8]||"",a?.[9]||"",a?.[10]||"",a?.[5]||"",a?.[6]||"",p[12],a?.[12]??p[12],
+      globalThis.TrackerCodes.codeFor("statuses",a?.[3]||"Mapped"),globalThis.TrackerCodes.codeFor("outcomes",a?.[10])||null];
   });
   return {rows:{companies:r.companies,contacts:r.contacts,applications:apps},rawHistory:r.activities,last:raw.last};
 }
@@ -110,8 +116,8 @@ function asRecords(c,k,a){
     Contacts:k.map(r=>({id:String(r.id),companyId:String(r.company_id),name:r.name,title:r.position,phone:r.phone,email:r.email})),
     Applications:a.map(r=>({id:String(r.id),companyId:String(r.company_id),title:r.title,area:r.area,location:r.location,salary:r.salary,
       found:r.found,published:r.published,deadline:r.deadline,url:r.posting_url,requisition:r.requisition,description:r.description,fitNotes:r.fit_notes,
-      archived:!!r.archived,stage:r.status,updated:r.status_date,contactId:r.contact_id?String(r.contact_id):"",nextStep:r.next_step,
-      followUp:r.follow_up,submitted:r.submitted,outcome:r.outcome,resumeName:r.resume_name,resumeUrl:r.resume_url}))
+      archived:!!r.archived,stage:globalThis.TrackerCodes.labels.get(r.status_code)||r.status,updated:r.status_date,contactId:r.contact_id?String(r.contact_id):"",nextStep:r.next_step,
+      followUp:r.follow_up,submitted:r.submitted,outcome:globalThis.TrackerCodes.labels.get(r.outcome_code)||r.outcome,resumeName:r.resume_name,resumeUrl:r.resume_url}))
   };
 }
 const recordQueries=(db,uid)=>layout.map(([t])=>db.prepare(`SELECT * FROM ${t} WHERE user_id=? ORDER BY ${t==="applications"?"ordinal DESC":"ordinal"}`).bind(uid));
@@ -194,7 +200,31 @@ function statements(db,uid,marker,table,names,keys,rows){
   return [db.prepare(ins).bind(uid,JSON.stringify(rows),uid,marker),
     db.prepare(del).bind(uid,uid,marker,JSON.stringify(rows.map(row=>row.slice(0,keys))))];
 }
-async function saveAccount(db,session,body,now){
+async function importWorkbook(db,session,body,now){
+  const uid=session?.user_id;
+  if(!uid||body.userId!==uid)throw new Problem(401,"Sign in to your tracker again.");
+  const book=body.book;
+  check(book&&typeof book==="object"&&(book.undo||book.rows),"Choose an Excel workbook.");
+  const batch=await globalThis.TrackerImport.fingerprint(book);
+  const op="excel-"+batch;
+  if(await receipt(db,uid,op))return {already:true};
+  const current=await loadAccount(db,session,4);
+  if(current.revision!==body.revision)throw new Problem(409,"Your tracker changed. Reload it and review the import again.");
+  const w=globalThis.TrackerWire.readWorkspace(current.workspace);
+  let plan;
+  try{plan=globalThis.TrackerImport.plan(w,book,body.today,batch)}
+  catch(e){throw new Problem(422,e.message)}
+  if(plan.already)return {already:true};
+  check(!plan.issues.length,plan.issues[0]?.message);
+  check(plan.events.length,"This workbook has no changes.");
+  const copy=globalThis.TrackerWire.readWorkspace({...plan.data,lastId:plan.lastId});
+  const state=globalThis.TrackerWire.write(copy);
+  check(new TextEncoder().encode(JSON.stringify(state)).length<1490000,"The resulting tracker exceeds the save limit. Shorten long descriptions.");
+  // Preview and commit both run the same rules, with the revision check repeated inside the write batch.
+  return saveAccount(db,session,{userId:uid,operationId:op,revision:body.revision,format:4,state},now,plan.events);
+}
+
+async function saveAccount(db,session,body,now,workbookEvents=null){
   const uid=session.user_id;
   if(body.userId!==uid)throw new Problem(401,"The account changed. Reload to sign in again.");
   check(Number.isSafeInteger(body.revision)&&body.revision>=0);
@@ -221,7 +251,7 @@ async function saveAccount(db,session,body,now){
   const newRecords=asRecords(...layout.map(([t,cols])=>mapRows(cols,rows[t])));
   const action=command(body.event);
   if(action.kind==="manual"&&action.group!=="Workspace"&&!newRecords[action.group].some(a=>a.id===action.id))throw new Problem(422,"Choose an application.");
-  const events=globalThis.TrackerJournal.changes(oldRecords,newRecords,action);
+  const events=workbookEvents||globalThis.TrackerJournal.changes(oldRecords,newRecords,action);
   if(action.kind==="import")events.unshift(...importHistory(action,oldRecords,newRecords));
   if(body.format!==4&&rawHistory.length){
     const known=(await db.prepare("SELECT application_id,legacy_order,summary,occurred_at FROM logs WHERE user_id=? AND legacy_order IS NOT NULL").bind(uid).all()).results;
@@ -252,15 +282,23 @@ async function workspaceEvent(db,session,body,now){
   if(!session||body.userId!==session.user_id)throw new Problem(401,"Sign in again.");
   const kind=body.event?.kind,op=body.operationId,uid=session.user_id;
   check(["export","backup"].includes(kind)&&typeof op==="string"&&/^[a-zA-Z0-9-]{8,80}$/.test(op));
-  const guard="EXISTS(SELECT 1 FROM sessions WHERE user_id=? AND token_hash=? AND expires_at>?) AND NOT EXISTS(SELECT 1 FROM tracker_operations WHERE user_id=? AND id=?)";
+  let guard="EXISTS(SELECT 1 FROM sessions WHERE user_id=? AND token_hash=? AND expires_at>?) AND NOT EXISTS(SELECT 1 FROM tracker_operations WHERE user_id=? AND id=?)";
   const args=[uid,session.token_hash,now,uid,op],type=kind==="export"?"Excel exported":"Workspace downloaded";
-  const save=appendLogs(db,uid,[{type,summary:type}],new Date().toISOString(),guard,args);
+  if(kind==="export"&&body.revision!=null){
+    check(Number.isSafeInteger(body.revision));
+    guard+=" AND EXISTS(SELECT 1 FROM accounts WHERE id=? AND revision=?)";
+    args.push(uid,body.revision);
+  }
+  const meta=kind==="export"?{workbook:op,revision:body.revision}:{};
+  const save=appendLogs(db,uid,[{type,summary:type,meta}],new Date().toISOString(),guard,args);
   const mark=db.prepare(`INSERT OR IGNORE INTO tracker_operations(user_id,id,revision,first_seq,last_seq)
     SELECT ?,?,revision,(SELECT max(seq)-1 FROM logs WHERE user_id=?),(SELECT max(seq) FROM logs WHERE user_id=?)
     FROM accounts WHERE id=? AND ${guard}`).bind(uid,op,uid,uid,uid,...args);
   await db.batch([save,mark]);
-  const stored=await receipt(db,uid,op);if(!stored)throw new Problem(401,"Sign in again.");
+  const stored=await receipt(db,uid,op);
+  if(!stored&&kind==="export"&&body.revision!=null)throw new Problem(409,"Reload before exporting the latest records.");
+  if(!stored)throw new Problem(401,"Sign in again.");
   return {logs:stored.logs};
 }
 
-export {loadAccount,saveAccount,workspaceEvent};
+export {loadAccount,saveAccount,workspaceEvent,importWorkbook};

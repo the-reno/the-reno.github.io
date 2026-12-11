@@ -1,5 +1,5 @@
 "use strict";
-const TrackerWire=(()=>{
+globalThis.TrackerWire=(()=>{
   function normalizeDemo(s){
     const used=new Set(),ids=[...s.companies.map(c=>c.id),...s.companies.flatMap(c=>(c.contacts||[]).map(p=>p.id)),...s.positions.map(p=>p[8]),...s.applications.map(a=>a[14])];
     let seq=ids.reduce((n,x)=>Math.max(n,Number(x)||0),Number(s.lastId)||0);

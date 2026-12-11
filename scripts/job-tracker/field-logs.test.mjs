@@ -5,7 +5,7 @@ import {onRequest} from "../../docs/job-tracker/functions/api/tracker.js";
 import {LocalD1} from "./local-d1.mjs";
 
 const db=new LocalD1(),origin="https://jobs.ronu.one",ctx=vm.createContext({Intl,Date,crypto,URL});
-for(const file of ["model","journal","log-fields","wire","sheets"])
+for(const file of ["codes","model","journal","log-fields","wire","sheets"])
   vm.runInContext(await readFile(new URL("../../docs/job-tracker/app/"+file+".js",import.meta.url),"utf8"),ctx);
 const [M,F,J,W,S]=vm.runInContext("[TrackerModel,TrackerLogFields,TrackerJournal,TrackerWire,TrackerSheets]",ctx);
 let cookie="",me,revision;
@@ -46,9 +46,9 @@ edit("Applications",p.id,"stage","Interview");await save();
 const saved=(await api()).workspace;
 const book=S.fromWorkspace(W.readWorkspace(saved)),logs=book[3];
 assert.deepEqual(Array.from(logs.columns.slice(0,5),c=>c.label),["Log ID","Field","From","To","Time (UTC)"]);
-const fieldRow=logs.rows.findIndex(r=>r[0]===String(event.seq)&&r[1]==="Status"),target=logs.targets[fieldRow];
+const fieldRow=logs.rows.findIndex(r=>r[0]===event.seq+".FL03"&&r[1]==="Status"),target=logs.targets[fieldRow];
 assert.equal(logs.rows[fieldRow][3],"Submitted");
-assert.ok(logs.rows.some(r=>r[0]===String(event.seq)&&r[1]==="Date submitted"));
+assert.ok(logs.rows.some(r=>r[0]===event.seq+".FL18"&&r[1]==="Date submitted"));
 assert.deepEqual([target.group,target.id,target.key],["Applications",p.id,"stage"]);
 const current=F.value(F.record(w,target.group,target.id),target.key);
 assert.equal(current,"Interview");
