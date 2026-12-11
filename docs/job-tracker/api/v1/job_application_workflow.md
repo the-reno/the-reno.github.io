@@ -13,6 +13,20 @@ Prepare a job application from the official posting to a ready to
 review submission, with a tailored resume, an updated tracker, and
 the final review and submit left to the user.
 
+## Scope: this website only
+
+- This skill works only through the Job Tracker Connector for
+  jobs.ronu.one, using the connected user's own credential. It can
+  reach only that user's own inbox and tracker on the website.
+- It does not require Google Drive, Gmail, or any other connected
+  account, and it must not read or write them.
+- Documents are optional and user-provided: if the user shares a
+  resume or another document (a link or a file they choose), use
+  only that document, only for the application they asked about.
+  Never go looking for documents in other accounts.
+- If a step would need access beyond the website and the documents
+  the user provided, stop and ask the user first.
+
 ## Your setup (filled in on install, never shared)
 
 - Master resume: [link or location]
