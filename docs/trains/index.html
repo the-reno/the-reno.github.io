@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Westfield Trains — ronu.one</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#17202a;--muted:#667085;--line:#d8dee6;--green:#178a4c;--red:#c0392b;--amber:#b7791f}
+@media(prefers-color-scheme:dark){:root{--bg:#101418;--card:#171d24;--text:#edf2f7;--muted:#9aa7b4;--line:#2b3540}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header,main{max-width:1180px;margin:auto;padding:16px}h1{margin:.2em 0}.muted{color:var(--muted)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+button,input{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.side{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:hidden}
+h2{margin:.1em 0 .6em}h3{margin:1em 0 .4em;font-size:.95em;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.pill{font-size:.82em;border:1px solid var(--line);border-radius:99px;padding:1px 8px}.late{color:var(--red)}.ok{color:var(--green)}
+.map{position:relative;height:92px;margin:8px 0}.rail{position:absolute;left:4%;right:4%;top:44px;height:4px;background:var(--line);border-radius:4px}
+.station{position:absolute;top:40px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--muted);transform:translateX(-50%)}
+.station span{position:absolute;top:16px;left:50%;transform:translateX(-50%) rotate(-24deg);transform-origin:top left;font-size:10px;color:var(--muted);white-space:nowrap}
+.dot{position:absolute;top:28px;min-width:34px;text-align:center;transform:translateX(-50%);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:3px 6px;background:var(--amber)}
+.dot.ok{background:var(--green)}.dot.late{background:var(--red)}
+footer{max-width:1180px;margin:auto;padding:0 16px 28px;color:var(--muted);font-size:.9em}
+</style></head><body>
+<header><h1>Westfield trains</h1>
+<p class="muted">Westfield ⇄ New York · previous, live, and future trains</p>
+<div class="bar">
+<label>From <input id="from" type="time" value="00:00"></label>
+<label>To <input id="to" type="time" value="23:59"></label>
+<button id="preset-all">All day</button><button id="preset-commute">5 AM–8 PM</button>
+<button id="refresh">Refresh</button><span id="status" class="muted">Loading…</span>
+</div></header>
+<main class="grid">
+<section class="side" id="east"></section>
+<section class="side" id="west"></section>
+</main>
+<footer>Data obtained from NJ Transit and redistributed from this site's own server; not licensed by NJ Transit.
+Live data is cached briefly; if it is more than a minute old it may not be real time. Confirm critical travel with NJ Transit.</footer>
+<script>
+const WORKER_URL = "https://ronu-trains.rafatreno.workers.dev";
+const STATIONS = ["High Bridge","Annandale","Lebanon","White House","North Branch","Raritan","Somerville","Bridgewater","Bound Brook","Dunellen","Plainfield","Netherwood","Fanwood","Westfield","Garwood","Cranford","Roselle Park","Union","Newark Penn","New York Penn"];
+const $ = id => document.getElementById(id);
+const mins = iso => iso ? (+iso.slice(11,13))*60 + (+iso.slice(14,16)) : -1;
+const hhmm = iso => iso ? iso.slice(11,16) : "—";
+function inWindow(t){const f=$("from").value,t2=$("to").value,m=mins(t.scheduled);
+  const a=(+f.slice(0,2))*60+(+f.slice(3,5)), b=(+t2.slice(0,2))*60+(+t2.slice(3,5));
+  return m>=a && m<=b;}
+function delay(t){if(t.cancelled)return '<span class="late">cancelled</span>';
+  if(t.delaySeconds==null)return '<span class="muted">scheduled</span>';
+  const m=Math.round(t.delaySeconds/60);
+  return m<=1?'<span class="ok">on time</span>':`<span class="late">${m} min late</span>`;}
+function rows(list){list=list.filter(inWindow);
+  return list.length?`<table>${list.map(t=>`<tr><td><b>${t.train}</b></td><td>${hhmm(t.scheduled)}</td><td>${hhmm(t.estimated)}</td><td>${t.destination||""}</td><td>${delay(t)}</td></tr>`).join("")}</table>`:'<p class="muted">None in window.</p>';}
+function map(side,dir){const live=side.live.filter(inWindow);
+  const stations=STATIONS.map((s,i)=>`<div class="station" style="left:${4+i*(92/(STATIONS.length-1))}%"><span>${s}</span></div>`).join("");
+  const dots=live.map((t,i)=>{ // Position by next station when known, else spread near Westfield.
+    let idx=STATIONS.findIndex(s=>t.gps?.nextStation && s.toLowerCase().includes(t.gps.nextStation.toLowerCase().slice(0,6)));
+    if(idx<0)idx=13; const left=4+idx*(92/(STATIONS.length-1))+(dir==="west"?2:-2);
+    const cls=t.cancelled||(t.delaySeconds>60)?"late":t.delaySeconds!=null?"ok":"";
+    return `<div class="dot ${cls}" style="left:${left}%;top:${18+(i%2)*34}px" title="${t.train} ${t.gps?.nextStation||""}">${t.train}</div>`;}).join("");
+  return `<div class="map"><div class="rail"></div>${stations}${dots}</div>`;}
+function render(el,title,side,dir){el.innerHTML=`<h2>${title}</h2><h3>Previous</h3>${rows(side.previous)}<h3>Live</h3>${map(side,dir)}${rows(side.live)}<h3>Future</h3>${rows(side.future)}`;}
+let board=null;
+function draw(){if(!board)return;render($("east"),"Westfield → New York",board.eastbound,"east");
+  render($("west"),"New York → Westfield",board.westbound,"west");}
+async function load(){ $("status").textContent="Loading…";
+  try{const r=await fetch(`${WORKER_URL}/api/board?station=WF`);board=await r.json();
+    $("status").textContent=board.source==="live"
+      ?`Live · updated ${new Date(board.generatedAt).toLocaleTimeString()}${board.cached?" (cached)":""}`
+      :"Live data unavailable · showing no trains rather than estimates";
+  }catch(e){board={eastbound:{previous:[],live:[],future:[]},westbound:{previous:[],live:[],future:[]}};
+    $("status").textContent="Could not reach live data service.";}
+  draw();}
+$("preset-all").onclick=()=>{$("from").value="00:00";$("to").value="23:59";draw();};
+$("preset-commute").onclick=()=>{$("from").value="05:00";$("to").value="20:00";draw();};
+$("from").onchange=draw;$("to").onchange=draw;$("refresh").onclick=load;
+load();setInterval(load,60000);
+</script></body></html>
