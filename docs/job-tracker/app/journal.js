@@ -24,13 +24,13 @@ globalThis.TrackerJournal=(()=>{
     const diff={};
     for(const key of fields[group]){
       const value=record[key];
-      if(value!=null&&value!==""&&value!==false)diff[key]=removed?{from:value,to:""}:{from:"",to:value};
+      if(value!=null&&value!==""||key==="archived")diff[key]=removed?{from:value??false,to:""}:{from:"",to:value??false};
     }
     return diff;
   }
   function changes(before,after,action={}){
     const events=[];
-    for(const group of Object.keys(fields)){
+    for(const group of ["Companies","Contacts","Applications"]){
       const previous=new Map(before[group].map(r=>[String(r.id),r]));
       for(const r of after[group]){
         const id=String(r.id),old=previous.get(id);
@@ -68,7 +68,7 @@ globalThis.TrackerJournal=(()=>{
       events.push({...event(action.type,action.note||action.type,group,r,group==="Applications"),occurredAt:action.occurredAt});
     }else if(action.kind==="import"||action.kind==="export"||action.kind==="backup"){
       const type={import:"Browser records imported",export:"Excel exported",backup:"Workspace downloaded"}[action.kind];
-      events.push({type,summary:type,step:false,changes:{}});
+      events.push({type,summary:type,step:false,changes:{},meta:action.workbook?{workbook:action.workbook}:{}});
     }
     return events;
   }
@@ -86,7 +86,7 @@ globalThis.TrackerJournal=(()=>{
   }
   function addLocal(w,events,now=new Date().toISOString()){
     let seq=(w.logs||[]).reduce((n,e)=>Math.max(n,e.seq||0),0);
-    w.logs=(w.logs||[]).concat(events.map(e=>({...e,seq:++seq,occurredAt:e.occurredAt||now,recordedAt:now})));
+    w.logs=(w.logs||[]).concat(events.map(e=>({...globalThis.TrackerCodes.tag(e),seq:++seq,occurredAt:e.occurredAt||now,recordedAt:now})));
   }
   return {manualTypes,fields,label,collections,changes,legacy,legacyType,addLocal};
 })();

@@ -2,7 +2,8 @@
 const detailLogMode=new Map();
 function positionLogs(id){
   const all=detailLogMode.get(id)==="all";
-  const entries=(db.logs||[]).filter(e=>String(e.applicationId)===String(id)&&(all||e.step)).sort((a,b)=>b.seq-a.seq);
+  const matching=(db.logs||[]).filter(e=>String(e.applicationId)===String(id));
+  const entries=all?matching.sort((a,b)=>b.seq-a.seq):TrackerCodes.timeline(matching);
   const rows=entries.slice(0,40).map(e=>{
     const when=!e.occurredAt?"Date unknown":e.occurredAt.length===10?day(e.occurredAt,true):new Date(e.occurredAt).toLocaleString();
     return `<li><span class="minor">${esc(when)}</span><br>${esc(e.summary)}</li>`;

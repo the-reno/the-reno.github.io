@@ -1,7 +1,7 @@
 /* Shared records and filters for the tracker. */
 (function (root) {
   "use strict";
-  const stages = ["Mapped","Found","Resume Tailored","Application Prepared","Ready to Submit","Submitted","Interview","Offer","Closed"];
+  const stages = root.TrackerCodes.definitions.statuses.map(([,label])=>label);
   const badge = ["mapped","found","resume","prepared","ready","submitted","interview","offer","closed"];
   const defaultPrefs = () => ({stages:null,companies:null,areas:null,query:"",from:"",to:"",
     columns:["company","stage","found"],sort:"newest",deadlineFrom:"",deadlineTo:"",archive:"all",widths:{},text:{},publishedFrom:"",publishedTo:"",dueFrom:"",dueTo:""});
@@ -259,7 +259,7 @@
     for(const key of ["published","deadline"]) if(result[key]&&!validDay(result[key])) delete result[key];
     return result;
   }
-  const model={stages,badge,defaultPrefs,copy,clean,norm,id,localDay,validDay,url,emptyWorkspace,sampleWorkspace,company,application,position,stageOf,areaOf,
+  const model={stages,badge,defaultPrefs,copy,clean,norm,id,localDay,validDay,url,linkIdentity,emptyWorkspace,sampleWorkspace,company,application,position,stageOf,areaOf,
     saveCompany,saveContact,savePosition,startApplication,updateApplication,sortSpec,filteredContacts,filteredPositions,parsePosting};
   root.TrackerModel=model;
   if(typeof module!=="undefined"&&module.exports)module.exports=model;

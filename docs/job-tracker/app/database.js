@@ -47,11 +47,11 @@ function databaseHeader(sheet,state){
 function renderDatabase(){
   const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
   const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
-  return `<div class="database">${toolbar("Database",null,btn("Export to Excel","export-excel","primary"))}
-    <p class="db-note">${sheet.name==="Logs"?"Select a value in To to update its record. Changes made together share a Log ID.":"Excel includes all four sheets and all records."}</p>
+  return `<div class="database">${toolbar("Database",null,importControls())}
+    <p class="db-note">${sheet.name==="Logs"?"Select a linked value in To to update its record. Changes saved together share an Event ID.":"Excel includes all records, plus Codes and Fields for reference."}</p>
     <section class="card db-book">
       <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
-        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"],["fields","Field changes"],["system","System events"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
           <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
       ${sheet.name==="Logs"?`<div id="log-date-range" class="log-tools" ${state.open?"":"hidden"}><label>From <input type="date" id="logs-from" value="${esc(state.from)}"></label><label>To <input type="date" id="logs-to" value="${esc(state.to)}"></label></div>`:""}
       <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
@@ -72,20 +72,49 @@ function resizeDatabaseColumn(index,width){
   const sheet=currentSheet();
   sheetSettings(sheet.name).widths.set(sheet.columns[index].label,width);sizeDatabaseTable();
 }
+function stepSheet(sheet,steps){
+  const col=name=>sheet.columns.findIndex(c=>c.label===name);
+  const event=col("Event ID"),field=col("Field code"),to=col("To"),details=col("Details");
+  return {...sheet,rows:sheet.rows.map(row=>{
+    const step=steps.get(row[event]);
+    if(!step)return row;
+    const key=TrackerCodes.fields.find(f=>f.code===row[field])?.key;
+    const copy=row.slice();
+    copy[details]=step.summary;
+    if(key&&step.changes[key])copy[to]=step.changes[key].to;
+    return copy;
+  })};
+}
+const visibleSheets=new WeakMap();
 function paintDatabaseRows(){
   const table=$("db-table");if(!table)return;
-  const sheet=currentSheet(),state=sheetSettings(sheet.name);
+  const original=currentSheet(),state=sheetSettings(original.name);
+  const steps=state.mode==="steps"?new Map(TrackerCodes.timeline(db.logs||[]).map(e=>[String(e.seq),e])):null;
+  const sheet=steps?stepSheet(original,steps):original;
+  visibleSheets.set(table,sheet);
   const filters=sheet.columns.map((c,i)=>[i,M.norm(state.filters.get(c.label))]).filter(([,term])=>term);
   const rows=[];
   const stepCol=sheet.columns.findIndex(c=>c.label==="Application step");
   const dateCol=sheet.columns.findIndex(c=>c.label==="Time (UTC)");
+  const eventCol=sheet.columns.findIndex(c=>c.label==="Event ID"),codeCol=sheet.columns.findIndex(c=>c.label==="Event code");
+  const fieldCol=sheet.columns.findIndex(c=>c.label==="Field code"),shown=new Set();
   sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
     if(sheet.name==="Logs"){
       const date=String(sheet.rows[idx][dateCol]||"").slice(0,10);
-      if((state.mode==="steps"&&!sheet.rows[idx][stepCol])||(state.from&&date<state.from)||(state.to&&date>state.to))return;
+      const row=sheet.rows[idx],eventId=row[eventCol];
+      if(steps&&(!row[stepCol]||!steps.has(eventId)))return;
+      if(state.mode==="fields"&&!row[fieldCol])return;
+      if(state.mode==="system"&&!/^EV3[0-8]$/.test(row[codeCol]))return;
+      if((state.from&&date<state.from)||(state.to&&date>state.to))return;
     }
-    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])).includes(term))))rows.push([idx,sortIndex+2]);
+    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])).includes(term)))){
+      const eventId=sheet.rows[idx][eventCol];
+      if(steps&&shown.has(eventId))return;
+      if(steps)shown.add(eventId);
+      rows.push([idx,sortIndex+2]);
+    }
   });
+  if(steps&&!state.sort)rows.sort(([i],[j])=>String(sheet.rows[j][dateCol]).localeCompare(sheet.rows[i][dateCol])||i-j);
   state.page=Math.min(state.page,Math.max(0,Math.ceil(rows.length/databasePageSize)-1));
   const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
   const markup=visible.map(([idx,number],r)=>`<tr data-db-record="${idx}" data-db-row="${number}"><th scope="row" class="db-row-num">${number}</th>${sheet.rows[idx].map((value,i)=>{
@@ -112,7 +141,7 @@ function paintDatabaseRows(){
   $("db-scroll").scrollTop=0;
 }
 function inspectDatabaseCell(cell){
-  const sheet=currentSheet(),row=cell.parentElement,index=Number(cell.dataset.dbCell);
+  const sheet=visibleSheets.get($("db-table"))||currentSheet(),row=cell.parentElement,index=Number(cell.dataset.dbCell);
   const old=$("db-table").querySelector('td[tabindex="0"]');
   if(old){old.tabIndex=-1;old.classList.remove("db-selected")}
   cell.tabIndex=0;cell.classList.add("db-selected");
@@ -136,11 +165,16 @@ async function exportDatabase(){
       const columns=sheet.columns.map(c=>state.widths.has(c.label)?{...c,width:Math.max(8,Math.round((state.widths.get(c.label)-22)/7))}:c);
       return {...sheet,columns,rows:sheetOrder(sheet,state).map(i=>sheet.rows[i])};
     });
-    const blob=TrackerExcel.toBlob(sheets,sheets.findIndex(s=>s.name===databaseSheet));
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download="job-tracker-"+(serverUser?"":"demo-")+M.localDay()+".xlsx";
-    document.body.append(link);link.click();link.remove();mutate(()=>{},null,{kind:"export"});if(!serverUser)refreshVisibleLogs();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }catch{notify("The Excel workbook could not be downloaded. Try again.")}
+    const workbook=crypto.randomUUID();
+    if(serverUser){
+      const owner=serverUser.id;
+      const result=await api({action:"workspaceEvent",userId:owner,operationId:workbook,revision:serverRevision,event:{kind:"export"}});
+      if(serverUser?.id!==owner)return;
+      db.logs=db.logs.concat(result.logs);databaseBooks.delete(db);
+    }else mutate(()=>{},null,{kind:"export",workbook});
+    downloadWorkbook(sheets,sheets.findIndex(s=>s.name===databaseSheet),workbook,"job-tracker-"+(serverUser?"":"demo-")+M.localDay());
+    refreshVisibleLogs();
+  }catch(e){notify(e.message||"The Excel workbook could not be downloaded. Try again.")}
 }
 
 document.addEventListener("click",event=>{

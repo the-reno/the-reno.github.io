@@ -1,7 +1,7 @@
 "use strict";
-const TrackerLogFields=(()=>{
+globalThis.TrackerLogFields=(()=>{
   const M=TrackerModel;
-  const outcomes=["Offer accepted","Offer declined","Not selected","Withdrawn","Position filled","Did not apply","Other"];
+  const outcomes=globalThis.TrackerCodes.definitions.outcomes.map(([,label])=>label);
   const dates=new Set(["found","published","deadline","submitted","followUp","lastChecked"]);
   const longText=new Set(["description","fitNotes","notes","nextStep"]);
   const applicationDetails=new Set(["stage","contactId","nextStep","followUp","submitted","outcome","resumeUrl","resumeName"]);
@@ -56,7 +56,13 @@ const TrackerLogFields=(()=>{
     if(choices&&!choices.some(([v])=>String(v)===text))throw Error("Choose an available value.");
     if(dates.has(key)&&(!M.validDay(text)||(key==="found"&&!text)))throw Error("Choose a valid date.");
     const next=key==="archived"?text==="true":text;
-    if(next===expected)return;
+    if(next===expected){
+      if(key==="stage"&&next==="Closed"&&outcome&&outcome!==r.outcome){
+        if(!outcomes.includes(outcome))throw Error("Choose a closing outcome.");
+        M.updateApplication(w,id,{outcome});
+      }
+      return;
+    }
     if(group==="Profile"){w.theme=next;return}
     if(group==="Companies"){M.saveCompany(w,{...r,[key]:next},id);return}
     if(group==="Contacts"){M.saveContact(w,{...r,[key]:next},id);return}

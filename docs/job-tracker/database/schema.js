@@ -1,3 +1,4 @@
+import {installCodes} from "./codes.js";
 // Each workspace belongs to one account. Child IDs are scoped to their owner.
 export const schema = `
 CREATE TABLE IF NOT EXISTS accounts (
@@ -125,7 +126,12 @@ async function installed(db){
 }
 async function migrate(db){
   const version=await installed(db);
-  if(version===4)return;
+  if(version===5)return;
+  if(version===4){
+    try{await db.batch(installCodes(db))}
+    catch(e){if(await installed(db)!==5)throw e}
+    return;
+  }
   if(![0,1,2,3].includes(version))throw Error('Unsupported tracker schema');
   const archive=version===2?[
     'ALTER TABLE chat_conversations RENAME TO archived_chat_conversations',
@@ -135,7 +141,8 @@ async function migrate(db){
   const ddl=(version===0?schema:'')+(version<3?preferencesSchema:'')+unifiedSchema;
   const sql=[...archive,...ddl.split(';').map(q=>q.trim()).filter(Boolean)];
   try{await db.batch(sql.map(q=>db.prepare(q)))}
-  catch(e){if(await installed(db)!==4)throw e}
+  catch(e){if((await installed(db))<4)throw e}
+  await migrate(db);
 }
 export async function initialize(db){
   if(!initialized.has(db))initialized.set(db,migrate(db).catch(e=>{initialized.delete(db);throw e}));

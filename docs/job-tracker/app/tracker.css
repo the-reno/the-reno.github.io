@@ -355,3 +355,14 @@ select.stage-select{field-sizing:content;min-width:6.5rem;background-image:linea
 
 .db-change{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:inherit}
 .log-field-controls{display:grid;gap:.7rem}.log-current{display:block;max-height:5.5rem;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--text)}
+
+.import-guide p,.more-fields p{margin:0 0 .7rem;line-height:1.45}
+.field input[type=file]{padding:.55rem;min-width:0;max-width:100%;font-size:.875rem}
+.import-errors{margin:0;padding-inline-start:1.35rem;overflow-wrap:anywhere}
+.import-errors li{margin-bottom:.8rem}
+.import-record{border-top:1px solid var(--border);padding:.6rem 0}
+.import-record summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.import-record table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:.5rem;font-size:.875rem}
+.import-record td,.import-record th{padding:.35rem;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap;border-bottom:1px solid var(--line)}
+.import-record th{font-weight:500;color:var(--muted)}
+.import-record thead{background:var(--panel)}

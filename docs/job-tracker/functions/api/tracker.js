@@ -1,6 +1,6 @@
 import {appendLogs,simpleEvent} from '../../database/journal.js';
 import {initialize} from '../../database/schema.js';
-import {Problem,loadAccount,saveAccount,workspaceEvent} from '../../database/state.js';
+import {Problem,loadAccount,saveAccount,workspaceEvent,importWorkbook} from '../../database/state.js';
 import {savePreference} from '../../database/preferences.js';
 
 const SITE='https://jobs.ronu.one';
@@ -116,6 +116,7 @@ export async function onRequest({request,env}){
     const session=await sessionFor(request,db,now);
     if(request.method==='GET')return send(session?await loadAccount(db,session,new URL(request.url).searchParams.get('format')==='4'?4:3):{user:null});
     const body=await readBody(request);
+    if(body.action==='workbook')return send(await importWorkbook(db,session,body,now));
     if(body.action==='workspaceEvent')return send(await workspaceEvent(db,session,body,now));
     if(body.action==='preference')return send(await savePreference(db,session,body,now));
     if(['chatHistory','chatSend','chatClear'].includes(body.action))return send({error:'This feature has been retired.'},410);
@@ -141,4 +142,3 @@ export async function onRequest({request,env}){
     return send({error:'Could not reach the database. Try again shortly.'},503);
   }
 }
-
