@@ -27,7 +27,7 @@ footer{max-width:1180px;margin:auto;padding:0 16px 28px;color:var(--muted);font-
 <label>From <input id="from" type="time" value="00:00"></label>
 <label>To <input id="to" type="time" value="23:59"></label>
 <button id="preset-all">All day</button><button id="preset-commute">5 AM–8 PM</button>
-<button id="refresh">Refresh</button><span id="status" class="muted">Loading…</span>
+<button id="refresh">Update</button><span id="status" class="muted">Loading…</span>
 </div></header>
 <main class="grid">
 <section class="side" id="east"></section>
@@ -62,16 +62,17 @@ function render(el,title,side,dir){el.innerHTML=`<h2>${title}</h2><h3>Previous</
 let board=null;
 function draw(){if(!board)return;render($("east"),"Westfield → New York",board.eastbound,"east");
   render($("west"),"New York → Westfield",board.westbound,"west");}
-async function load(){ $("status").textContent="Loading…";
+async function load(){ $("status").textContent="Loading…";$("refresh").disabled=true;
   try{const r=await fetch(`${WORKER_URL}/api/board?station=WF`);board=await r.json();
+    const at=new Date(board.generatedAt||Date.now()).toLocaleTimeString();
     $("status").textContent=board.source==="live"
-      ?`Live · updated ${new Date(board.generatedAt).toLocaleTimeString()}${board.cached?" (cached)":""}`
-      :"Live data unavailable · showing no trains rather than estimates";
+      ?`Live · last updated ${at}${board.cached?" (cached)":""} · click Update for latest`
+      :`Live data unavailable · last checked ${at} · showing no trains rather than estimates`;
   }catch(e){board={eastbound:{previous:[],live:[],future:[]},westbound:{previous:[],live:[],future:[]}};
-    $("status").textContent="Could not reach live data service.";}
-  draw();}
+    $("status").textContent=`Could not reach live data service · last checked ${new Date().toLocaleTimeString()}`;}
+  $("refresh").disabled=false;draw();}
 $("preset-all").onclick=()=>{$("from").value="00:00";$("to").value="23:59";draw();};
 $("preset-commute").onclick=()=>{$("from").value="05:00";$("to").value="20:00";draw();};
 $("from").onchange=draw;$("to").onchange=draw;$("refresh").onclick=load;
-load();setInterval(load,60000);
+load(); // Manual update only: fetch on load and on Update click, no auto-refresh.
 </script></body></html>
