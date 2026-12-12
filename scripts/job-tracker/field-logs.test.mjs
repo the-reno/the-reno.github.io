@@ -87,7 +87,10 @@ history.logs.push({seq:2000,type:"Earlier history",summary:"A note",occurredAt:"
   {seq:2002,type:"Appearance changed",changes:{theme:{from:"dark",to:"white"}},occurredAt:"2026-12-01T14:00:00.001Z"});
 const grid=S.fromWorkspace(history)[3],past=grid.rows.findIndex(r=>r[0]==="2000");
 assert.deepEqual(Array.from(grid.rows[past].slice(1,5)),["","","","2026-02-01"]);
-assert.equal(grid.targets[past],null);assert.equal(grid.targets[0].group,"Profile");
+const profile=grid.rows.findIndex(r=>r[0]==="2002"),description=grid.rows.findIndex(r=>r[0]==="2001");
+assert.equal(grid.targets[past],null);assert.equal(grid.targets[profile].group,"Profile");
+assert.ok(profile<description&&description<past);
+assert.ok(grid.rows.every((row,i)=>!i||grid.rows[i-1][4]>=row[4]));
 assert.equal(grid.columns[4].label,"Time (UTC)");
 assert.ok(grid.columns.some(c=>c.label==="To (2)"));
 assert.ok(grid.rows.length>originalCount+3);

@@ -57,7 +57,7 @@ function logSheet(w,logs,collections,firm,people,jobs){
         targets.push(key&&e.eventCode!=="EV04"&&subject&&TrackerLogFields.editable(group,key,record)?{...subject,key,seq:logId}:null);
       }
     }
-    const result=sheet("Logs",[["Log ID",10],["Field",19],["From",24],["To",24],["Time (UTC)",28],["Event type",23],["Position",31],
+    const result=sheet("Logs",[["Log ID",13],["Field",19],["From",24],["To",24],["Time (UTC)",28],["Event type",23],["Position",31],
       ["Company",25],["Contact",23],["Details",42],["Recorded (UTC)",28],["Application step",17,"boolean"],
       ["Application ID",18],["Company ID",18],["Contact ID",18],["Event ID",12],["Field code",14],["Source",25],["Correction ID",16],
       ["Event code",14],["Entity code",14],["Source code",14]],values);
@@ -76,7 +76,8 @@ function logSheet(w,logs,collections,firm,people,jobs){
 function fromWorkspace(w){
   const collections=TrackerJournal.collections(w),{Companies,Contacts,Applications}=collections;
   const firm=new Map(Companies.map(c=>[c.id,c.name])),people=new Map(Contacts.map(c=>[c.id,c.name])),jobs=new Map(Applications.map(a=>[a.id,a.title]));
-  const logs=(w.logs??TrackerJournal.legacy(w)).slice().sort((a,b)=>b.seq-a.seq);
+  const logs=(w.logs??TrackerJournal.legacy(w)).slice().sort((a,b)=>
+    String(b.occurredAt||"").localeCompare(a.occurredAt||"")||b.seq-a.seq);
   return [
     sheet("Applications",[
       ["Position",33],["Company",25],["Stage",20],["Area",21],["Location",23],["Date found",15,"date"],

@@ -111,8 +111,19 @@ function browserImport(){
     sample.contacts.filter(p=>p.companyId===c.id).forEach((p,j)=>people.set(p.id,String(firm.contacts[j].id)));
   });
   sample.positions.forEach((p,i)=>jobs.set(p.id,String(wire.positions[i][8])));
-  const history=sample.logs.map(e=>({type:e.type,summary:e.summary,step:e.step,occurredAt:e.occurredAt,changes:e.changes||{},
-    applicationId:jobs.get(e.applicationId)||"",companyId:firms.get(e.companyId)||"",contactId:people.get(e.contactId)||""}));
+  // The account creates its own initial records. Keep the prior activity and translate linked field values too.
+  const history=sample.logs.filter(e=>!e.meta?.demoBaseline).map(e=>{
+    const changes=M.copy(e.changes||{});
+    for(const [key,ids] of [["companyId",firms],["contactId",people]]){
+      if(!changes[key])continue;
+      for(const dir of ["from","to"]){
+        const ref=changes[key][dir];
+        if(ref)changes[key][dir]=ids.get(String(ref))||ref;
+      }
+    }
+    return {type:e.type,summary:e.summary,step:e.step,occurredAt:e.occurredAt,changes,
+      applicationId:jobs.get(e.applicationId)||"",companyId:firms.get(e.companyId)||"",contactId:people.get(e.contactId)||""};
+  });
   return {imported,history};
 }
 

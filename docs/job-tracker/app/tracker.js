@@ -43,11 +43,10 @@ function loadDemo(){
   }catch{}
   return M.sampleWorkspace(demoId);
 }
+const demoStartedAt=new Date().toISOString();
 function demoWithLogs(){
   const w=loadDemo();
-  if(!Array.isArray(w.logs))w.logs=TrackerJournal.legacy(w);
-  const active=new Set(w.applications.map(a=>a.positionId));
-  for(const p of w.positions)if(!active.has(p.id))w.applications.push({id:"app-"+p.id,positionId:p.id,stage:"Mapped",updated:p.found||"",history:[]});
+  if(TrackerJournal.prepareDemo(w,demoStartedAt))writeLocal("data."+demoId,w);
   return w;
 }
 
@@ -410,7 +409,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("change",event=>{if(event.target.hasAttribute("data-theme-choice")){mutate(w=>{w.theme=event.target.value},"theme");applyTheme()}else if(event.target.id==="mobile-company")visitCompany(event.target.value);else if(event.target.dataset.recordField)handleRecordChange(event.target)});
   window.addEventListener("popstate",()=>{closePanelForm(false);if(routeView()==="database")databaseSheet=linkedWorksheet();setView(routeView(),false)});
   window.addEventListener("storage",event=>{
-    if(!serverUser&&ready&&event.key===storagePrefix+"data."+demoId){db=loadDemo();applyTheme();if(!panelForm)render()}
+    if(!serverUser&&ready&&event.key===storagePrefix+"data."+demoId){db=demoWithLogs();applyTheme();if(!panelForm)render()}
   });
   render();if(serverHost)void loadSession();
 });

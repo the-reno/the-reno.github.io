@@ -88,5 +88,58 @@ globalThis.TrackerJournal=(()=>{
     let seq=(w.logs||[]).reduce((n,e)=>Math.max(n,e.seq||0),0);
     w.logs=(w.logs||[]).concat(events.map(e=>({...globalThis.TrackerCodes.tag(e),seq:++seq,occurredAt:e.occurredAt||now,recordedAt:now})));
   }
-  return {manualTypes,fields,label,collections,changes,legacy,legacyType,addLocal};
+  // Only the built-in fixture has a known progression. Never infer someone’s past stages from notes.
+  function sampleLogs(w){
+    const data=collections(w),events=[];
+    const firstDay=data.Applications.map(a=>a.found).sort()[0]||"";
+    for(const group of ["Companies","Contacts"]){
+      for(const r of data[group]){
+        const name=singular[group]+" added";
+        events.push({...event(name,name+": "+r.name,group,r,false,initialOrRemovedFields(group,r)),occurredAt:firstDay});
+      }
+    }
+    const one=r=>({Companies:[],Contacts:[],Applications:r?[r]:[]});
+    for(const r of data.Applications){
+      let previous;
+      const stages=r.stage==="Mapped"?["Mapped"]:r.stage==="Found"?["Mapped","Found"]:["Mapped","Found",r.stage];
+      for(const stage of stages){
+        const current=stage===r.stage?r:{...r,stage,contactId:"",nextStep:"",followUp:"",outcome:"",submitted:""};
+        const [change]=changes(one(previous),one(current));
+        events.push({...change,occurredAt:stage===r.stage?r.updated:r.found});
+        previous=current;
+      }
+    }
+    // A stable sort keeps dependencies and same-day actions in their original order.
+    return events.sort((a,b)=>a.occurredAt.localeCompare(b.occurredAt)).map((e,i)=>({
+      ...globalThis.TrackerCodes.tag(e),seq:i+1,recordedAt:""
+    }));
+  }
+  function prepareDemo(w,now){
+    const C=globalThis.TrackerCodes;
+    const active=new Set(w.applications.map(a=>a.positionId));
+    for(const p of w.positions)if(!active.has(p.id))
+      w.applications.push({id:"app-"+p.id,positionId:p.id,stage:"Mapped",updated:p.found||"",history:[]});
+    if(!Array.isArray(w.logs))w.logs=legacy(w);
+    const covered=new Set();
+    for(const e of w.logs){
+      const code=C.eventCode(e);
+      if(code!=="EV01"&&code!=="EV04"&&code!=="EV39")continue;
+      const key=C.groupOf(e)+"/"+(e.applicationId||e.contactId||e.companyId);
+      if(code==="EV39")covered.delete(key);
+      else if(e.applicationId?e.changes?.title&&e.changes.companyId&&e.changes.stage:
+        e.changes?.name&&(!e.contactId||e.changes.companyId))covered.add(key);
+    }
+    const data=collections(w),missing=[];
+    for(const group of ["Companies","Contacts","Applications"]){
+      for(const r of data[group]){
+        if(covered.has(group+"/"+r.id))continue;
+        const name=group==="Applications"?r.title:r.name;
+        const entry=event("Starting snapshot","Starting snapshot · "+name,group,r,false,initialOrRemovedFields(group,r));
+        missing.push({...entry,eventCode:"EV04",sourceCode:"SR04",meta:{demoBaseline:true}});
+      }
+    }
+    if(missing.length)addLocal(w,missing,now);
+    return missing.length;
+  }
+  return {manualTypes,fields,label,collections,changes,legacy,legacyType,addLocal,sampleLogs,prepareDemo};
 })();

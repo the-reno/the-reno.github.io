@@ -10,6 +10,12 @@ Profile includes account access and Dark or White appearance. Dark is the defaul
 
 Database shows Applications, Companies, Contacts and Logs. Excel includes these four sheets, plus Codes and Fields for reference. Applications includes every position, including mapped and archived roles. Logs opens on All events in Database and Application steps in a position. Record a call, meeting, or another event with Add event. Each field change shows its Log ID, Field, From, To and UTC time. Fields changed together share an event ID. Select an editable To value or choose Change field to update an application, company, contact or appearance. The editor uses the current value, applies the usual record rules and appends the actual changes. Older entries retain their original values, even when a later correction starts from that entry. Manual and historical events retain their known time and details. The event time and the time it was recorded are separate. Column sorting carries over to Excel. Filters and pagination apply only on screen.
 
+### Demo history
+
+The built-in example records include linked company, contact and position creation, followed by sample status changes. Opening a previously saved demo adds one dated starting snapshot per record that lacks its own creation event or snapshot. Existing notes, log IDs, links and Excel export markers stay in place. A snapshot records what is known at migration time. The tracker leaves earlier values unknown unless they were already recorded.
+
+Logs opens with the most recent event time first. The event sequence breaks ties. Select **Starting values** to see creations and snapshots. A dash means there is no value to display. Exports, manual actions and older notes can have no field changes.
+
 ## Excel imports
 
 Open Database and choose **Import Excel** to download a blank template, or use **Export to Excel** to update existing records. Keep Codes with an exported workbook. It carries the export ID. Fields lists the editable columns and their rules.
@@ -43,4 +49,5 @@ node scripts/job-tracker/ui.test.mjs
 node scripts/job-tracker/logs.test.mjs
 node scripts/job-tracker/field-logs.test.mjs
 node scripts/job-tracker/import.test.mjs
+node scripts/job-tracker/demo-logs.test.mjs
 ```

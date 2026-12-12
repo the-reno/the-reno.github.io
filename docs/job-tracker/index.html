@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Track job positions from the first posting to the final decision. Keep companies, contacts, applications, and follow-ups together in your private workspace.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KNZNpnWwIFNZCBhAUiPVxem/1q5Joq7vpnCwREEV1Hs=' 'sha256-cuWonpv03UUSsJgh3wp9YdNi/kKjgcHH7tjE4yIeSrM=' 'sha256-pBEP84jiFXNuWkrWZOWE4fUJJlVSqPiggww6dsBKSeI=' 'sha256-fjGtJtEWQtc20CckWpgUlIZCZsTUDcQwXHWzLAVVn+I=' 'sha256-AKoV8hKuYW5/laAXFSMPPEojWxcW6JSK+wXOz/Jz2r8=' 'sha256-VM3aPR52u2KGgbq9q9ht/TjwHi8XpHkFRk14imR9Vrk=' 'sha256-6rrlj8RRgBRtWoxmlQKnFq0YLy2iDX4K2A7jxwyfnww=' 'sha256-8zRHmMFtzRHkWCCATszEOmF+NUuEjsbmiPKrOkR6JdM=' 'sha256-usOu1bNP6FMsq0SHRCoG653wNVAdf+prP7MUETjiZg0=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-EwU1STcskPkyz6cfvJ4z60kRKo7oP0YhGS8g8AyL920=' 'sha256-pX+W6FF4BBORPI1/ln5yBNaurOuxJE4/w6no8d8Fnvo=' 'sha256-+v6ZIgQrauV42yrlgzfSnjEnXjDuzUk9dha2nu61PbI=' 'sha256-wsGPGHWzVJehCEq1Yq4gRQwziSrv6A75Bjx/RV39u0c=' 'sha256-NIXzNKxvqW1wEzoK9SawoRI5UFt0Qse5oTtfviT3v4U=' 'sha256-LSvhKxlaYwKnMsXAjocppoD1UCSDZWxKr1OBxpWvYMc=' 'sha256-vtRTLTZkSALHFcUHCKuIgN9vHBA7H2xA0yeM1YxtldI='; style-src 'sha256-8Xinz1FTAfKsWIne3R9Ll9du9YXEChcWcY2y63sWZDY='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KNZNpnWwIFNZCBhAUiPVxem/1q5Joq7vpnCwREEV1Hs=' 'sha256-TP4sxjBCz4BmYP4fIQvrYitU4h/YQPNPchZ5JikDEmU=' 'sha256-Ge79WL3XiuYjX4Gup9Q7HFFPlU/Cf9eqSa+0UHEQpVc=' 'sha256-fjGtJtEWQtc20CckWpgUlIZCZsTUDcQwXHWzLAVVn+I=' 'sha256-AKoV8hKuYW5/laAXFSMPPEojWxcW6JSK+wXOz/Jz2r8=' 'sha256-GaTB7iMgwmT7KbdJYRX1wWzlgDjnMR43Fw2llvkt15s=' 'sha256-4qbH2AGeFsjpNgH8uEKzmqdQUxwEpao/aQt6PyUJUY8=' 'sha256-gPVnSLzOeyKzbaAFfEk6lgrg7bosQa9Ffyy08pU8QVo=' 'sha256-usOu1bNP6FMsq0SHRCoG653wNVAdf+prP7MUETjiZg0=' 'sha256-8yuA1uiGk7yTpeWbxFyRFoTcbFMvQvJZX2dAubk8P1g=' 'sha256-EwU1STcskPkyz6cfvJ4z60kRKo7oP0YhGS8g8AyL920=' 'sha256-pX+W6FF4BBORPI1/ln5yBNaurOuxJE4/w6no8d8Fnvo=' 'sha256-jcfDt8kObmT99T0ThYFXFsFLOj6GqcZCL01zIFh3cFo=' 'sha256-wsGPGHWzVJehCEq1Yq4gRQwziSrv6A75Bjx/RV39u0c=' 'sha256-NIXzNKxvqW1wEzoK9SawoRI5UFt0Qse5oTtfviT3v4U=' 'sha256-LSvhKxlaYwKnMsXAjocppoD1UCSDZWxKr1OBxpWvYMc=' 'sha256-Q2luYazzzXuaDL+m2md4rWKlqxhFVuTfa1aqHSnSrqU='; style-src 'sha256-8Xinz1FTAfKsWIne3R9Ll9du9YXEChcWcY2y63sWZDY='; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>Job Tracker</title>
   <style>/* The prototype uses the published tracker's palette and system typography. */
 :root{
@@ -691,11 +691,14 @@ globalThis.TrackerCodes=(()=>{
     for(const [pid,cid,title,area,location,found,stage,contactId,nextStep,followUp,description] of rows) {
       const firm=w.companies.find(c=>c.id===cid);
       w.positions.push({id:pid,companyId:cid,title,area,location,found,salary:"",url:"",deadline:"",description});
-      if(stage==="Mapped")continue;
+      if(stage==="Mapped"){
+        w.applications.push({id:"app-"+pid,positionId:pid,stage,updated:found,history:[]});
+        continue;
+      }
       const updated=pid==="p1"?"2026-12-10":found;
       const history=[{at:found,text:"Position saved at "+firm.name+"."},{at:found,text:"Application started."}];
       if(stage!=="Found")history.push({at:updated,text:"Stage set to "+stage+"."});
-      w.applications.push({id:"app-"+pid,positionId:pid,stage,updated,contactId,nextStep,followUp,history});
+      w.applications.push({id:"app-"+pid,positionId:pid,stage,updated,contactId,nextStep,followUp,history,outcome:stage==="Closed"?"Not selected":""});
     }
     if(kind==="jordan"){
       const allowed=new Set(["cedar","alder"]);
@@ -704,6 +707,7 @@ globalThis.TrackerCodes=(()=>{
       w.positions=w.positions.filter(p=>allowed.has(p.companyId));
       w.applications=w.applications.filter(a=>w.positions.some(p=>p.id===a.positionId));
     }
+    w.logs=root.TrackerJournal.sampleLogs(w);
     return w;
   }
   const company=(w,id)=>w.companies.find(c=>c.id===id);
@@ -781,7 +785,7 @@ globalThis.TrackerCodes=(()=>{
     if(stage==="Closed" && !clean(outcome)) throw Error("Choose a closing outcome.");
     const today=localDay();
     const record={id:id("a"),positionId,stage,updated:today,contactId:"",nextStep:"",followUp:"",
-      outcome:stage==="Closed"?clean(outcome):"",submitted:["Submitted","Interview","Offer"].includes(stage)?today:"",
+      outcome:stage==="Closed"?clean(outcome):"",submitted:stage==="Submitted"?today:"",
       history:[{at:today,text:"Application started at "+stage+(stage==="Closed"?" · "+outcome:"")+"."}]};
     w.applications.push(record);
     return {record,existing:false};
@@ -796,7 +800,7 @@ globalThis.TrackerCodes=(()=>{
     if(!validDay(followUp)) throw Error("Choose a valid follow-up date.");
     const changed=a.stage!==values.stage,today=localDay(),outcome=values.stage==="Closed"?clean(values.outcome):"";
     if(changed && values.stage==="Closed" && !outcome) throw Error("Choose a closing outcome.");
-    const resumeUrl=url(values.resumeUrl),submitted=clean(values.submitted) || (changed && ["Submitted","Interview","Offer"].includes(values.stage)?today:"");
+    const resumeUrl=url(values.resumeUrl),submitted=clean(values.submitted) || (changed && values.stage==="Submitted"?today:"");
     if(!validDay(submitted)) throw Error("Choose a valid submission date.");
     const fields={stage:values.stage,contactId,followUp,nextStep,outcome,resumeUrl,submitted};
     if(Object.entries(fields).every(([key,v])=>(a[key]||"")===v)) return a;
@@ -973,7 +977,60 @@ globalThis.TrackerJournal=(()=>{
     let seq=(w.logs||[]).reduce((n,e)=>Math.max(n,e.seq||0),0);
     w.logs=(w.logs||[]).concat(events.map(e=>({...globalThis.TrackerCodes.tag(e),seq:++seq,occurredAt:e.occurredAt||now,recordedAt:now})));
   }
-  return {manualTypes,fields,label,collections,changes,legacy,legacyType,addLocal};
+  // Only the built-in fixture has a known progression. Never infer someone’s past stages from notes.
+  function sampleLogs(w){
+    const data=collections(w),events=[];
+    const firstDay=data.Applications.map(a=>a.found).sort()[0]||"";
+    for(const group of ["Companies","Contacts"]){
+      for(const r of data[group]){
+        const name=singular[group]+" added";
+        events.push({...event(name,name+": "+r.name,group,r,false,initialOrRemovedFields(group,r)),occurredAt:firstDay});
+      }
+    }
+    const one=r=>({Companies:[],Contacts:[],Applications:r?[r]:[]});
+    for(const r of data.Applications){
+      let previous;
+      const stages=r.stage==="Mapped"?["Mapped"]:r.stage==="Found"?["Mapped","Found"]:["Mapped","Found",r.stage];
+      for(const stage of stages){
+        const current=stage===r.stage?r:{...r,stage,contactId:"",nextStep:"",followUp:"",outcome:"",submitted:""};
+        const [change]=changes(one(previous),one(current));
+        events.push({...change,occurredAt:stage===r.stage?r.updated:r.found});
+        previous=current;
+      }
+    }
+    // A stable sort keeps dependencies and same-day actions in their original order.
+    return events.sort((a,b)=>a.occurredAt.localeCompare(b.occurredAt)).map((e,i)=>({
+      ...globalThis.TrackerCodes.tag(e),seq:i+1,recordedAt:""
+    }));
+  }
+  function prepareDemo(w,now){
+    const C=globalThis.TrackerCodes;
+    const active=new Set(w.applications.map(a=>a.positionId));
+    for(const p of w.positions)if(!active.has(p.id))
+      w.applications.push({id:"app-"+p.id,positionId:p.id,stage:"Mapped",updated:p.found||"",history:[]});
+    if(!Array.isArray(w.logs))w.logs=legacy(w);
+    const covered=new Set();
+    for(const e of w.logs){
+      const code=C.eventCode(e);
+      if(code!=="EV01"&&code!=="EV04"&&code!=="EV39")continue;
+      const key=C.groupOf(e)+"/"+(e.applicationId||e.contactId||e.companyId);
+      if(code==="EV39")covered.delete(key);
+      else if(e.applicationId?e.changes?.title&&e.changes.companyId&&e.changes.stage:
+        e.changes?.name&&(!e.contactId||e.changes.companyId))covered.add(key);
+    }
+    const data=collections(w),missing=[];
+    for(const group of ["Companies","Contacts","Applications"]){
+      for(const r of data[group]){
+        if(covered.has(group+"/"+r.id))continue;
+        const name=group==="Applications"?r.title:r.name;
+        const entry=event("Starting snapshot","Starting snapshot · "+name,group,r,false,initialOrRemovedFields(group,r));
+        missing.push({...entry,eventCode:"EV04",sourceCode:"SR04",meta:{demoBaseline:true}});
+      }
+    }
+    if(missing.length)addLocal(w,missing,now);
+    return missing.length;
+  }
+  return {manualTypes,fields,label,collections,changes,legacy,legacyType,addLocal,sampleLogs,prepareDemo};
 })();
 </script>
 <script>"use strict";
@@ -1231,7 +1288,7 @@ globalThis.TrackerImport=(()=>{
   function originalFields(logs,marker){
     const original=new Map();
     if(marker)for(const e of logs){
-      if(e.seq<=marker.seq||e.meta?.historical)continue;
+      if(e.seq<=marker.seq||e.meta?.historical||e.meta?.demoBaseline)continue;
       const group=C.groupOf(e),id=e[refKeys[group]];
       for(const [key,diff] of Object.entries(e.changes||{})){
         const ref=[group,id,key].join("/");
@@ -1243,6 +1300,7 @@ globalThis.TrackerImport=(()=>{
   function lastBatch(logs){
     for(let i=logs.length-1;i>=0;i--){
       const e=logs[i];
+      if(e.meta?.demoBaseline)continue;
       if(e.eventCode==="EV35"&&e.meta?.batch)return e.meta.batch;
       if(C.groupOf(e)||e.eventCode==="EV38")return "";
     }
@@ -1345,7 +1403,7 @@ globalThis.TrackerImport=(()=>{
         pick(field,idCol,value);
       }
       if(group==="Applications"){
-        if(old&&has(row,"Updated")&&!same(typed("found",row.Updated),old.updated)&&!logs.some(e=>e.applicationId===id&&marker&&e.seq>marker.seq))
+        if(old&&has(row,"Updated")&&!same(typed("found",row.Updated),old.updated)&&!logs.some(e=>!e.meta?.demoBaseline&&e.applicationId===id&&marker&&e.seq>marker.seq))
           throw Error("Updated is set by the tracker.");
         if(old&&r.stage!=="Closed"&&old.stage==="Closed"&&r.outcome===old.outcome)r.outcome="";
       }
@@ -1383,7 +1441,7 @@ globalThis.TrackerImport=(()=>{
         check(v,"This field is required.");
       if(key==="companyId")check(byId(data.Companies,v),"Use a valid company ID.");
       if(key==="contactId"&&v)check(byId(data.Contacts,v),"Use a valid contact ID.");
-      const later=logs.filter(x=>x.seq>e.seq&&C.groupOf(x)===group&&x[refKeys[group]]===id&&has(x.changes||{},key));
+      const later=logs.filter(x=>!x.meta?.demoBaseline&&x.seq>e.seq&&C.groupOf(x)===group&&x[refKeys[group]]===id&&has(x.changes||{},key));
       check(!later.some(x=>x.meta?.corrects===logId),"This entry already has a correction. Edit its correction row.");
       check(!later.some(x=>x.seq>marker.seq),"This field changed after export. Review a fresh workbook.");
       const historical=e.meta?.historical||later.some(x=>!x.meta?.historical);
@@ -1498,11 +1556,10 @@ function loadDemo(){
   }catch{}
   return M.sampleWorkspace(demoId);
 }
+const demoStartedAt=new Date().toISOString();
 function demoWithLogs(){
   const w=loadDemo();
-  if(!Array.isArray(w.logs))w.logs=TrackerJournal.legacy(w);
-  const active=new Set(w.applications.map(a=>a.positionId));
-  for(const p of w.positions)if(!active.has(p.id))w.applications.push({id:"app-"+p.id,positionId:p.id,stage:"Mapped",updated:p.found||"",history:[]});
+  if(TrackerJournal.prepareDemo(w,demoStartedAt))writeLocal("data."+demoId,w);
   return w;
 }
 
@@ -1865,7 +1922,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("change",event=>{if(event.target.hasAttribute("data-theme-choice")){mutate(w=>{w.theme=event.target.value},"theme");applyTheme()}else if(event.target.id==="mobile-company")visitCompany(event.target.value);else if(event.target.dataset.recordField)handleRecordChange(event.target)});
   window.addEventListener("popstate",()=>{closePanelForm(false);if(routeView()==="database")databaseSheet=linkedWorksheet();setView(routeView(),false)});
   window.addEventListener("storage",event=>{
-    if(!serverUser&&ready&&event.key===storagePrefix+"data."+demoId){db=loadDemo();applyTheme();if(!panelForm)render()}
+    if(!serverUser&&ready&&event.key===storagePrefix+"data."+demoId){db=demoWithLogs();applyTheme();if(!panelForm)render()}
   });
   render();if(serverHost)void loadSession();
 });
@@ -1983,8 +2040,19 @@ function browserImport(){
     sample.contacts.filter(p=>p.companyId===c.id).forEach((p,j)=>people.set(p.id,String(firm.contacts[j].id)));
   });
   sample.positions.forEach((p,i)=>jobs.set(p.id,String(wire.positions[i][8])));
-  const history=sample.logs.map(e=>({type:e.type,summary:e.summary,step:e.step,occurredAt:e.occurredAt,changes:e.changes||{},
-    applicationId:jobs.get(e.applicationId)||"",companyId:firms.get(e.companyId)||"",contactId:people.get(e.contactId)||""}));
+  // The account creates its own initial records. Keep the prior activity and translate linked field values too.
+  const history=sample.logs.filter(e=>!e.meta?.demoBaseline).map(e=>{
+    const changes=M.copy(e.changes||{});
+    for(const [key,ids] of [["companyId",firms],["contactId",people]]){
+      if(!changes[key])continue;
+      for(const dir of ["from","to"]){
+        const ref=changes[key][dir];
+        if(ref)changes[key][dir]=ids.get(String(ref))||ref;
+      }
+    }
+    return {type:e.type,summary:e.summary,step:e.step,occurredAt:e.occurredAt,changes,
+      applicationId:jobs.get(e.applicationId)||"",companyId:firms.get(e.companyId)||"",contactId:people.get(e.contactId)||""};
+  });
   return {imported,history};
 }
 
@@ -2695,7 +2763,7 @@ function logSheet(w,logs,collections,firm,people,jobs){
         targets.push(key&&e.eventCode!=="EV04"&&subject&&TrackerLogFields.editable(group,key,record)?{...subject,key,seq:logId}:null);
       }
     }
-    const result=sheet("Logs",[["Log ID",10],["Field",19],["From",24],["To",24],["Time (UTC)",28],["Event type",23],["Position",31],
+    const result=sheet("Logs",[["Log ID",13],["Field",19],["From",24],["To",24],["Time (UTC)",28],["Event type",23],["Position",31],
       ["Company",25],["Contact",23],["Details",42],["Recorded (UTC)",28],["Application step",17,"boolean"],
       ["Application ID",18],["Company ID",18],["Contact ID",18],["Event ID",12],["Field code",14],["Source",25],["Correction ID",16],
       ["Event code",14],["Entity code",14],["Source code",14]],values);
@@ -2714,7 +2782,8 @@ function logSheet(w,logs,collections,firm,people,jobs){
 function fromWorkspace(w){
   const collections=TrackerJournal.collections(w),{Companies,Contacts,Applications}=collections;
   const firm=new Map(Companies.map(c=>[c.id,c.name])),people=new Map(Contacts.map(c=>[c.id,c.name])),jobs=new Map(Applications.map(a=>[a.id,a.title]));
-  const logs=(w.logs??TrackerJournal.legacy(w)).slice().sort((a,b)=>b.seq-a.seq);
+  const logs=(w.logs??TrackerJournal.legacy(w)).slice().sort((a,b)=>
+    String(b.occurredAt||"").localeCompare(a.occurredAt||"")||b.seq-a.seq);
   return [
     sheet("Applications",[
       ["Position",33],["Company",25],["Stage",20],["Area",21],["Location",23],["Date found",15,"date"],
@@ -3185,10 +3254,10 @@ function renderDatabase(){
   const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
   const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
   return `<div class="database">${toolbar("Database",null,importControls())}
-    <p class="db-note">${sheet.name==="Logs"?"Select a linked value in To to update its record. Changes saved together share an Event ID.":"Excel includes all records, plus Codes and Fields for reference."}</p>
+    <p class="db-note">${sheet.name==="Logs"?"Starting values have no previous value. Select a linked value in To to update its record.":"Excel includes all records, plus Codes and Fields for reference."}</p>
     <section class="card db-book">
       <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
-        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"],["fields","Field changes"],["system","System events"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"],["fields","Field changes"],["initial","Starting values"],["system","System events"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
           <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
       ${sheet.name==="Logs"?`<div id="log-date-range" class="log-tools" ${state.open?"":"hidden"}><label>From <input type="date" id="logs-from" value="${esc(state.from)}"></label><label>To <input type="date" id="logs-to" value="${esc(state.to)}"></label></div>`:""}
       <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
@@ -3235,29 +3304,36 @@ function paintDatabaseRows(){
   const dateCol=sheet.columns.findIndex(c=>c.label==="Time (UTC)");
   const eventCol=sheet.columns.findIndex(c=>c.label==="Event ID"),codeCol=sheet.columns.findIndex(c=>c.label==="Event code");
   const fieldCol=sheet.columns.findIndex(c=>c.label==="Field code"),shown=new Set();
+  const noteCol=sheet.columns.findIndex(c=>c.label==="Details");
+  function eventNote(row,i){
+    return sheet.columns[i].label==="Event type"&&row[codeCol]==="EV09"?row[noteCol]:"";
+  }
   sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
     if(sheet.name==="Logs"){
       const date=String(sheet.rows[idx][dateCol]||"").slice(0,10);
       const row=sheet.rows[idx],eventId=row[eventCol];
       if(steps&&(!row[stepCol]||!steps.has(eventId)))return;
       if(state.mode==="fields"&&!row[fieldCol])return;
+      if(state.mode==="initial"&&row[codeCol]!=="EV01"&&row[codeCol]!=="EV04")return;
       if(state.mode==="system"&&!/^EV3[0-8]$/.test(row[codeCol]))return;
       if((state.from&&date<state.from)||(state.to&&date>state.to))return;
     }
-    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])).includes(term)))){
+    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])+" "+eventNote(sheet.rows[idx],i)).includes(term)))){
       const eventId=sheet.rows[idx][eventCol];
       if(steps&&shown.has(eventId))return;
       if(steps)shown.add(eventId);
       rows.push([idx,sortIndex+2]);
     }
   });
-  if(steps&&!state.sort)rows.sort(([i],[j])=>String(sheet.rows[j][dateCol]).localeCompare(sheet.rows[i][dateCol])||i-j);
   state.page=Math.min(state.page,Math.max(0,Math.ceil(rows.length/databasePageSize)-1));
   const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
   const markup=visible.map(([idx,number],r)=>`<tr data-db-record="${idx}" data-db-row="${number}"><th scope="row" class="db-row-num">${number}</th>${sheet.rows[idx].map((value,i)=>{
+    const label=sheet.columns[i].label;
     const text=cellText(value),brief=text.length>180?text.slice(0,179)+"…":text;
-    const binding=sheet.columns[i].label==="To"&&sheet.targets?.[idx];
-    const content=binding?`<button type="button" tabindex="-1" class="link db-change" data-db-edit="${idx}" aria-label="Change ${esc(TrackerLogFields.label(binding.group,binding.key))} from log ${esc(binding.seq)}">${esc(brief||"Set value")}</button>`:esc(brief);
+    const empty=sheet.name==="Logs"&&!text&&["Field","From","To"].includes(label);
+    const note=eventNote(sheet.rows[idx],i);
+    const binding=label==="To"&&sheet.targets?.[idx];
+    const content=binding?`<button type="button" tabindex="-1" class="link db-change" data-db-edit="${idx}" aria-label="Change ${esc(TrackerLogFields.label(binding.group,binding.key))} from log ${esc(binding.seq)}">${esc(brief||"Set value")}</button>`:empty?'<span class="minor">—</span>':note?'<span title="'+esc(brief+' · '+note)+'">'+esc(note)+'</span>':esc(brief);
     return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${content}</td>`;
   }).join("")}</tr>`).join("");
   table.tBodies[0].innerHTML=markup||`<tr><td class="db-empty" colspan="${sheet.columns.length+1}">${sheet.rows.length?"No matching rows.":"No records yet."}</td></tr>`;

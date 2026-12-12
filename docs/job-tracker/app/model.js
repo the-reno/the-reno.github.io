@@ -73,11 +73,14 @@
     for(const [pid,cid,title,area,location,found,stage,contactId,nextStep,followUp,description] of rows) {
       const firm=w.companies.find(c=>c.id===cid);
       w.positions.push({id:pid,companyId:cid,title,area,location,found,salary:"",url:"",deadline:"",description});
-      if(stage==="Mapped")continue;
+      if(stage==="Mapped"){
+        w.applications.push({id:"app-"+pid,positionId:pid,stage,updated:found,history:[]});
+        continue;
+      }
       const updated=pid==="p1"?"2026-12-10":found;
       const history=[{at:found,text:"Position saved at "+firm.name+"."},{at:found,text:"Application started."}];
       if(stage!=="Found")history.push({at:updated,text:"Stage set to "+stage+"."});
-      w.applications.push({id:"app-"+pid,positionId:pid,stage,updated,contactId,nextStep,followUp,history});
+      w.applications.push({id:"app-"+pid,positionId:pid,stage,updated,contactId,nextStep,followUp,history,outcome:stage==="Closed"?"Not selected":""});
     }
     if(kind==="jordan"){
       const allowed=new Set(["cedar","alder"]);
@@ -86,6 +89,7 @@
       w.positions=w.positions.filter(p=>allowed.has(p.companyId));
       w.applications=w.applications.filter(a=>w.positions.some(p=>p.id===a.positionId));
     }
+    w.logs=root.TrackerJournal.sampleLogs(w);
     return w;
   }
   const company=(w,id)=>w.companies.find(c=>c.id===id);
@@ -163,7 +167,7 @@
     if(stage==="Closed" && !clean(outcome)) throw Error("Choose a closing outcome.");
     const today=localDay();
     const record={id:id("a"),positionId,stage,updated:today,contactId:"",nextStep:"",followUp:"",
-      outcome:stage==="Closed"?clean(outcome):"",submitted:["Submitted","Interview","Offer"].includes(stage)?today:"",
+      outcome:stage==="Closed"?clean(outcome):"",submitted:stage==="Submitted"?today:"",
       history:[{at:today,text:"Application started at "+stage+(stage==="Closed"?" · "+outcome:"")+"."}]};
     w.applications.push(record);
     return {record,existing:false};
@@ -178,7 +182,7 @@
     if(!validDay(followUp)) throw Error("Choose a valid follow-up date.");
     const changed=a.stage!==values.stage,today=localDay(),outcome=values.stage==="Closed"?clean(values.outcome):"";
     if(changed && values.stage==="Closed" && !outcome) throw Error("Choose a closing outcome.");
-    const resumeUrl=url(values.resumeUrl),submitted=clean(values.submitted) || (changed && ["Submitted","Interview","Offer"].includes(values.stage)?today:"");
+    const resumeUrl=url(values.resumeUrl),submitted=clean(values.submitted) || (changed && values.stage==="Submitted"?today:"");
     if(!validDay(submitted)) throw Error("Choose a valid submission date.");
     const fields={stage:values.stage,contactId,followUp,nextStep,outcome,resumeUrl,submitted};
     if(Object.entries(fields).every(([key,v])=>(a[key]||"")===v)) return a;
