@@ -85,7 +85,7 @@ globalThis.TrackerImport=(()=>{
   function originalFields(logs,marker){
     const original=new Map();
     if(marker)for(const e of logs){
-      if(e.seq<=marker.seq||e.meta?.historical)continue;
+      if(e.seq<=marker.seq||e.meta?.historical||e.meta?.demoBaseline)continue;
       const group=C.groupOf(e),id=e[refKeys[group]];
       for(const [key,diff] of Object.entries(e.changes||{})){
         const ref=[group,id,key].join("/");
@@ -97,6 +97,7 @@ globalThis.TrackerImport=(()=>{
   function lastBatch(logs){
     for(let i=logs.length-1;i>=0;i--){
       const e=logs[i];
+      if(e.meta?.demoBaseline)continue;
       if(e.eventCode==="EV35"&&e.meta?.batch)return e.meta.batch;
       if(C.groupOf(e)||e.eventCode==="EV38")return "";
     }
@@ -199,7 +200,7 @@ globalThis.TrackerImport=(()=>{
         pick(field,idCol,value);
       }
       if(group==="Applications"){
-        if(old&&has(row,"Updated")&&!same(typed("found",row.Updated),old.updated)&&!logs.some(e=>e.applicationId===id&&marker&&e.seq>marker.seq))
+        if(old&&has(row,"Updated")&&!same(typed("found",row.Updated),old.updated)&&!logs.some(e=>!e.meta?.demoBaseline&&e.applicationId===id&&marker&&e.seq>marker.seq))
           throw Error("Updated is set by the tracker.");
         if(old&&r.stage!=="Closed"&&old.stage==="Closed"&&r.outcome===old.outcome)r.outcome="";
       }
@@ -237,7 +238,7 @@ globalThis.TrackerImport=(()=>{
         check(v,"This field is required.");
       if(key==="companyId")check(byId(data.Companies,v),"Use a valid company ID.");
       if(key==="contactId"&&v)check(byId(data.Contacts,v),"Use a valid contact ID.");
-      const later=logs.filter(x=>x.seq>e.seq&&C.groupOf(x)===group&&x[refKeys[group]]===id&&has(x.changes||{},key));
+      const later=logs.filter(x=>!x.meta?.demoBaseline&&x.seq>e.seq&&C.groupOf(x)===group&&x[refKeys[group]]===id&&has(x.changes||{},key));
       check(!later.some(x=>x.meta?.corrects===logId),"This entry already has a correction. Edit its correction row.");
       check(!later.some(x=>x.seq>marker.seq),"This field changed after export. Review a fresh workbook.");
       const historical=e.meta?.historical||later.some(x=>!x.meta?.historical);

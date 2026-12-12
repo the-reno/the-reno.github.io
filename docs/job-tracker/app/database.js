@@ -48,10 +48,10 @@ function renderDatabase(){
   const book=databaseBook(),sheet=currentSheet(),state=sheetSettings(sheet.name);
   const tabs=book.map(({name})=>`<button type="button" role="tab" id="db-tab-${name}" aria-controls="db-panel" aria-selected="${name===sheet.name}" tabindex="${name===sheet.name?0:-1}" data-db-sheet="${name}">${name}</button>`).join("");
   return `<div class="database">${toolbar("Database",null,importControls())}
-    <p class="db-note">${sheet.name==="Logs"?"Select a linked value in To to update its record. Changes saved together share an Event ID.":"Excel includes all records, plus Codes and Fields for reference."}</p>
+    <p class="db-note">${sheet.name==="Logs"?"Starting values have no previous value. Select a linked value in To to update its record.":"Excel includes all records, plus Codes and Fields for reference."}</p>
     <section class="card db-book">
       <div class="db-sheet-bar"><div class="db-tabs" role="tablist" aria-label="Worksheets">${tabs}</div>
-        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"],["fields","Field changes"],["system","System events"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
+        <div class="actions db-tools">${sheet.name==="Logs"?`<label class="db-show">Show <select id="logs-show">${opts([["all","All events"],["steps","Application steps"],["fields","Field changes"],["initial","Starting values"],["system","System events"]],state.mode)}</select></label>${btn("Change field","log-field","small")}${btn("Add event","log-event","small")}`:""}<span id="db-count" aria-live="polite"></span><button type="button" class="link" id="db-reset"${state.open?"":" hidden"}>Reset</button>
           <button type="button" class="btn small" id="db-toggle" aria-controls="db-filters" aria-expanded="${state.open}"><span class="sliders" aria-hidden="true"><i></i><i></i></span><span id="db-filter-label">Filters</span></button></div></div>
       ${sheet.name==="Logs"?`<div id="log-date-range" class="log-tools" ${state.open?"":"hidden"}><label>From <input type="date" id="logs-from" value="${esc(state.from)}"></label><label>To <input type="date" id="logs-to" value="${esc(state.to)}"></label></div>`:""}
       <div id="db-panel" role="tabpanel" aria-labelledby="db-tab-${sheet.name}">
@@ -98,29 +98,36 @@ function paintDatabaseRows(){
   const dateCol=sheet.columns.findIndex(c=>c.label==="Time (UTC)");
   const eventCol=sheet.columns.findIndex(c=>c.label==="Event ID"),codeCol=sheet.columns.findIndex(c=>c.label==="Event code");
   const fieldCol=sheet.columns.findIndex(c=>c.label==="Field code"),shown=new Set();
+  const noteCol=sheet.columns.findIndex(c=>c.label==="Details");
+  function eventNote(row,i){
+    return sheet.columns[i].label==="Event type"&&row[codeCol]==="EV09"?row[noteCol]:"";
+  }
   sheetOrder(sheet,state).forEach((idx,sortIndex)=>{
     if(sheet.name==="Logs"){
       const date=String(sheet.rows[idx][dateCol]||"").slice(0,10);
       const row=sheet.rows[idx],eventId=row[eventCol];
       if(steps&&(!row[stepCol]||!steps.has(eventId)))return;
       if(state.mode==="fields"&&!row[fieldCol])return;
+      if(state.mode==="initial"&&row[codeCol]!=="EV01"&&row[codeCol]!=="EV04")return;
       if(state.mode==="system"&&!/^EV3[0-8]$/.test(row[codeCol]))return;
       if((state.from&&date<state.from)||(state.to&&date>state.to))return;
     }
-    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])).includes(term)))){
+    if(filters.every(([i,term])=>(sheet.columns[i].label.endsWith(" ID")?M.norm(cellText(sheet.rows[idx][i]))===term:M.norm(cellText(sheet.rows[idx][i])+" "+eventNote(sheet.rows[idx],i)).includes(term)))){
       const eventId=sheet.rows[idx][eventCol];
       if(steps&&shown.has(eventId))return;
       if(steps)shown.add(eventId);
       rows.push([idx,sortIndex+2]);
     }
   });
-  if(steps&&!state.sort)rows.sort(([i],[j])=>String(sheet.rows[j][dateCol]).localeCompare(sheet.rows[i][dateCol])||i-j);
   state.page=Math.min(state.page,Math.max(0,Math.ceil(rows.length/databasePageSize)-1));
   const start=state.page*databasePageSize,visible=rows.slice(start,start+databasePageSize);
   const markup=visible.map(([idx,number],r)=>`<tr data-db-record="${idx}" data-db-row="${number}"><th scope="row" class="db-row-num">${number}</th>${sheet.rows[idx].map((value,i)=>{
+    const label=sheet.columns[i].label;
     const text=cellText(value),brief=text.length>180?text.slice(0,179)+"…":text;
-    const binding=sheet.columns[i].label==="To"&&sheet.targets?.[idx];
-    const content=binding?`<button type="button" tabindex="-1" class="link db-change" data-db-edit="${idx}" aria-label="Change ${esc(TrackerLogFields.label(binding.group,binding.key))} from log ${esc(binding.seq)}">${esc(brief||"Set value")}</button>`:esc(brief);
+    const empty=sheet.name==="Logs"&&!text&&["Field","From","To"].includes(label);
+    const note=eventNote(sheet.rows[idx],i);
+    const binding=label==="To"&&sheet.targets?.[idx];
+    const content=binding?`<button type="button" tabindex="-1" class="link db-change" data-db-edit="${idx}" aria-label="Change ${esc(TrackerLogFields.label(binding.group,binding.key))} from log ${esc(binding.seq)}">${esc(brief||"Set value")}</button>`:empty?'<span class="minor">—</span>':note?'<span title="'+esc(brief+' · '+note)+'">'+esc(note)+'</span>':esc(brief);
     return `<td tabindex="${r===0&&i===0?0:-1}" data-db-cell="${i}">${content}</td>`;
   }).join("")}</tr>`).join("");
   table.tBodies[0].innerHTML=markup||`<tr><td class="db-empty" colspan="${sheet.columns.length+1}">${sheet.rows.length?"No matching rows.":"No records yet."}</td></tr>`;
