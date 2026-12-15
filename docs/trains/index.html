@@ -35,7 +35,22 @@ tr.conn td:first-child{padding-left:34px}
 details{margin:10px 0}summary{cursor:pointer;color:var(--muted);font-weight:700;padding:6px 2px}
 footer{color:var(--muted);font-size:.85em}
 @media(max-width:640px){body{font-size:13px}table{min-width:600px}.toggle button{padding:7px 10px}}
+</style><style>body{background:#0d0e11}.shell{max-width:1068px;margin:20px auto 30px;border-top:1px solid #ff873b;background:var(--bg);padding:10px 0}
+.site-header,.site-footer{max-width:none;padding:0;font:13px "Segoe UI",Arial,sans-serif;background:#0d0e11;color:#bfc2c9}
+.site-header{border-bottom:1px solid #303136}.site-footer{border-top:1px solid #303136}
+.wrap{display:flex;align-items:center;justify-content:space-between;width:min(1068px,92%);margin:auto;min-height:78px}
+.wrap a{text-decoration:none;color:inherit}.wrap .brand{font-weight:600;font-size:24px;letter-spacing:-1.3px;color:#f0f0eb}.brand span,.wrap a:hover,.shell footer a{color:#ff873b}
+.nav{display:flex;gap:clamp(12px,2.7vw,34px)}.wrap .official{font-size:12px}.footer-inner{font-size:11px}.footer-inner .brand{font-size:16px;letter-spacing:-.6px}
+@media(max-width:780px){.header-inner{flex-wrap:wrap;padding:14px 0;gap:14px}.nav{order:3;width:100%;justify-content:space-between;font-size:12px;gap:4px}.shell{margin:10px auto;padding:3px 0}}
 </style></head><body>
+<header class="site-header">
+<div class="header-inner wrap">
+<a aria-label="Ronu.one home" class="brand" href="https://ronu.one/">ronu<span>.</span>one</a>
+<nav aria-label="Main sections" class="nav"><a href="https://ronu.one/" data-section="all">Explore</a><a href="https://ronu.one/section/triathlon/" data-section="triathlon">Triathlon</a><a href="https://ronu.one/section/science/" data-section="science">Science</a><a href="https://ronu.one/section/markets/" data-section="markets">Markets</a><a href="https://ronu.one/section/maker/" data-section="maker">Maker</a></nav>
+<a class="official" href="https://www.njtransit.com/dv-to" target="_blank" rel="noopener">DepartureVision ↗</a>
+</div>
+</header>
+<div class="shell">
 <header><div class="bar">
 <div class="toggle" role="tablist">
 <button id="toNY" class="on">To New York</button><button id="fromNY">From New York</button>
@@ -47,8 +62,10 @@ footer{color:var(--muted);font-size:.85em}
 <details id="prevWrap"><summary>Previous trains</summary><div id="prev"></div></details>
 <div class="board" id="board"></div>
 </main>
-<footer>Data obtained from NJ Transit and redistributed from this site's own server; not licensed by NJ Transit.
-Live data is cached briefly; if it is more than a minute old it may not be real time. Arrival times are estimates. Confirm critical travel with NJ Transit.</footer>
+<footer>Data obtained from <a href="https://www.njtransit.com/" target="_blank" rel="noopener">NJ Transit</a> and redistributed from this site's own server; not licensed by NJ Transit.
+Live data is cached briefly; if it is more than a minute old it may not be real time. Arrival times are estimates. Confirm critical travel with <a href="https://www.njtransit.com/dv-to" target="_blank" rel="noopener">NJ TRANSIT DepartureVision</a>.</footer>
+</div>
+<footer class="site-footer"><div class="footer-inner wrap"><a class="brand footer-brand" href="https://ronu.one/">ronu<span>.</span>one</a><p>Since 2022</p></div></footer>
 <script>
 const WORKER_URL = "https://ronu-trains.rafatreno.workers.dev";
 // Westfield -> New York Penn only (orange Raritan Valley segment)
