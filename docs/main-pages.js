@@ -17,9 +17,23 @@ function mainHero(pageId, {slide = false} = {}) {
   const copy = `<div class="index-copy"><${heading} class="index-title" id="${id}"${slide ? '' : ' tabindex="-1"'}>${esc(page.name)}<span>.</span></${heading}><p class="index-statement${page.breakSentence === false ? ' is-inline' : ''}">${esc(page.start)}<em>${esc(page.end)}</em></p>${introMarkup(page, {slide})}</div>`;
   if (pageId === 'maker' && !slide) {
     const images = MAKER_GALLERY.images.map(image => `<img src="${esc(image.src)}" alt="${esc(image.alt)}" width="${esc(image.width)}" height="${esc(image.height)}" decoding="async" draggable="false">`).join('');
-    return `<div class="maker-hero">${copy}<div class="maker-billboard" role="group" aria-label="Three night scenes"><div class="maker-billboard-art">${images}</div></div></div>`;
+    return `<div class="maker-hero">${copy}<div class="maker-billboard" role="group" aria-label="Three night scenes"><div class="maker-billboard-art">${images}</div></div></div>${makerGame(page.game)}`;
   }
   return copy;
+}
+function makerGame(game) {
+  if (!game) return '';
+  const cards = game.cards.map(card => `<img src="${esc(card.src)}" alt="${esc(card.alt)}" width="240" height="360" decoding="async">`).join('');
+  return `<section class="page-collection maker-games" id="afterglow" aria-labelledby="maker-games-title">
+  <h2 class="collection-heading" id="maker-games-title">${esc(game.heading)}</h2>
+  <article class="maker-game" aria-labelledby="maker-game-title">
+    <h3 id="maker-game-title"><span aria-hidden="true">✦</span> ${esc(game.title)}</h3>
+    <p>${esc(game.intro)}</p>
+    <p>${esc(game.example)}</p>
+    <div class="maker-game-cards">${cards}</div>
+    <div class="maker-game-actions"><a href="${esc(game.url)}">${esc(game.action)} ${arrow}</a><span>${esc(game.players)}</span></div>
+  </article>
+</section>`;
 }
 function articleIcon(kind) {
   const paths = {

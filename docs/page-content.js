@@ -50,6 +50,17 @@ const MAIN_PAGES = {
     name: 'Maker', kind: 'gallery', icon: 'maker',
     start: 'What happens when ', end: 'an idea becomes real?',
     intro: '',
+    game: {
+      heading: 'Games', title: 'Afterglow',
+      intro: 'I built Afterglow for family game nights. We sit around the table and use our phones to hold our cards.',
+      example: 'I pick a card and say “childhood.” You each play a card that fits the clue. Once we shuffle them and turn them over, can you tell which one is mine?',
+      action: 'Play Afterglow', url: 'https://play.ronu.one/', players: '3–8 players or solo',
+      cards: [
+        {src: '/assets/afterglow/carta-049.webp', alt: 'Two teddy bears in a sunlit window.'},
+        {src: '/assets/afterglow/carta-043.webp', alt: 'A child asleep beside an open book under a swirling moon.'},
+        {src: '/assets/afterglow/carta-051.webp', alt: 'A wooden horse in front of a carousel at sunset.'}
+      ]
+    },
     articleIds: ['garage-door', 'series-63-study-guide']
   }
 };

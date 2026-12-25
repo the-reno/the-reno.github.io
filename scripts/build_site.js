@@ -38,20 +38,14 @@ for (const route of routes) {
     context.value = values[key]; values[key] = run('esc(value)');
   }
   let pageTemplate = template;
-  // Refresh homepage assets for this promotion without changing other page layouts.
-  if (route.pageId === 'all') {
-    pageTemplate = pageTemplate.replace(/\/(page-content\.js|main-pages\.(?:js|css))\?v=[^"]+/g,
-      (_, asset) => '/' + asset + '?v=20261022-section-promos1');
-    pageTemplate = pageTemplate.replace(/\/main-pages\.css\?v=[^"]+/, '/main-pages.css?v=20261022-section-promos1');
-  }
-  // Refresh shared catalogue, Maker selection and link validation on every entry
-  // point so client-side navigation can reach the new guide from existing pages.
-  pageTemplate = pageTemplate.replace(/\/(content\.js|page-content\.js|project\.js)\?v=[^"]+/g,
+  // Every entry point can navigate to Maker without a full page load.
+  pageTemplate = pageTemplate.replace(/\/(page-content\.js|main-pages\.(?:js|css))\?v=[^"]+/g,
+    (_, asset) => '/' + asset + '?v=20261225-afterglow1');
+  pageTemplate = pageTemplate.replace(/\/(content\.js|project\.js)\?v=[^"]+/g,
     (_, asset) => '/' + asset + '?v=20261126-case-1');
   // Keep the Markets article and shared reader synchronized across entry points.
-  pageTemplate = pageTemplate.replace(/\/(content\.js|page-content\.js|(?:main-pages|narrative)\.(?:js|css))\?v=[^"]+/g,
+  pageTemplate = pageTemplate.replace(/\/(narrative\.(?:js|css))\?v=[^"]+/g,
     (_, asset) => '/' + asset + '?v=20261126-cash-article1');
-  pageTemplate = pageTemplate.replace(/\/content\.js\?v=[^"]+/, '/content.js?v=20261126-case-1');
   if (route.pageId === 'all' && !route.topic) {
     const featureStyle = `<style>
 #browse-page:not([data-page="all"]) #westfield-feature{display:none}

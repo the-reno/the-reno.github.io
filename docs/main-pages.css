@@ -35,6 +35,39 @@ body[data-page-mode="landing"] .site-footer {padding-bottom:24px}
 .markets-model {padding:clamp(20px,4vw,32px);margin-bottom:28px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);scroll-margin-top:100px}
 .markets-model h3 {margin:0 0 12px;color:var(--text);font:400 clamp(22px,3vw,30px)/1.25 var(--mono);letter-spacing:-.6px}
 .markets-model p {margin:0 0 12px;max-width:62ch;color:var(--muted);line-height:1.65}
+.maker-games {margin-top:var(--section-gap)}
+.maker-game {
+  display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-content:center;
+  gap:12px clamp(24px,4vw,52px);padding:clamp(24px,3vw,36px);
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:radial-gradient(ellipse 43% 115% at 78% 54%,#49302480,transparent),var(--surface)
+}
+.maker-game h3 {margin:0;font:400 clamp(25px,3vw,32px)/1.25 var(--mono);letter-spacing:-1px}
+.maker-game h3 span {color:var(--accent)}
+.maker-game p {margin:0;max-width:60ch;color:var(--muted);font:400 var(--body-size)/1.6 var(--sans)}
+.maker-game p + p {color:var(--text)}
+.maker-game-cards {
+  grid-column:2;grid-row:1 / 5;place-self:center;
+  display:flex;justify-content:center;isolation:isolate;width:min(100%,416px);padding:16px 0 28px
+}
+.maker-game-cards img {display:block;width:31%;height:auto;aspect-ratio:2/3;border-radius:6%;box-shadow:0 6px 18px #0008,0 0 0 1px #ffc47c66}
+.maker-game-cards img:first-child {transform:translate(6%,7%) rotate(-10deg)}
+.maker-game-cards img:nth-child(2) {z-index:1;transform:translateY(-3%)}
+.maker-game-cards img:last-child {transform:translate(-6%,7%) rotate(10deg)}
+.maker-game-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin-top:8px;color:var(--muted);font:400 13px/1.4 var(--sans)}
+.maker-game-actions a {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:10px 18px;border-radius:var(--radius);color:var(--bg);background:var(--accent);font-weight:600;font-size:15px}
+.maker-game-actions a:is(:hover,:focus-visible) {background:#ff9b55}
+@media(max-width:780px) {
+  .maker-game {grid-template-columns:1fr;padding:22px;gap:10px;background:radial-gradient(ellipse 90% 42% at 50% 67%,#49302480,transparent),var(--surface)}
+  .maker-game p {max-width:none}
+  .maker-game-cards {grid-column:auto;grid-row:auto;width:min(100%,320px);padding:12px 0 22px}
+  .maker-game-actions {margin-top:4px}
+}
+@media(max-width:440px) {
+  .maker-game {padding:18px}
+  .maker-game-actions {flex-direction:column;gap:9px}
+  .maker-game-actions a {width:100%}
+}
 .search-group-title {margin:9px 13px 4px; color:var(--faint); font:9px var(--mono); letter-spacing:.12em; text-transform:uppercase}
 @media(min-width:1450px) {
   body[data-page-mode="landing"] {--title-size:52px; --statement-size:35px; --section-gap:42px}
