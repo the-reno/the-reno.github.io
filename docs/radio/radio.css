@@ -215,4 +215,25 @@ dialog::backdrop{background:#08090ab3;backdrop-filter:blur(5px)}
  #zoom button{height:32px;width:32px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#alpha{position:absolute;right:calc(var(--pad) + 84px);bottom:17px;height:37px;padding:0 12px;gap:7px;background:#171c1fee;color:#e7eef2;border:1px solid #5d4b3f;border-radius:10px;font-size:12px;box-shadow:0 3px 12px #06101840}
+#alpha span,#station{color:#ffaf7f;font-weight:650}
+#alpha[aria-pressed=true],.item.current{background:#36241cee;border-color:#925736}
+#station{max-width:160px;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap;height:30px}
+#station:after{content:' ⌄';opacity:.78}
+#station[hidden]{display:none}
+#status{min-width:0;white-space:nowrap}
+#status #state{overflow:hidden;text-overflow:ellipsis}
+#station:not([hidden])~#signal{flex:none}
+.brand b{white-space:nowrap}
+@media(max-width:750px){
+ #alpha{bottom:61px;left:var(--pad);right:auto;height:33px}
+ .brand b{display:none}
+}
+@media(max-width:670px){
+ #station{max-width:112px;font-size:12px}
+ #status{gap:5px}
+ #status:has(#station:not([hidden])) #signal{display:none}
+ #alpha{bottom:57px}
+}
+@media(max-height:610px) and (min-width:751px){#alpha{bottom:8px}}
 

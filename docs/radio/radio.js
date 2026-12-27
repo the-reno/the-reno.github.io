@@ -25,9 +25,14 @@ function notify(s){
 function read(key,d){try{return JSON.parse(localStorage.getItem('ronu.sdr.'+key))??d}catch{return d}}
 function save(key,val){try{localStorage.setItem('ronu.sdr.'+key,JSON.stringify(val))}catch{notify('O navegador bloqueou o armazenamento local.')}}
 const findRx=(id)=>directory.find(r=>r.id===id);
+const paulista=dxSites.find(r=>r.country==='BR'&&r.city==='São Paulo'),alphaHz=101700000;
+const stationAt=(r,h)=>r===paulista?saoStations.find(s=>s.hz===h):null;
+const localLabel=(r,h)=>stationAt(r,h)?.name||'';
+const service=r=>r.dx?'FM-DX':r.open?'OpenWebRX':'KiwiSDR';
+for(const r of dxSites){r.dx=true;r.types=['FM'];directory.push(r)}
 for(const r of directory){
-  r.open=!!r.types;r.types??=['AM','SW'];r.id??=r.url;r.region=locales.of(r.country);
-  r.direct=r.url.startsWith('https:');r.term=nfc([r.city,r.region,r.country,r.name,r.types.join(' '),r.types.includes('SW')?'OC ondas curtas':'',r.open?'OpenWebRX':'KiwiSDR'].join(' '));
+  r.open=!r.dx&&!!r.types;r.types??=['AM','SW'];r.id??=r.url;r.region=locales.of(r.country);
+  r.direct=r.url.startsWith('https:')&&!r.unlisted;r.term=nfc([r.city,r.region,r.country,r.name,r.types.join(' '),r.types.includes('SW')?'OC ondas curtas':'',service(r),r.dx?'fmdx':'',r===paulista?'sp paulista':'' ].join(' '));
 }
 const savedFreq=read('saved',[]);
 let fav=Array.isArray(savedFreq)?savedFreq.filter(p=>p&&findRx(p.id)&&Number.isFinite(p.hz)):[];
@@ -39,8 +44,8 @@ function slots(){
   fav.sort((a,b)=>(a.slot??7)-(b.slot??7))
 }
 slots();
-const initial=read('last',{});
-let rx=findRx(initial.id)||directory[0], hz=0, band, directFilter='all', vol=limit(+read('volume',55)||0,0,100);
+const initial=location.hash==='#alpha-fm'?{id:paulista.id,hz:alphaHz}:read('last',{});
+let rx=findRx(initial.id)||paulista, hz=0, band, directFilter='all', vol=limit(+read('volume',55)||0,0,100);
 let client=null,output=null,live=false,activeProfile=false,meter=null,scanning=null,checking=false;
 const btns=[],form=$('drawer'),search=$('query');
 const map=createMap($('world'),r=>selectRx(r),items=>showReceivers(items,'Receptores próximos'),(area,n,z)=>{
@@ -63,6 +68,7 @@ $('choose').onclick=()=>showReceivers([rx,...directory.filter(r=>r!==rx).sort((a
 function dist(r){return Math.hypot((r.lon-rx.lon)*Math.cos(rx.lat*Math.PI/180),r.lat-rx.lat)}
 function presetBand(type){
   const amer=rx.lon<-31&&rx.country!=='IS';
+  if(rx.dx)return {name:'FM',mode:'wfm',low:Math.round(rx.low*1e6),high:Math.round(rx.high*1e6),step:100000,start:rx===paulista?alphaHz:Math.round(limit(98.5,rx.low,rx.high)*1e6)};
   if(type==='FM')return {name:'FM',mode:'wfm',low:87500000,high:108000000,step:100000,start:rx.city==='Ulft'?89100000:98500000};
   if(type==='AM')return {name:'AM',mode:'am',low:amer?530000:531000,high:amer?1700000:1602000,step:amer?10000:9000,start:amer?1000000:999000};
   return {name:'OC',mode:'am',low:2300000,high:Math.min(26100000,rx.bands?.[1]||26100000),step:5000,start:6000000}
@@ -101,9 +107,9 @@ function state(label,light=''){
   $('state').textContent=label;$('lamp').className=light;
   const connected=!!client;
   $('power').classList.toggle('play',connected);
-  $('power').innerHTML='<i>'+icon(rx.direct?'power':'external')+'</i><span>'+(connected?live?'Desligar':'Cancelar':rx.direct?'Ligar':'Abrir SDR')+'</span>';
+  $('power').innerHTML='<i>'+icon(rx.direct?'power':'external')+'</i><span>'+(connected?live?'Desligar':'Cancelar':rx.direct?'Ligar':rx.dx?'Abrir FM':'Abrir SDR')+'</span>';
   $('power').title=rx.direct?'Conexão direta com '+rx.name:'Abrir '+rx.name+' em outra aba';
-  $('signal').textContent=live&&meter!==null?Math.round(meter)+(rx.open?' dB':' dBm'):'';
+  $('signal').textContent=live&&meter!==null?Math.round(meter)+(rx.dx?' dBf':rx.open?' dB':' dBm'):'';
 }
 function standby(){state(rx.direct?(activeProfile?'Faixa recebida':'Desligado'):'Site do receptor')}
 function sameFreq(p){return p?.id===rx.id&&p.hz===hz}
@@ -115,14 +121,20 @@ function renderFav(){
   btns.forEach((el,i)=>{
     const p=fav.find(p=>p.slot===i);
     el.classList.toggle('saved',!!p);el.classList.toggle('active',sameFreq(p));
-    el.title=p?findRx(p.id).city+' · '+p.label:'Salvar na memória '+(i+1);
+    el.title=p?(localLabel(findRx(p.id),p.hz)||findRx(p.id).city)+' · '+p.label:'Salvar na memória '+(i+1);
     el.setAttribute('aria-label','Memória '+(i+1)+' · '+el.title)
   })
 }
 function render(){
   $('city').textContent=rx.city;$('country').textContent=rx.region;$('choose').title=rx.name+' · Trocar receptor';
   $('bandText').textContent=band.name;$('band').textContent=band.name;
-  $('modeText').textContent='SDR';
+  $('modeText').textContent=rx.dx?'FM-DX':'SDR';
+  $('station').hidden=rx!==paulista;$('station').textContent=localLabel(rx,hz)||'Emissoras';
+  $('alpha').setAttribute('aria-pressed',String(rx===paulista&&hz===alphaHz));
+  $('band').title=rx===paulista?'Rádios de São Paulo':'Mudar faixa';
+  $('band').setAttribute('aria-label',$('band').title);
+  $('next').title=rx===paulista?'Próxima emissora de São Paulo':'Próxima sintonia';
+  $('prev').title=rx===paulista?'Emissora anterior de São Paulo':'Sintonia anterior';
   const [s,u]=format(hz);$('number').textContent=s;$('unit').textContent=u;
   $('tune').style.setProperty('--angle',(((hz-band.low)/band.step)*10%360)+'deg');
   for(const el of [$('scale'),$('tune')]){
@@ -131,7 +143,10 @@ function render(){
   }
   drawDial();renderFav();
 }
-function remember(){save('last',{id:rx.id,hz,profile:rx.open?band:null})}
+function remember(){
+  if(location.hash==='#alpha-fm'&&(rx!==paulista||hz!==alphaHz))history.replaceState(null,'',location.pathname+location.search);
+  save('last',{id:rx.id,hz,profile:rx.open?band:null})
+}
 function selectRx(r,f=0,profile=null){
   stop();rx=r;chooseBand(f,profile);render();standby();
   if(directFilter!=='all'&&(directFilter==='direct')!==r.direct)filterPins('all');
@@ -145,6 +160,7 @@ function stop(){
 }
 function external(){
   const u=new URL(rx.url);
+  if(rx.dx)return u.href;
   if(rx.open)u.hash='freq='+hz+',mod='+band.mode;
   else u.searchParams.set('f',hz/1000+'am');
   return u.href;
@@ -152,6 +168,10 @@ function external(){
 function fail(reason){
   stop();state('Sem conexão');openDialog('Receptor indisponível');
   note(reason+' '+rx.city+' · '+rx.name);
+  if(rx.dx){
+    note('Para tentar pelo site do operador, use '+(hz/1e6).toFixed(1)+' MHz. A frequência é compartilhada.');
+    if(rx===paulista&&hz===alphaHz)tools([['Site da Alpha FM','https://alphafm.com.br/']])
+  }
   tools([['Outro receptor',()=>showReceivers(directory.filter(r=>r.direct&&r!==rx),'Conexão pelo painel')],['Site do operador',external()]])
 }
 function start(probe=false){
@@ -164,15 +184,24 @@ function start(probe=false){
   }
   const hooks={
     fail,band:configure,
+    notice:notify,decode:buf=>output.decode(buf),
+    tuning(){live=false;meter=null;output?.clear();state('Sintonizando…','wait')},
     signal(v){if(!Number.isFinite(v))return;meter=v;if(live)state(scanning?'Buscando…':'Recebendo','on')},
     audio(samples,sr){
       if(!output||!client||checking)return;
       output.play(samples,sr);
       if(!live){live=true;state('Recebendo','on');remember()}
     },
-    probe:probe?()=>{stop();state('Faixa confirmada');notify('Receptor disponível · '+rx.city+' · '+band.name)}:null
+    probe:probe?data=>{
+      stop();
+      if(rx.dx){
+        const availability=data.restricted?'Bloqueado':data.users>1?'Em uso':data.users===1?'Sem outros ouvintes':'Compartilhado';
+        state('Consultado');notify(rx.city+' · '+data.frequency+' MHz'+(data.ps?' · '+data.ps:'')+' · '+availability);return
+      }
+      state('Faixa confirmada');notify('Receptor disponível · '+rx.city+' · '+band.name)
+    }:null
   };
-  client=rx.open?connectOpen(rx,hz,hooks):connectKiwi(rx,hz,hooks);
+  client=rx.dx?connectFM(rx,hz,hooks):rx.open?connectOpen(rx,hz,hooks):connectKiwi(rx,hz,hooks);
   state(probe?'Verificando…':'Conectando…','wait');
 }
 $('power').onclick=()=>start();
@@ -200,6 +229,11 @@ function adjacent(d){
   return n>high?Math.ceil(low/step)*step:n<low?Math.floor(high/step)*step:n;
 }
 function seek(d){
+  if(rx===paulista){
+    const list=d>0?saoStations:saoStations.slice().reverse();
+    setFreq((list.find(p=>(p.hz-hz)*d>0)||list[0]).hz);return
+  }
+  if(rx.dx){setFreq(adjacent(d));return}
   if(scanning){stopSeek();remember();return}
   if(!live||meter===null){setFreq(adjacent(d));return}
   const job=scanning={timer:0,values:[],origin:hz,peak:-Infinity,best:hz};
@@ -301,14 +335,37 @@ function row(name,more,suffix,fn,direct=true){
   desc.append(element('strong','',name),element('small','',more));
   button.append(element('b',direct?'dot':'dot web'),desc,element('em','',suffix));button.onclick=fn;results.append(button);return button
 }
-function showReceivers(items,title='Buscar receptor',sort=true){
-  openDialog(title,'Cidade, país, receptor ou faixa');
+function selectPaulista(f){
+  if(form.open)form.close();
+  if(rx===paulista){
+    if(f!==hz&&!setFreq(f))return;
+    filterPins('all');map.focus(rx)
+  }else selectRx(paulista,f);
+}
+function stationRow(st){
+  const rowEl=row(st.name,'São Paulo · FM-DX',String(st.hz/1e6).replace('.',',')+' FM',()=>selectPaulista(st.hz));
+  if(rx===paulista&&st.hz===hz)rowEl.classList.add('current')
+}
+function stationMenu(){
+  openDialog('Rádios de São Paulo');
+  for(const s of saoStations)stationRow(s);
+  results.querySelector('.current')?.scrollIntoView({block:'nearest'})
+}
+function showReceivers(items,title='Rádios e receptores',sort=true){
+  openDialog(title,'Rádio, cidade, frequência ou faixa');
   const sorted=sort?items.slice().sort((a,b)=>Number(b.direct)-Number(a.direct)||a.city.localeCompare(b.city,'pt-BR')):items;
   function fill(){
-    const terms=nfc(search.value).split(/\s+/);
+    const query=nfc(search.value).replaceAll(',','.').replace(/\s*mhz\b/g,'');
+    const terms=query.split(/\s+/);
     let found=sorted.filter(r=>terms.every(k=>r.term.includes(k)));
     results.replaceChildren();results.scrollTop=0;
-    if(!found.length){note('Nenhum receptor nesta seleção.');tools([['Ver todos',()=>showReceivers(directory)]]);return}
+    const local=items.includes(paulista)?saoStations.filter(s=>{
+      if(!query)return sort&&s.hz===alphaHz;
+      const key=nfc(s.name+' '+(s.hz/1e6)+' '+s.hz/100000+' FM São Paulo SP Brasil');
+      return terms.every(t=>key.includes(t))
+    }):[];
+    if(!found.length&&!local.length){note('Nenhum receptor nesta seleção.');tools([['Ver todos',()=>showReceivers(directory)]]);return}
+    for(const s of local)stationRow(s);
     const group=found.length>1&&found.length<130;
     if(group){
       const cc=found[0].country;
@@ -316,7 +373,7 @@ function showReceivers(items,title='Buscar receptor',sort=true){
         tools([['Ver '+found[0].region+' no mapa',()=>{form.close();filterPins('all');map.region(found)}]]);
       }
     }
-    for(const r of found)row(r.city+' · '+r.region,r.name+' · '+r.types.join(' / ').replace('SW','OC'),r.direct?'No painel':'Abrir ↗',()=>{
+    for(const r of found)row(r.city+' · '+r.region,r.name+' · '+(r.dx?'FM-DX':r.types.join(' / ').replace('SW','OC')),r.direct?'No painel':'Abrir ↗',()=>{
       form.close();selectRx(r)
     },r.direct)
   }
@@ -327,7 +384,7 @@ function showFavorites(){
   if(!fav.length){note('Selecione um receptor e toque no coração para guardar a frequência. As primeiras seis favoritas também ficam nos botões do rádio.');return}
   for(const p of fav){
     const r=findRx(p.id);
-    row(r.city+' · '+r.region,r.name,p.label,()=>{form.close();selectRx(r,p.hz,p.profile)},r.direct)
+    row(localLabel(r,p.hz)||r.city+' · '+r.region,r.name,p.label,()=>{form.close();selectRx(r,p.hz,p.profile)},r.direct)
   }
 }
 function favorite(i=-1){
@@ -346,7 +403,7 @@ for(let i=0;i<6;i++){
     const p=fav.find(p=>p.slot===i);if(!p){favorite(i);return}
     if(p.id===rx.id&&p.hz>=band.low&&p.hz<=band.high){setFreq(p.hz);return}
     const wasLive=live;selectRx(findRx(p.id),p.hz,p.profile);
-    if(wasLive&&rx.direct)start()
+    if(wasLive&&rx.direct&&!rx.dx)start()
   }
 }
 function frequencyDialog(){
@@ -357,12 +414,14 @@ function frequencyDialog(){
   note(hint);
   const apply=()=>{
     const v=Number(search.value.trim().replace(',','.'))*divisor;
-    if(!setFreq(Math.round(v))){results.querySelector('p').textContent='Fora da faixa. '+hint;search.focus();return}
+    if(!setFreq(Math.round(v))){results.querySelector('p').textContent=rx.dx&&client&&v<=band.high&&v>=band.low?'Antena em uso. A frequência foi mantida.':'Fora da faixa. '+hint;search.focus();return}
     form.close()
   };
   tools([['Sintonizar',apply]]);search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();apply()}};search.focus();
 }
 function bandPicker(){
+  if(rx===paulista)return stationMenu();
+  if(rx.dx)return showReceivers(dxSites,'Antenas FM-DX');
   openDialog('Faixa de sintonia');
   if(rx.open&&client){
     note('O receptor define a faixa ativa. A sintonia do painel respeita esses limites para preservar a recepção dos outros ouvintes.');
@@ -378,19 +437,27 @@ function bandPicker(){
   tools([['Todas as antenas',()=>showReceivers(directory)]])
 }
 function about(){
-  openDialog('Recepção SDR');
-  note(rx.city+' · '+rx.region+' · '+(rx.open?'OpenWebRX':'KiwiSDR')+' · '+rx.name);
-  note(rx.direct?'A conexão depende das vagas, da faixa ativa e do acesso permitido pela antena.':'Este receptor usa HTTP. “Abrir SDR” leva a frequência selecionada para a página do operador em outra aba. O áudio e o volume ficam nessa página.');
+  openDialog('Recepção por antena');
+  note(rx.city+' · '+rx.region+' · '+service(rx)+' · '+rx.name);
+  if(rx.dx){
+    note('Antena compartilhada. '+(rx.direct?'Ao ligar, a Ronu verifica se a sintonia está livre. Se houver outros ouvintes, só é possível ouvir a frequência que já está no ar.':'Abra a página do operador para sintonizar '+(hz/1e6).toFixed(1)+' MHz. A disponibilidade desta antena ainda não foi confirmada.'));
+    if(rx===paulista)note('Toque no nome da rádio para ver as 14 emissoras de São Paulo. As setas percorrem a lista. A recepção varia com o sinal local.')
+  }else note(rx.direct?'A conexão depende das vagas, da faixa ativa e do acesso permitido pela antena.':'Este receptor usa HTTP. “Abrir SDR” leva a frequência selecionada para a página do operador em outra aba. O áudio e o volume ficam nessa página.');
   const actions=[];
   if(rx.open&&!client)actions.push(['Consultar faixa',()=>{form.close();start(true)}]);
+  if(rx.dx&&rx.direct&&!client)actions.push(['Consultar antena',()=>{form.close();start(true)}]);
   actions.push(['Site do receptor',external()]);
+  if(rx===paulista&&hz===alphaHz)actions.push(['Alpha FM','https://alphafm.com.br/']);
   tools(actions);
   note('Cada ponto indica a localização aproximada de um receptor. Toque em um grupo para aproximar o mapa e em um ponto para selecionar.');
-  note('Arraste a agulha ou gire o botão de sintonia. Com áudio e nível de sinal disponíveis, as setas procuram um sinal mais forte. Toque novamente para parar. Nos demais casos, elas avançam um passo.');
+  if(!rx.dx)note('Arraste a agulha ou gire o botão de sintonia. Com áudio e nível de sinal disponíveis, as setas procuram um sinal mais forte. Toque novamente para parar. Nos demais casos, elas avançam um passo.');
   note('O coração salva o receptor e a frequência neste navegador. Os seis primeiros itens aparecem nas teclas numeradas.');
-  note('Mapa Natural Earth · Receptores públicos OpenWebRX e KiwiSDR · Diretório de 27/12/2026. A disponibilidade pode mudar.');
-  tools([['OpenWebRX',rx.source||'https://www.openwebrx.de/'],['KiwiSDR','https://kiwisdr.com/'],['AetherSDR','https://github.com/aethersdr/AetherSDR/blob/main/docs/kiwisdr-public-directory.md']])
+  note('Mapa Natural Earth · Receptores públicos OpenWebRX, KiwiSDR e FM-DX · Diretório de 27/12/2026. A disponibilidade pode mudar.');
+  tools([['FM-DX','https://servers.fmdx.org/'],['OpenWebRX',rx.source||'https://www.openwebrx.de/'],['KiwiSDR','https://kiwisdr.com/'],['AetherSDR','https://github.com/aethersdr/AetherSDR/blob/main/docs/kiwisdr-public-directory.md']])
 }
+$('alpha').onclick=()=>selectPaulista(alphaHz);
+$('station').onclick=stationMenu;
+addEventListener('hashchange',()=>{if(location.hash==='#alpha-fm'){stop();selectPaulista(alphaHz)}});
 $('info').onclick=about;
 $('search').onclick=()=>showReceivers(directory);
 $('favorites').onclick=showFavorites;$('love').onclick=()=>favorite();$('read').onclick=frequencyDialog;
@@ -406,4 +473,5 @@ document.addEventListener('keydown',e=>{
 });
 chooseBand(initial.hz,initial.profile);setVolume(vol);pins();render();standby();
 if(location.hash==='#favoritas')showFavorites();
+if(location.hash==='#alpha-fm')map.focus(rx);
 

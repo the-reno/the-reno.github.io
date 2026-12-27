@@ -6,30 +6,33 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://cdn.aethersdr.com wss:; media-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d1215">
-<title>Ronu Radio · SDR</title>
-<meta name="description" content="Explore o mapa de receptores SDR, sintonize o rádio e guarde suas frequências preferidas.">
+<title>Ronu Radio · SDR e FM-DX</title>
+<meta name="description" content="Explore antenas pelo mundo e sintonize rádios locais. Encontre a Alpha FM 101,7 de São Paulo e salve suas favoritas.">
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="DMSans.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="radio.css?v=31">
+<link rel="stylesheet" href="radio.css?v=41">
 <script defer src="atlas.js?v=31"></script>
 <script defer src="catalog.js?v=31"></script>
 <script defer src="openweb.js?v=31"></script>
-<script defer src="receiver.js?v=31"></script>
+<script defer src="dxdata.js?v=41"></script>
+<script defer src="fmdx.js?v=41"></script>
+<script defer src="receiver.js?v=41"></script>
 <script defer src="map.js?v=31"></script>
-<script defer src="radio.js?v=32"></script>
+<script defer src="radio.js?v=41"></script>
 </head>
 <body>
 <header>
- <button class="brand" id="home" aria-label="Ronu Radio, ver mapa-múndi"><img src="mark.svg" width="34" height="34" alt="">Ronu<span>Radio</span><b>SDR</b></button>
- <button id="search" class="search" aria-label="Buscar cidade, país ou receptor"><i data-ic="search"></i><span>Buscar cidade, país ou receptor</span><kbd>/</kbd></button>
- <div class="links"><button id="favorites" aria-label="Favoritas"><i data-ic="heart"></i><span>Favoritas</span><b id="count" hidden></b></button><button id="info" aria-label="Sobre a recepção SDR"><i data-ic="info"></i></button></div>
+ <button class="brand" id="home" aria-label="Ronu Radio, ver mapa-múndi"><img src="mark.svg" width="34" height="34" alt="">Ronu<span>Radio</span><b>FM + SDR</b></button>
+ <button id="search" class="search" aria-label="Buscar rádio, frequência ou cidade"><i data-ic="search"></i><span>Buscar rádio, frequência ou cidade</span><kbd>/</kbd></button>
+ <div class="links"><button id="favorites" aria-label="Favoritas"><i data-ic="heart"></i><span>Favoritas</span><b id="count" hidden></b></button><button id="info" aria-label="Sobre a recepção"><i data-ic="info"></i></button></div>
 </header>
 <main>
- <section id="globe" aria-label="Mapa de receptores SDR">
+ <section id="globe" aria-label="Mapa de receptores SDR e FM-DX">
   <canvas id="world" tabindex="0" aria-label="Mapa interativo. Use as setas para mover e mais ou menos para aproximar. Para selecionar pelo nome, use Buscar."></canvas>
   <div id="viewTitle"><button id="overview"><i data-ic="world"></i><span id="where">Mundo</span></button><span id="total"></span></div>
   <div id="zoom"><button id="plus" aria-label="Aproximar"><i data-ic="plus"></i></button><button id="minus" aria-label="Afastar"><i data-ic="minus"></i></button><button id="fit" aria-label="Ver o mundo inteiro"><i data-ic="fit"></i></button></div>
   <div id="legend"><button id="allPins" aria-pressed="true">Todos</button><button id="directPins" aria-pressed="false"><b></b>No painel</button><button id="outsidePins" aria-pressed="false"><b></b>Site do receptor</button></div>
+  <button id="alpha" aria-label="Alpha FM 101,7 · São Paulo"><img src="mark.svg" width="18" height="18" alt=""><strong>Alpha FM</strong><span>101,7</span></button>
   <button id="list" aria-label="Lista de receptores nesta área"><i data-ic="list"></i>Lista</button>
  </section>
  <section id="dashboard" aria-label="Sintonia do rádio">
@@ -38,7 +41,7 @@
     <div class="location"><button id="pin" title="Localizar no mapa" aria-label="Localizar no mapa"><i data-ic="pin"></i></button>
      <button id="choose"><strong id="city"></strong><span id="country"></span><i data-ic="down"></i></button>
     </div>
-    <div id="status" role="status"><span id="lamp"></span><span id="state"></span><span id="signal"></span></div>
+    <div id="status" role="status"><button id="station" aria-label="Emissoras de São Paulo" hidden></button><span id="lamp"></span><span id="state"></span><span id="signal"></span></div>
     <div class="action"><button id="love" aria-label="Salvar frequência nas favoritas"><i data-ic="heart"></i></button><button id="power"><i data-ic="power"></i><span>Ligar</span></button></div>
    </div>
    <div class="face">
