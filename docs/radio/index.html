@@ -11,9 +11,9 @@
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="DMSans.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="rio.jpg" as="image">
-  <link rel="stylesheet" href="radio.css">
-  <script src="catalog.js" defer></script>
-  <script src="radio.js" defer></script>
+  <link rel="stylesheet" href="radio.css?v=2">
+  <script src="catalog.js?v=2" defer></script>
+  <script src="radio.js?v=2" defer></script>
 </head>
 <body>
 <header>
@@ -25,7 +25,7 @@
     </nav>
     <div class="search" role="search">
       <i data-icon="search"></i>
-      <input type="search" id="query" placeholder="Buscar rádio, cidade ou país" autocomplete="off" spellcheck="false" maxlength="90" aria-label="Buscar rádio, cidade ou país">
+      <input type="search" id="query" placeholder="Rádio, cidade ou frequência" autocomplete="off" spellcheck="false" maxlength="90" aria-label="Buscar rádio, cidade, país ou frequência">
       <button id="clear" hidden aria-label="Limpar busca"><i data-icon="close"></i></button>
       <kbd id="shortcut">/</kbd>
     </div>
@@ -53,16 +53,17 @@
   </section>
   <section id="stations" aria-labelledby="sectionName">
     <div class="toolbar">
-      <div class="heading"><h2 id="sectionName">Rádios pelo mundo</h2><button id="reset" hidden>Limpar filtros</button></div>
+      <div class="heading"><h2 id="sectionName">Rádios pelo mundo</h2><span id="count" aria-live="polite"></span><button id="reset" hidden>Limpar</button></div>
       <div id="filters">
-        <label class="select">
-          <i data-icon="globe"></i><span id="placeText">Todos os países</span><i data-icon="down"></i>
-          <select id="place" aria-label="País"><option value="">Todos os países</option></select>
-        </label>
-        <label class="select">
-          <i data-icon="music"></i><span id="genreText">Todos os gêneros</span><i data-icon="down"></i>
-          <select id="genre" aria-label="Gênero"><option value="">Todos os gêneros</option></select>
-        </label>
+        <button class="select" id="place" aria-label="País" value="" aria-expanded="false" aria-controls="choices"><i data-icon="globe"></i><span>País</span><i data-icon="down"></i></button>
+        <button class="select" id="city" aria-label="Cidade" value="" aria-expanded="false" aria-controls="choices"><i data-icon="pin"></i><span>Cidade</span><i data-icon="down"></i></button>
+        <button class="select" id="genre" aria-label="Gênero" value="" aria-expanded="false" aria-controls="choices"><i data-icon="music"></i><span>Gênero</span><i data-icon="down"></i></button>
+        <button class="select" id="band" aria-label="Faixa" value="" aria-expanded="false" aria-controls="choices"><i data-icon="radio"></i><span>AM / FM</span><i data-icon="down"></i></button>
+        <button class="select" id="sort" aria-label="Ordenar" value="" aria-expanded="false" aria-controls="choices"><i data-icon="sort"></i><span>Ordenar</span><i data-icon="down"></i></button>
+        <div id="choices" hidden role="group">
+          <input type="search" id="narrow" autocomplete="off" spellcheck="false" aria-label="Filtrar opções">
+          <div id="options"></div>
+        </div>
       </div>
     </div>
     <div id="grid"></div>
@@ -76,6 +77,13 @@
   <footer><a href="https://ronu.one/" target="_blank" rel="noopener">ronu.one</a><span>Catálogo <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a></span></footer>
   <noscript>Ative o JavaScript para ouvir as rádios.</noscript>
 </main>
+<dialog id="details" aria-labelledby="detailTitle">
+  <button id="dismiss" aria-label="Fechar detalhes" autofocus><i data-icon="close"></i></button>
+  <div id="detailArt"></div>
+  <h2 id="detailTitle"></h2><p id="detailPlace"></p>
+  <dl id="specs"></dl>
+  <div class="actions"><button class="accent" id="detailListen"></button><button class="love" id="detailLove"></button></div>
+</dialog>
 <div id="notice" role="status"></div>
 <aside id="player" aria-label="Reprodutor" hidden>
   <div class="wrap dock">

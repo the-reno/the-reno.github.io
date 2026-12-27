@@ -1,6 +1,9 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const icons = {
+ pin:'<path d="M19.5 10c0 5.5-7.5 12-7.5 12S4.5 15.5 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+ sort:'<path d="M4 6h16M4 12h11M4 18h6"/>',
+ check:'<path d="m5 12 4 4 10-10"/>',
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="m16.2 7.8-2.6 5.8-5.8 2.6 2.6-5.8z"/>',
  heart:'<path d="M20.5 4.98a5.7 5.7 0 0 0-8.09.01l-.41.42-.41-.42a5.71 5.71 0 0 0-8.09 8.06l7.7 7.48a1.16 1.16 0 0 0 1.6 0l7.7-7.48a5.7 5.7 0 0 0 0-8.07Z"/>',
  search:'<circle cx="10.6" cy="10.6" r="7.55"/><path d="m16.2 16.2 5.1 5.1"/>',
@@ -73,9 +76,97 @@ function secureURL(value){
     return u.protocol==='https:'&&!u.username&&!u.password&&u.hostname.includes('.')&&!/(?:\.local(?:host)?|\.internal|\.lan|\.\d+)$/i.test(u.hostname)&&!(/\.(m3u8?|pls|asx|xspf|flac|wma)$/i.test(u.pathname));
   }catch{return false}
 }
+// A terrestrial frequency applies to a particular service and location.
+// Never turn an unrelated number (brand, bitrate, date or HD channel) into a dial position.
+const byUrl=new Map(), byId=new Map();
+const dialValue=(freq,band)=>band==='FM'?Number(freq).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2}):String(freq);
+function inferDial(s){
+  const name=s.name;
+  if(/(?:\bHD[ -]?[1-9]|\b(?:web|online only|podcast|VERTHI)\b|RTL 102\.5 Best|88\.3JIA Cantopop|Radio ROCKS Новий Рок)/i.test(name))return;
+  const am=name.match(/(?:\bAM\s*([5-9]\d\d|1[0-7]\d\d)(?![\d.,])|(?:^|[^\d.,])([5-9]\d\d|1[0-7]\d\d)\s*AM\b)/i);
+  if(am){const n=Number(am[1]||am[2]);if(n>=520&&n<=1710&&(n%9===0||n%10===0)){s.freq=String(n);s.band='AM';return}}
+  const numbers=Array.from(name.matchAll(/(?:^|[^\d.,])((?:[78]\d|9\d|10[0-7])[.,]\d{1,2})(?![\d])/g));
+  if(numbers.length!==1||/\b(?:kbps|kHz)\b/i.test(name))return;
+  const n=Number(numbers[0][1].replace(',','.'));
+  if(n<(s.cc==='JP'||s.cc==='BR'?76:87.5)||n>107.95||Math.abs(n*20-Math.round(n*20))>0.00001)return;
+  if(!/(?:FM|MHz)/i.test(name)&&!s.city)return;
+  s.freq=String(n);s.band='FM';
+}
+function prepare(s){
+  if(!s.freq)inferDial(s);
+  const name=s.name;
+  let title=name;
+  if(s.freq){
+    if(s.band==='FM'){
+      title=title.replace(/\(\d{2,3}[.,]\d{1,2}\s*FM\)/i,'').replace(/(?:^|\s+|(?<=FM))\d{2,3}[.,]\d{1,2}(?:\s*(?:MHz|FM)\b)?/i,' ').trim();
+      if(/^FM\b$/i.test(title)||title.length<2)title=name;
+    }else title=title.replace(/(?:\bAM\s*)?\b\d{3,4}\s*(?:AM\b)?/i,' ').trim();
+    title=title.replace(/\s+ZYC\d+.*$/i,'').replace(/\s+[-–.]\s*$/,'').replace(/\s+\.\s+/g,' · ').replace(/\s{2,}/g,' ').trim();
+  }
+  s.label=title||name;
+  return s;
+}
+for(const s of catalog){
+  prepare(s);byUrl.set(s.url,s);
+  for(const other of s.alt||[])byUrl.set(other,s);
+  if(s.id)byId.set(s.id,s);
+}
+function canonical(s){
+  return byUrl.get(s.url)||(s.id&&byId.get(s.id))||prepare({name:s.name,city:s.city||'',area:s.area||'',cc:s.cc,url:s.url,genre:s.genre||'Variety',id:s.id||'',codec:s.codec,bitrate:s.bitrate});
+}
+const numberToken=text=>norm(text).replace(/(\d),(\d)/g,'$1.$2');
+const frequencySearch=()=>numberToken($('query').value).match(/(?:^|\s)(?:am\s*|fm\s*)?(\d{2,3}\.\d{1,2}|\d{3,4})(?:\s*(?:am|fm|mhz|khz))?(?=\s|$)/i)?.[1]||'';
+function tuning(s,filtered=true){
+  if(!s.freq)return null;
+  const secondary=filtered&&s.am&&($('band').value==='AM'||frequencySearch()===s.am||/\bam\b/.test(norm($('query').value)));
+  const band=secondary?'AM':s.band, freq=secondary?s.am:s.freq;
+  return {band,freq,source:secondary?s.amSource:s.source,text:dialValue(freq,band)+' '+band};
+}
+function dialHTML(s,filtered=true){
+  const row=tuning(s,filtered);
+  return row?'<b>'+esc(dialValue(row.freq,row.band))+'</b> <small>'+esc(row.band)+'</small>':'<small class="web">Online</small>';
+}
+function displayPlace(s){return [s.city||s.area,country(s.cc)].filter(Boolean).join(', ')}
+function dialLabel(s){return tuning(s)?.text||'Online'}
+function details(s,order){
+  const box=$('details'),row=tuning(s);
+  $('detailTitle').textContent=s.label;
+  $('detailArt').innerHTML='<span class="cover">'+tile(s)+'</span>';
+  $('detailPlace').innerHTML=flag(s.cc)+esc(displayPlace(s));
+  const info=$('specs');
+  info.replaceChildren();
+  function field(key,content,href){
+    const dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=key;
+    if(href&&href.startsWith('https://')){
+      const link=document.createElement('a');
+      link.href=href;link.rel='noreferrer noopener';link.target='_blank';link.textContent=content;dd.appendChild(link);
+    }else dd.textContent=content;
+    info.append(dt,dd);
+  }
+  if(row){
+    field('Sintonia',row.text+(s.am?' · '+(row.band==='FM'?s.am+' AM':dialValue(s.freq,'FM')+' FM'):''));
+  }else field('Sintonia','Online · sem frequência informada');
+  field('Gênero',genreName(s.genre));
+  if(s.codec)field('Áudio',s.codec+(s.bitrate?' · '+s.bitrate+' kbps':''));
+  if(row)field('Fonte',row.source?'Ver referência':'Catálogo Radio Browser',row.source||'https://www.radio-browser.info/');
+  const audioButton=$('detailListen'),loveButton=$('detailLove');
+  const on=active()&&same(current,s);
+  audioButton.innerHTML=icon(on?'pause':'play')+(on?'Pausar':'Ouvir agora');
+  audioButton.onclick=()=>{box.close();choose(s,order)};
+  updateHeart(loveButton,s);
+  loveButton.onclick=()=>{favorite(s);updateHeart(loveButton,s)};
+  box.showModal();
+}
+$('dismiss').onclick=()=>$('details').close();
+$('details').addEventListener('click',e=>{
+  const box=e.currentTarget,r=box.getBoundingClientRect();
+  if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
+});
+
 function getFavorites(){
   const rows=read('favorites',[]);
-  return Array.isArray(rows)?rows.filter(s=>s&&typeof s.name==='string'&&/^[A-Z]{2}$/.test(s.cc)&&secureURL(s.url)):[];
+  return Array.isArray(rows)?rows.filter(s=>s&&typeof s.name==='string'&&/^[A-Z]{2}$/.test(s.cc)&&secureURL(s.url)).map(canonical).filter((s,i,all)=>all.findIndex(f=>f.url===s.url)===i):[];
 }
 let favorites=getFavorites();
 const same=(s,t)=>s&&t&&(s.url===t.url||!!(s.id&&s.id===t.id));
@@ -119,7 +210,7 @@ function showFeature(n){
     };
     img.src=src;
   }
-  $('featuredName').textContent=featured.name;
+  $('featuredName').innerHTML=esc(featured.label)+' <span>'+esc(tuning(featured,false).text)+'</span>';
   $('featuredInfo').innerHTML=flag(featured.cc)+esc(locationText(featured))+'<span class="sep"></span>'+esc(genreName(featured.genre));
   [...$('dots').children].forEach((btn,i)=>{if(i===slide)btn.setAttribute('aria-current','true');else btn.removeAttribute('aria-current')});
   sync();
@@ -137,33 +228,135 @@ $('hero').addEventListener('touchend',e=>{
   startTouch=null;
 },{passive:true});
 
-const compare=(a,b)=>a.localeCompare(b,'pt-BR');
-countries.sort((a,b)=>compare(country(a),country(b))).forEach(cc=>$('place').add(new Option(country(cc),cc)));
+const compare=(a,b)=>a.localeCompare(b,'pt-BR',{numeric:true,sensitivity:'base'});
+countries.sort((a,b)=>compare(country(a),country(b)));
 const allGenres=Array.from(new Set(catalog.map(s=>s.genre))).sort((a,b)=>compare(genreName(a),genreName(b)));
-allGenres.forEach(g=>$('genre').add(new Option(genreName(g),g)));
 const nick={US:'eua usa estados unidos',GB:'uk inglaterra reino unido',BR:'br brasil brazil',KR:'korea coreia',DE:'alemanha deutschland'};
 const geographic=Object.fromEntries(countries.map(cc=>[cc,norm([country(cc),english.of(cc),cc,nick[cc]].join(' '))]));
 function matchCountry(q){
+  if(q==='am'||q==='fm')return '';
   return countries.find(c=>[norm(country(c)),norm(english.of(c)),c.toLowerCase()].includes(q))||
   ({eua:'US',usa:'US',uk:'GB',inglaterra:'GB',deutschland:'DE'})[q];
 }
-const plain=s=>norm([s.name,s.city,geographic[s.cc]||country(s.cc),genreName(s.genre),s.genre].join(' '));
+const aliases={'Nova York':'New York NYC','Tóquio':'Tokyo','Londres':'London','Lisboa':'Lisbon','Cidade do México':'Ciudad de México Mexico City','Estocolmo':'Stockholm','Roma':'Rome','Seul':'Seoul','Veneza':'Venezia','Milão':'Milano'};
+const plain=s=>numberToken([s.name,s.city,aliases[s.city],s.area,geographic[s.cc]||country(s.cc),genreName(s.genre),s.genre,s.freq,s.band,s.am,s.am?'am':''].join(' '));
 const index=catalog.map(plain);
-let inFav=false,results=[],limit=18,serial=0,debounce,request,busy=false,failed=false;
-let view=[];
+let inFav=false,results=[],limit=24,serial=0,debounce,request,busy=false,failed=false;
+let view=[],remoteRows=[],openMenu='';
 const q=()=>$('query').value.trim();
-const anyFilter=()=>Boolean(q()||$('place').value||$('genre').value);
+const names={place:'País',city:'Cidade',genre:'Gênero',band:'AM / FM',sort:'Ordenar'};
+const allOptions={place:'Todos os países',city:'Todas as cidades',genre:'Todos os gêneros',band:'Todas as faixas',sort:'Destaques'};
+const fixedOptions={band:[['FM','FM'],['AM','AM'],['web','Sem frequência']],sort:[['freq','Frequência'],['alpha','Nome A–Z'],['country','País A–Z']]};
+const ids=Object.keys(names);
+const anyFilter=()=>Boolean(q()||ids.some(id=>$(id).value));
+const cityKey=s=>s.cc+'|'+s.city;
+const cityLabel=x=>x.split('|').slice(1).join('|');
+function menuItems(id){
+  const cc=$('place').value;
+  let rows=fixedOptions[id];
+  if(id==='place'){
+    const allowed=inFav?new Set(favorites.map(s=>s.cc)):null;
+    rows=countries.filter(v=>!allowed||allowed.has(v)).map(v=>[v,country(v),v,geographic[v]]);
+  }
+  if(id==='city'){
+    const locations=new Map();
+    for(const s of (inFav?favorites:[...catalog,...remoteRows])){
+      if(s.city&&(!cc||s.cc===cc))locations.set(cityKey(s),[cityKey(s),s.city,s.cc,aliases[s.city]]);
+    }
+    rows=Array.from(locations.values()).sort((a,b)=>compare(a[1],b[1]));
+  }
+  if(id==='genre'){
+    const allowed=inFav?new Set(favorites.filter(s=>!cc||s.cc===cc).map(s=>s.genre)):null;
+    rows=allGenres.filter(g=>!allowed||allowed.has(g)).map(g=>[g,genreName(g),'',g]);
+  }
+  return [['',allOptions[id]],...rows];
+}
+function optionTitle(id){
+  const v=$(id).value;
+  if(!v)return names[id];
+  if(id==='place')return country(v);
+  if(id==='city')return cityLabel(v);
+  if(id==='genre')return genreName(v);
+  return fixedOptions[id].find(a=>a[0]===v)?.[1]||names[id];
+}
+function setOption(id,value){
+  $(id).value=value;
+  if(id==='place')$('city').value='';
+  if(id==='city'&&value)$('place').value=value.slice(0,2);
+  closeMenu(true);
+  refresh();
+}
+function closeMenu(refocus=false){
+  if(!openMenu)return;
+  const control=$(openMenu);
+  control.setAttribute('aria-expanded','false');
+  $('choices').hidden=true;
+  openMenu='';
+  if(refocus)control.focus({preventScroll:true});
+}
+function drawOptions(){
+  const id=openMenu,term=norm($('narrow').value),box=$('options');
+  box.replaceChildren();
+  const opts=menuItems(id);
+  const batch=document.createDocumentFragment();
+  for(const [value,text,cc,alias] of opts){
+    if(term&&(!value||!norm([text,cc,alias].join(' ')).includes(term)))continue;
+    const opt=document.createElement('button');
+    opt.setAttribute('aria-pressed',String($(id).value===value));
+    opt.innerHTML=(cc?flag(cc):'')+'<span>'+esc(text)+'</span>'+($(id).value===value?icon('check'):'');
+    opt.onclick=()=>setOption(id,value);
+    batch.appendChild(opt);
+  }
+  box.appendChild(batch);box.scrollTop=0;
+  if(!box.childElementCount||id==='city'&&opts.length===1){
+    const empty=document.createElement('p');empty.textContent=term?'Sem resultados':'Sem cidades informadas';box.appendChild(empty);
+  }
+}
+function showMenu(id){
+  const sameMenu=id===openMenu;
+  closeMenu();
+  if(sameMenu)return;
+  openMenu=id;
+  const trigger=$(id),box=$('choices'),field=$('narrow');
+  trigger.setAttribute('aria-expanded','true');box.setAttribute('aria-label',names[id]);
+  box.hidden=false;box.dataset.for=id;
+  field.hidden=!!fixedOptions[id];
+  field.value='';field.placeholder='Buscar '+names[id].toLowerCase();
+  field.setAttribute('aria-label',field.placeholder);
+  drawOptions();
+  const parent=$('filters').getBoundingClientRect(),a=trigger.getBoundingClientRect();
+  const left=Math.max(12-parent.left,Math.min(a.left-parent.left,window.innerWidth-12-parent.left-box.offsetWidth));
+  box.style.left=left+'px';
+  const freeBelow=innerHeight-a.bottom-($('player').hidden?16:$('player').offsetHeight+12);
+  box.classList.toggle('above',freeBelow<Math.min(245,box.scrollHeight)&&a.top>freeBelow);
+  if(!field.hidden&&matchMedia('(pointer:fine)').matches)field.focus({preventScroll:true});
+  else box.querySelector('button[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+for(const id of ids)$(id).onclick=()=>showMenu(id);
+$('narrow').oninput=drawOptions;
+$('filters').addEventListener('keydown',e=>{
+  if(!openMenu)return;
+  if(e.key==='Escape'){e.preventDefault();closeMenu(true);return}
+  if(e.key==='Enter'&&e.target===$('narrow')){e.preventDefault();$('options').querySelector('button')?.click();return}
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();
+  const nodes=Array.from($('options').querySelectorAll('button')),i=nodes.indexOf(e.target);
+  if(nodes.length)nodes[i<0?0:(i+(e.key==='ArrowDown'?1:-1)+nodes.length)%nodes.length].focus();
+});
+document.addEventListener('pointerdown',e=>{if(!$('filters').contains(e.target))closeMenu()});
+document.addEventListener('focusin',e=>{if(!$('filters').contains(e.target))closeMenu()});
+let windowWidth=innerWidth;
+window.addEventListener('resize',()=>{if(windowWidth!==innerWidth){closeMenu();windowWidth=innerWidth}});
 function setLink(){
   const fav=location.hash==='#favoritas';
   $('favorites').removeAttribute('aria-current');
   $('explore').removeAttribute('aria-current');
   $(fav?'favorites':'explore').setAttribute('aria-current','page');
-  inFav=fav;
-  resetFilters();
-  window.scrollTo(0,0);
+  inFav=fav;resetFilters();window.scrollTo(0,0);
 }
 function resetFilters(){
-  ['query','genre','place'].forEach(id=>$(id).value='');
+  closeMenu();
+  ['query',...ids].forEach(id=>$(id).value='');
   refresh();
 }
 window.addEventListener('hashchange',setLink);
@@ -171,65 +364,84 @@ document.querySelectorAll('header a').forEach(a=>a.addEventListener('click',e=>{
   if((a.hash==='#favoritas')===inFav){e.preventDefault();setLink()}
 }));
 $('query').addEventListener('input',refresh);
-$('place').onchange=refresh;
-$('genre').onchange=refresh;
 $('clear').onclick=()=>{$('query').value='';refresh();$('query').focus()};
 $('reset').onclick=resetFilters;
-$('more').onclick=()=>{limit+=24;render()};
+$('more').onclick=()=>{limit+=24;render(true)};
 document.addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==='/'&&e.target!==$('query')&&e.target.tagName!=='SELECT'){
-    e.preventDefault();$('query').focus();
-  }else if(e.key==='Escape'&&e.target===$('query')){
+  if(e.metaKey||e.ctrlKey||e.altKey||$('details').open)return;
+  if(e.key==='/'&&e.target.tagName!=='INPUT'){e.preventDefault();$('query').focus()}
+  else if(e.key==='Escape'&&e.target===$('query')){
     e.preventDefault();if(q())$('clear').click();else $('query').blur();
   }
 });
 function refresh(){
-  const term=norm(q()),cc=$('place').value,g=$('genre').value,filter=anyFilter();
+  const term=numberToken(q()),cc=$('place').value,g=$('genre').value,city=$('city').value,band=$('band').value,sort=$('sort').value,filter=anyFilter();
   $('hero').hidden=inFav||filter;
-  $('sectionName').textContent=inFav?'Minhas favoritas':term?'Resultados da busca':cc?country(cc):g?genreName(g):'Rádios pelo mundo';
+  $('sectionName').textContent=inFav?'Minhas favoritas':term?'Resultados':city?cityLabel(city):cc?country(cc):g?genreName(g):'Rádios pelo mundo';
   $('reset').hidden=!filter;
   $('clear').hidden=!$('query').value;
   $('shortcut').hidden=!!$('query').value;
   $('filters').hidden=!!(inFav&&favorites.length===0&&!filter);
-  for(const id of ['place','genre']){
-    $(id+'Text').textContent=$(id).selectedOptions[0].text;
-    $(id).parentElement.classList.toggle('on',!!$(id).value);
+  for(const id of ids){
+    const el=$(id),name=optionTitle(id);
+    el.querySelector('span').textContent=name;
+    el.setAttribute('aria-label',names[id]+(el.value?', '+name:''));
+    el.title=name;el.classList.toggle('on',!!el.value);
   }
   const countryQuery=term?matchCountry(term):'';
   const genreQuery=term?allGenres.find(v=>norm(v)===term||norm(genreName(v))===term):'';
-  const words=term.split(/\s+/);
-  const list=inFav?favorites:catalog;
-  results=list.filter((s,i)=>{
-    if((cc&&cc!==s.cc)||(g&&g!==s.genre))return false;
+  const freq=frequencySearch();
+  const words=term.replace(/\b(fm|am)(\d)/g,'$1 $2').replace(/(\d)(fm|am|mhz|khz)\b/g,'$1 $2').split(/\s+/);
+  const queryBand=words.includes('am')?'AM':words.includes('fm')?'FM':'';
+  const accepts=(s,key)=>{
+    if((cc&&cc!==s.cc)||(g&&g!==s.genre)||(city&&cityKey(s)!==city))return false;
+    if(band==='web'&&s.freq||band==='FM'&&s.band!=='FM'||band==='AM'&&s.band!=='AM'&&!s.am)return false;
     if(!term)return true;
-    const key=inFav?plain(s):index[i];
-    return (countryQuery&&s.cc===countryQuery)||(genreQuery&&s.genre===genreQuery)||words.every(w=>key.includes(w));
-  });
-  if(term)results.sort((a,b)=>Number(norm(b.name).startsWith(term))-Number(norm(a.name).startsWith(term)));
-  clearTimeout(debounce);
-  request?.abort();
+    if(countryQuery)return s.cc===countryQuery;
+    if(genreQuery)return s.genre===genreQuery||norm(s.name).includes(term);
+    const matches=s.freq&&Number(freq)===Number(s.freq)||s.am&&freq===s.am;
+    if(freq&&s.freq&&!matches)return false;
+    if(queryBand&&(!s.freq||queryBand!==s.band&&!(queryBand==='AM'&&s.am)))return false;
+    return words.every(w=>w===freq&&matches||w==='mhz'&&s.band==='FM'||w==='khz'&&(s.band==='AM'||s.am)||key.includes(w));
+  };
+  function ordered(a,b){
+    const byName=()=>compare(a.label,b.label);
+    if(sort==='alpha')return byName();
+    if(sort==='country')return compare(country(a.cc),country(b.cc))||byName();
+    if(sort==='freq'){
+      const av=tuning(a),bv=tuning(b);
+      if(!av||!bv)return !av&&bv?1:!bv&&av?-1:byName();
+      return compare(av.band,bv.band)||Number(av.freq)-Number(bv.freq)||byName();
+    }
+    if(term)return Number(norm(b.name).startsWith(term))-Number(norm(a.name).startsWith(term));
+    if(!inFav&&(cc||city||band))return Number(!!b.source)-Number(!!a.source)||Number(!!b.freq)-Number(!!a.freq);
+    return 0;
+  }
+  results=(inFav?favorites:catalog).filter((s,i)=>accepts(s,inFav?plain(s):index[i])).sort(ordered);
+  clearTimeout(debounce);request?.abort();
   const id=++serial;
-  failed=false;
-  limit=18;
-  busy=Boolean(!inFav&&filter&&(cc||g||term.length>=2)&&results.length<120);
+  failed=false;limit=24;remoteRows=[];
+  busy=Boolean(!inFav&&!city&&(cc||g||term.length>=2||band==='AM'||band==='FM')&&results.length<150);
   render();
   if(!busy)return;
   const targetCC=cc||countryQuery||'',targetGenre=g||genreQuery||'';
+  const hint=freq||((countryQuery||genreQuery)?'':q())||(!targetCC&&!targetGenre&&band==='AM'?'AM':'');
   debounce=setTimeout(async()=>{
-    const r=await lookup((countryQuery||genreQuery)?'':q(),targetCC,targetGenre,id);
+    const r=await lookup(hint,targetCC,targetGenre,id);
     if(serial!==id)return;
-    busy=false;
-    failed=!r;
-    const seen=new Set(results.flatMap(s=>[s.url,s.cc+norm(s.name).replace(/\s/g,'')]));
+    busy=false;failed=!r;
+    const identity=s=>s.cc+norm(s.label).replace(/\s+/g,'')+'|'+(s.freq||'')+'|'+norm(s.city);
+    const seen=new Set(results.flatMap(s=>[s.url,identity(s)]));
     for(const s of r||[]){
-      const key=s.cc+norm(s.name).replace(/\s/g,'');
-      if(seen.has(s.url)||seen.has(key))continue;
-      results.push(s);seen.add(s.url);seen.add(key);
+      const key=identity(s);
+      if(seen.has(s.url)||seen.has(key)||!accepts(s,plain(s)))continue;
+      results.push(s);remoteRows.push(s);seen.add(s.url);seen.add(key);
     }
-    render(true);
-  },term?420:180);
+    if(remoteRows.length){results.sort(ordered);render()}
+    else render(true);
+  },term?400:180);
 }
+
 // Directory metadata only. Do not contact a broadcaster until a listener presses play.
 let servers=['de1','fi1','all'];
 if(Math.random()>.5)servers=['fi1','de1','all'];
@@ -256,7 +468,7 @@ async function lookup(name,cc,g,id){
         const code=entry.countrycode;
         if(!url||typeof entry.name!=='string'||!entry.name.trim()||!/^[A-Z]{2}$/.test(code)||entry.hls===1||entry.lastcheckok===0||cc&&code!==cc)continue;
         const tags=norm(entry.tags||'').split(',').map(t=>t.trim());
-        fresh.push({url,cc:code,id:entry.stationuuid||'',name:entry.name.trim().slice(0,110),city:String(entry.state||'').trim().slice(0,64),genre:g||allGenres.find(x=>tags.includes(norm(x)))||'Variety'});
+        fresh.push(canonical({url,cc:code,id:entry.stationuuid||'',name:entry.name.trim().slice(0,110),area:String(entry.state||'').trim().slice(0,64),genre:g||allGenres.find(x=>tags.includes(norm(x)))||'Variety',codec:String(entry.codec||'').slice(0,12),bitrate:Number(entry.bitrate)||0}));
       }
       if(apiCache.size>=24)apiCache.delete(apiCache.keys().next().value);
       apiCache.set(String(params),fresh);
@@ -266,14 +478,21 @@ async function lookup(name,cc,g,id){
   return null;
 }
 function render(append=false){
+  $('count').textContent=results.length?results.length.toLocaleString('pt-BR'):'';
   if(!append){view=[];$('grid').replaceChildren()}
   const batch=document.createDocumentFragment();
   for(const s of results.slice(view.length,limit)){
     const card=document.createElement('div');
     card.className='station';
-    card.innerHTML='<button class="tune"><span class="cover">'+tile(s)+'<span class="overlay"></span></span><span class="info"><strong dir="auto">'+esc(s.name)+'</strong><span class="location">'+flag(s.cc)+'<span>'+esc(locationText(s))+'</span></span></span></button><button class="love"></button>';
-    const btn=card.firstElementChild,heart=card.lastElementChild;
-    btn.title=s.name+' · '+genreName(s.genre);
+
+    const city=s.city||s.area||country(s.cc);
+    const secondary=esc(city)+'<span class="genre">'+esc(genreName(s.genre))+'</span>';
+    card.innerHTML='<button class="tune"><span class="cover">'+tile(s)+'<span class="overlay"></span></span><span class="info"><strong dir="auto">'+esc(s.label)+'</strong><span class="location">'+flag(s.cc)+'<span>'+secondary+'</span></span></span></button><button class="dial">'+dialHTML(s)+'</button><button class="love"></button>';
+    const btn=card.firstElementChild,heart=card.lastElementChild,more=card.querySelector('.dial');
+    btn.title=[s.label,dialLabel(s),displayPlace(s),genreName(s.genre)].join(' · ');
+    more.title='Detalhes de '+s.label+' · '+dialLabel(s);
+    more.setAttribute('aria-label',more.title);
+    more.onclick=()=>details(s,results);
     btn.onclick=()=>choose(s,results);
     heart.onclick=()=>favorite(s);
     batch.appendChild(card);view.push({s,card,btn,heart,overlay:btn.querySelector('.overlay')});
@@ -294,6 +513,7 @@ function render(append=false){
   sync();
 }
 
+let nowDial='',queueDial=new Map();
 let current=null,queue=[],audio=null,state='idle',watchdog,volume=Number(read('volume',80)),lastVolume,muted=false;
 if(!Number.isFinite(volume)||volume<0||volume>100)volume=80;
 lastVolume=volume||80;
@@ -309,21 +529,22 @@ function sync(){
     card.classList.toggle('tuned',Boolean(on&&active()));
     const type=on?playIcon:'play';
     if(overlay.dataset.icon!==type){overlay.innerHTML=icon(type);overlay.dataset.icon=type}
-    btn.setAttribute('aria-label',(on&&active()?playingText:'Ouvir')+' '+s.name+', '+locationText(s));
+    btn.setAttribute('aria-label',(on&&active()?playingText:'Ouvir')+' '+s.label+', '+dialLabel(s)+', '+displayPlace(s));
     updateHeart(heart,s);
   }
   $('player').hidden=!current;
   document.body.classList.toggle('playing',!!current);
   document.title=current&&state==='playing'?current.name+' · Ronu Radio':'Ronu Radio';
   if(!current)return;
-  if($('playingArt').dataset.url!==current.url){
+  if($('playingArt').dataset.url!==current.url||$('playingName').title!==current.label+' · '+(nowDial||'Online')){
     $('playingArt').innerHTML='<div class="cover">'+tile(current)+'</div>';
     $('playingArt').dataset.url=current.url;
-    $('playingName').textContent=current.name;
-    $('playingName').title=current.name;
+    $('playingName').textContent=current.label;
+    $('playingName').title=current.label+' · '+(nowDial||'Online');
   }
   updateHeart($('saveCurrent'),current);
-  $('status').textContent=({playing:'Ao vivo · '+(current.city||country(current.cc)),buffering:'Reconectando…',paused:'Pausada',connecting:'Conectando…',error:'Indisponível'})[state];
+    const phase=({playing:'Ao vivo',buffering:'Reconectando…',paused:'Pausada',connecting:'Conectando…',error:'Indisponível'})[state];
+  $('status').textContent=[nowDial,phase,state==='playing'&&!nowDial?(current.city||country(current.cc)):null].filter(Boolean).join(' · ');
   $('status').className=state==='playing'?'live':state==='error'?'error':'';
   $('toggle').innerHTML=icon(playIcon);
   $('toggle').setAttribute('aria-label',playingText);
@@ -346,7 +567,7 @@ function pause(){
   sync();
 }
 function closePlayer(){
-  silence();current=null;queue=[];state='idle';
+  silence();current=null;queue=[];queueDial.clear();state='idle';
   if('mediaSession' in navigator){
     navigator.mediaSession.metadata=null;
     navigator.mediaSession.playbackState='none';
@@ -356,12 +577,13 @@ function closePlayer(){
 function choose(s,list){
   if(same(s,current)&&active()){pause();return}
   queue=list.slice();
+  queueDial=new Map(queue.map(item=>[item.url,tuning(item)?.text||'']));
   start(s);
 }
 function start(s){
   if(!s||!secureURL(s.url)){toast('Endereço de rádio indisponível');return}
   silence();
-  current=s;
+  current=s;nowDial=queueDial.get(s.url)||'';
   state='connecting';
   const target=new Audio();
   audio=target;
@@ -392,7 +614,7 @@ function start(s){
   target.onended=target.onerror=fail;
   arm();
   if('mediaSession' in navigator&&'MediaMetadata' in window){
-    navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:locationText(s),album:'Ronu Radio'});
+    navigator.mediaSession.metadata=new MediaMetadata({title:[s.label,nowDial].filter(Boolean).join(' · '),artist:displayPlace(s),album:'Ronu Radio'});
   }
   target.src=s.url;
   try{target.play()?.catch(fail)}catch{fail()}
