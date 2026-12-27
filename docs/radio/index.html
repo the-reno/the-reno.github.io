@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://*.api.radio-browser.info; media-src https:">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0e10">
+  <meta name="referrer" content="no-referrer">
+  <title>Ronu Radio</title>
+  <meta name="description" content="Rádios do mundo inteiro em um só lugar. Encontre emissoras por país, cidade ou gênero e guarde suas favoritas.">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="DMSans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="rio.jpg" as="image">
+  <link rel="stylesheet" href="radio.css">
+  <script src="catalog.js" defer></script>
+  <script src="radio.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="#explorar" aria-label="Ronu Radio, início"><img src="mark.svg" width="40" height="40" alt="">Ronu<span>Radio</span></a>
+    <nav aria-label="Biblioteca">
+      <a href="#explorar" id="explore" aria-current="page"><i data-icon="compass"></i>Explorar</a>
+      <a href="#favoritas" id="favorites"><i data-icon="heart"></i>Favoritas</a>
+    </nav>
+    <div class="search" role="search">
+      <i data-icon="search"></i>
+      <input type="search" id="query" placeholder="Buscar rádio, cidade ou país" autocomplete="off" spellcheck="false" maxlength="90" aria-label="Buscar rádio, cidade ou país">
+      <button id="clear" hidden aria-label="Limpar busca"><i data-icon="close"></i></button>
+      <kbd id="shortcut">/</kbd>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="hero" aria-label="Rádios em destaque" aria-roledescription="carrossel">
+    <div id="scene" aria-hidden="true"><img src="rio.jpg" fetchpriority="high" alt=""></div>
+    <div class="copy">
+      <div class="kicker"><i data-icon="radio"></i>Em destaque</div>
+      <div aria-live="polite" aria-atomic="true">
+        <h1 id="featuredName">JB FM 99.9</h1>
+        <p id="featuredInfo"></p>
+      </div>
+      <div class="actions">
+        <button id="listen" class="accent"><i data-icon="play"></i>Ouvir agora</button>
+        <button id="saveHero" class="love"></button>
+      </div>
+    </div>
+    <div id="dots" aria-label="Escolher destaque"></div>
+    <div class="arrows">
+      <button id="prevHero" aria-label="Destaque anterior"><i data-icon="left"></i></button>
+      <button id="nextHero" aria-label="Próximo destaque"><i data-icon="right"></i></button>
+    </div>
+  </section>
+  <section id="stations" aria-labelledby="sectionName">
+    <div class="toolbar">
+      <div class="heading"><h2 id="sectionName">Rádios pelo mundo</h2><button id="reset" hidden>Limpar filtros</button></div>
+      <div id="filters">
+        <label class="select">
+          <i data-icon="globe"></i><span id="placeText">Todos os países</span><i data-icon="down"></i>
+          <select id="place" aria-label="País"><option value="">Todos os países</option></select>
+        </label>
+        <label class="select">
+          <i data-icon="music"></i><span id="genreText">Todos os gêneros</span><i data-icon="down"></i>
+          <select id="genre" aria-label="Gênero"><option value="">Todos os gêneros</option></select>
+        </label>
+      </div>
+    </div>
+    <div id="grid"></div>
+    <div id="empty" hidden>
+      <div id="emptyIcon"></div><h3></h3><p></p>
+      <button id="emptyAction" class="accent"></button>
+    </div>
+    <div id="feedback" role="status" hidden></div>
+    <button id="more" hidden>Mostrar mais<i data-icon="down"></i></button>
+  </section>
+  <footer><a href="https://ronu.one/" target="_blank" rel="noopener">ronu.one</a><span>Catálogo <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a></span></footer>
+  <noscript>Ative o JavaScript para ouvir as rádios.</noscript>
+</main>
+<div id="notice" role="status"></div>
+<aside id="player" aria-label="Reprodutor" hidden>
+  <div class="wrap dock">
+    <div class="current">
+      <div id="playingArt"></div>
+      <div class="track" aria-live="polite"><strong id="playingName"></strong><span id="status"></span></div>
+      <button id="saveCurrent" class="love"></button>
+    </div>
+    <div class="controls">
+      <button id="previous" aria-label="Rádio anterior"><i data-icon="previous"></i></button>
+      <button id="toggle" class="accent"></button>
+      <button id="next" aria-label="Próxima rádio"><i data-icon="next"></i></button>
+    </div>
+    <div class="volume">
+      <button id="mute" aria-label="Silenciar"><i data-icon="volume"></i></button>
+      <input id="level" aria-label="Volume" type="range" min="0" max="100" value="80">
+      <button id="closePlayer" aria-label="Parar e fechar"><i data-icon="close"></i></button>
+    </div>
+  </div>
+</aside>
+</body>
+</html>
