@@ -63,7 +63,7 @@ $('choose').onclick=()=>showReceivers([rx,...directory.filter(r=>r!==rx).sort((a
 function dist(r){return Math.hypot((r.lon-rx.lon)*Math.cos(rx.lat*Math.PI/180),r.lat-rx.lat)}
 function presetBand(type){
   const amer=rx.lon<-31&&rx.country!=='IS';
-  if(type==='FM')return {name:'FM',mode:'wfm',low:87500000,high:108000000,step:100000,start:98500000};
+  if(type==='FM')return {name:'FM',mode:'wfm',low:87500000,high:108000000,step:100000,start:rx.city==='Ulft'?89100000:98500000};
   if(type==='AM')return {name:'AM',mode:'am',low:amer?530000:531000,high:amer?1700000:1602000,step:amer?10000:9000,start:amer?1000000:999000};
   return {name:'OC',mode:'am',low:2300000,high:Math.min(26100000,rx.bands?.[1]||26100000),step:5000,start:6000000}
 }
@@ -74,19 +74,28 @@ function format(f,b=band){
   const number=(f/(mhz?1e6:1e3)).toLocaleString('pt-BR',{minimumFractionDigits:mhz?1:0,maximumFractionDigits:mhz?decimals(b):2,useGrouping:false});
   return [number,mhz?'MHz':'kHz'];
 }
-function chooseBand(f){
+function chooseBand(f,profile){
+  if(rx.open&&profile&&Number.isInteger(f)&&Number.isInteger(profile.low)&&Number.isInteger(profile.high)&&
+     profile.low>0&&profile.low<profile.high&&profile.high<1e10&&profile.low<=f&&f<=profile.high&&
+     profile.step>0&&Number.isFinite(profile.step)&&/^(am|nfm|wfm|usb|lsb)$/.test(profile.mode)){
+    band=profile;hz=f;activeProfile=false;return;
+  }
   const type=rx.types.includes(typeOf(f))&&f?typeOf(f):rx.types[0];
   band=presetBand(type);hz=f&&f>=band.low&&f<=band.high?f:band.start;activeProfile=false;
 }
 function configure(low,high,f,mode){
-  const old=hz;
+  const old=hz, oldMode=band.mode, before=format(old).join(' ');
   stopSeek();activeProfile=true;
   const fm=mode==='wfm',am=mode==='am'&&f<=1800000;
   let step=fm?100000:am?presetBand('AM').step:mode==='nfm'?12500:mode==='am'?5000:1000;
   while(step>(high-low)/3&&step>100)step=Math.round(step/5);
   band={low,high,name:fm?'FM':am?'AM':mode==='am'?'OC':mode.toUpperCase(),mode,step};
   hz=Math.round(f);render();
-  if(old!==hz&&!checking)notify('Faixa ativa do receptor · '+format(hz).join(' '));
+  if(!checking&&(old!==hz||oldMode!==mode)){
+    stop();openDialog('Faixa ativa diferente');
+    note('A sintonia de '+before+' não está ativa em '+rx.city+'. O receptor está em '+band.name+', de '+format(low).join(' ')+' a '+format(high).join(' ')+'.');
+    tools([['Usar '+format(hz).join(' '),()=>{form.close();start()}],['Trocar receptor',()=>showReceivers(directory.filter(r=>r.direct&&r!==rx),'Conexão pelo painel')]]);
+  }
 }
 function state(label,light=''){
   $('state').textContent=label;$('lamp').className=light;
@@ -122,12 +131,12 @@ function render(){
   }
   drawDial();renderFav();
 }
-function remember(){save('last',{id:rx.id,hz})}
-function selectRx(r,f=0,focus=true){
-  stop();rx=r;chooseBand(f);render();standby();
+function remember(){save('last',{id:rx.id,hz,profile:rx.open?band:null})}
+function selectRx(r,f=0,profile=null){
+  stop();rx=r;chooseBand(f,profile);render();standby();
   if(directFilter!=='all'&&(directFilter==='direct')!==r.direct)filterPins('all');
   else pins();
-  if(focus)map.focus(rx);
+  map.focus(rx);
   remember()
 }
 function stop(){
@@ -318,11 +327,11 @@ function showFavorites(){
   if(!fav.length){note('Selecione um receptor e toque no coração para guardar a frequência. As primeiras seis favoritas também ficam nos botões do rádio.');return}
   for(const p of fav){
     const r=findRx(p.id);
-    row(r.city+' · '+r.region,r.name,p.label,()=>{form.close();selectRx(r,p.hz)},r.direct)
+    row(r.city+' · '+r.region,r.name,p.label,()=>{form.close();selectRx(r,p.hz,p.profile)},r.direct)
   }
 }
 function favorite(i=-1){
-  const p={id:rx.id,hz,label:format(hz).join(' ')};
+  const p={id:rx.id,hz,label:format(hz).join(' '),profile:rx.open?band:null};
   if(i>=0){
     if(fav.some(sameFreq)){notify('Esta sintonia já está nas favoritas.');return}
     p.slot=i;fav.push(p)
@@ -336,7 +345,7 @@ for(let i=0;i<6;i++){
   b.onclick=()=>{
     const p=fav.find(p=>p.slot===i);if(!p){favorite(i);return}
     if(p.id===rx.id&&p.hz>=band.low&&p.hz<=band.high){setFreq(p.hz);return}
-    const wasLive=live;selectRx(findRx(p.id),p.hz);
+    const wasLive=live;selectRx(findRx(p.id),p.hz,p.profile);
     if(wasLive&&rx.direct)start()
   }
 }
@@ -395,6 +404,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='/'){e.preventDefault();showReceivers(directory)}
   if(e.key==='Escape')stopSeek()
 });
-chooseBand(initial.hz);setVolume(vol);pins();render();standby();
+chooseBand(initial.hz,initial.profile);setVolume(vol);pins();render();standby();
 if(location.hash==='#favoritas')showFavorites();
 
