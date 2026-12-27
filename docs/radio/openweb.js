@@ -59,7 +59,7 @@ function connectOpen(rx, hz, hooks) {
     const [low_cut, high_cut] = filters[mode];
     const low = Math.max(1, Math.ceil(center-width/2-low_cut));
     const high = Math.floor(center+width/2-high_cut);
-    if (high <= low) return fail('Faixa muito estreita para esta sintonia.');
+    if (high <= low) return fail('The current band is too narrow for this mode.');
     if (dial && dial.center === center && dial.low === low && dial.high === high && dial.mode === mode) return;
     dial = {center, low, high, mode};
     if (!Number.isSafeInteger(wanted) || wanted < low || wanted > high) {
@@ -81,9 +81,9 @@ function connectOpen(rx, hz, hooks) {
     const v = message.value;
     if (message.type === 'backoff') {
       return fail(/too many|busy|full/i.test(message.reason) ?
-        'Receptor lotado. Escolha outro ponto.' : 'O receptor recusou o acesso.');
+        'All slots are in use. Choose another receiver.' : 'The receiver denied access.');
     }
-    if (message.type === 'sdr_error') return fail('Receptor sem antena disponível.');
+    if (message.type === 'sdr_error') return fail('No antenna is available on this receiver.');
     if (message.type === 'smeter' && Number.isFinite(v) && v > 0 && started) {
       hooks.signal(10 * Math.log10(v));
     }
@@ -92,7 +92,7 @@ function connectOpen(rx, hz, hooks) {
       if (Object.hasOwn(v,key)) config[key] = v[key];
     }
     if (config.audio_compression && !['adpcm','none'].includes(config.audio_compression))
-      return fail('O formato de áudio deste receptor não é compatível.');
+      return fail('This receiver’s audio format isn’t supported.');
     if (config.center_freq == null || config.samp_rate == null) return;
     // A device can send separate config records while its shared profile changes.
     clearTimeout(ready);
@@ -125,13 +125,13 @@ function connectOpen(rx, hz, hooks) {
     socket = new WebSocket(url.href);
     socket.binaryType = 'arraybuffer';
   } catch {
-    queueMicrotask(() => fail('Este receptor não oferece uma conexão segura.'));
+    queueMicrotask(() => fail('This receiver doesn’t offer a secure connection.'));
     return api;
   }
   lastAudio = Date.now();
   timer = setInterval(() => {
     if (Date.now()-lastAudio > (started ? 10000 : 15000))
-      fail(started ? 'O receptor não enviou áudio.' : 'O receptor não respondeu a tempo.');
+      fail(started ? 'No audio received.' : 'The receiver timed out.');
   }, 1000);
   socket.onopen = () => {
     send('SERVER DE CLIENT client=RonuRadio type=receiver');
@@ -142,8 +142,8 @@ function connectOpen(rx, hz, hooks) {
     if (typeof event.data === 'string') status(event.data);
     else if (event.data instanceof ArrayBuffer) audio(event.data);
   };
-  socket.onerror = () => fail('Sem conexão direta com o receptor.');
-  socket.onclose = () => fail('O receptor encerrou a conexão.');
+  socket.onerror = () => fail('Couldn’t connect directly to the receiver.');
+  socket.onclose = () => fail('The receiver closed the connection.');
   return api;
 }
 

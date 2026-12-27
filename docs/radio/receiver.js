@@ -16,11 +16,11 @@ function connectKiwi(rx,hz,hooks){
   function status(msg){
     const parts=new URLSearchParams(msg.slice(4).trim().replaceAll(' ','&'));
     if(parts.has('badp')){
-      if(parts.get('badp')!=='0')return fail('O receptor recusou o acesso.');
+      if(parts.get('badp')!=='0')return fail('The receiver denied access.');
       auth=true;
     }
     for(const k of ['too_busy','monitor','redirect','down','inactivity_timeout','ip_limit','camp_disconnect','kiwi_kick','disabled','limit'])
-      if(parts.has(k))return fail('Receptor ocupado ou indisponível.');
+      if(parts.has(k))return fail('Receiver busy or unavailable.');
     const n=Number(parts.get('sample_rate'));
     if(n>=8000&&n<=24000)rate=Math.round(n);
     const declared=Number(parts.get('audio_rate'));
@@ -54,12 +54,12 @@ function connectKiwi(rx,hz,hooks){
       for(let n=0;n<out.length;n++)out[n]=view.getInt16(10+n*2,!!(flags&128))/32768;
       last=Date.now();hooks.signal(view.getUint16(8,false)/10-127);hooks.audio(out,rate);
     };
-    ws.onerror=ws.onclose=()=>fail('Sem conexão direta com o receptor.');
+    ws.onerror=ws.onclose=()=>fail('Couldn’t connect directly to the receiver.');
     keep=setInterval(()=>{
-      if(Date.now()-last>14000)return fail('O receptor não respondeu.');
+      if(Date.now()-last>14000)return fail('The receiver didn’t respond.');
       if(started)send('SET keepalive')
     },2500);
-  }catch{queueMicrotask(()=>fail('Conexão segura indisponível.'))}
+  }catch{queueMicrotask(()=>fail('A secure connection is unavailable.'))}
   return api;
 }
 

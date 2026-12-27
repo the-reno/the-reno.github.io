@@ -1,12 +1,12 @@
 'use strict';
 // A public FM-DX tuner serves one physical frequency to all listeners.
-// Opening a station preset changes only the local dial. A connection begins on Ligar.
+// Opening a station preset changes only the local dial. A connection begins when you turn the radio on.
 function connectFM(rx,hz,hooks){
   const api={tune,close};
   let textSocket,audioSocket,timer,dispatch,closed=false,joined=0,heard=0;
   let target=hz,current=0,users=null,restricted=false,matched=false,changed=0,sent=false;
   let checked=0,session=0;
-  const mhz=n=>(n/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:3});
+  const mhz=n=>(n/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:3});
   function socket(path){
     const u=new URL(rx.url);
     if(u.protocol!=='https:'||u.username||u.password)throw Error('HTTPS');
@@ -32,13 +32,13 @@ function connectFM(rx,hz,hooks){
     const tag=++session;
     const decode=mp3Frames(hooks.decode,buf=>{
       if(!closed&&matched&&tag===session){heard=Date.now();hooks.audio(buf,buf.sampleRate)}
-    },()=>{if(tag===session&&!closed)fail('Formato de áudio indisponível neste navegador.')});
+    },()=>{if(tag===session&&!closed)fail('This browser doesn’t support the receiver’s audio format.')});
     heard=Date.now();
     if(!audioSocket){
-      try{audioSocket=socket('audio')}catch{return fail('Sem canal de áudio disponível.')}
+      try{audioSocket=socket('audio')}catch{return fail('No audio channel available.')}
       audioSocket.binaryType='arraybuffer';
       audioSocket.onopen=()=>audioSocket.send(JSON.stringify({type:'fallback',data:'mp3'}));
-      audioSocket.onerror=audioSocket.onclose=()=>fail('O receptor encerrou o canal de áudio.');
+      audioSocket.onerror=audioSocket.onclose=()=>fail('The receiver closed the audio channel.');
     }
     audioSocket.onmessage=e=>{
       if(matched&&tag===session&&e.data instanceof ArrayBuffer)decode(e.data)
@@ -46,9 +46,9 @@ function connectFM(rx,hz,hooks){
   }
   function busy(){
     const v=mhz(current)+' MHz';
-    fail(restricted?'O operador bloqueou a sintonia. A antena está em '+v+'.':
-      users>1?'Outro ouvinte está usando a antena em '+v+'. Mantivemos a sintonia dele.':
-      'Não foi possível confirmar se a antena está livre. A sintonia atual é '+v+'.')
+    fail(restricted?'The operator has locked the receiver to '+v+'.':
+      users>1?'Another listener is tuned to '+v+'. The frequency is unchanged.':
+      'We couldn’t confirm whether the receiver is free. It’s tuned to '+v+'.')
   }
   function request(){
     if(closed||hooks.probe||matched||sent||!current||textSocket.readyState!==1)return;
@@ -60,7 +60,7 @@ function connectFM(rx,hz,hooks){
     if(closed||hooks.probe||!Number.isSafeInteger(f)||f%1000||f<rx.low*1e6||f>rx.high*1e6)return false;
     if(target===f)return true;
     if(current&&current!==f&&(restricted||users!==1)){
-      hooks.notice('Receptor compartilhado. A sintonia permanece em '+mhz(current)+' MHz.');return false;
+      hooks.notice('Shared receiver. Still tuned to '+mhz(current)+' MHz.');return false;
     }
     target=f;session++;matched=false;sent=false;changed=Date.now();
     hooks.tuning();clearTimeout(dispatch);
@@ -69,7 +69,7 @@ function connectFM(rx,hz,hooks){
   }
   function update(event){
     if(closed||typeof event.data!=='string'||event.data.length>64000)return;
-    if(event.data.startsWith('KICK'))return fail('O receptor não está aceitando conexões.');
+    if(event.data.startsWith('KICK'))return fail('The receiver isn’t accepting connections.');
     let data;
     try{data=JSON.parse(event.data)}catch{return}
     if(!data||!Number.isFinite(+data.freq)||+data.freq<=0||+data.freq>120)return;
@@ -83,7 +83,7 @@ function connectFM(rx,hz,hooks){
       close();hooks.probe({frequency:mhz(current),ps:typeof data.ps==='string'?data.ps.trim().slice(0,12):'',users,restricted});return
     }
     if(current!==target){
-      if(matched)return fail('A antena mudou para '+mhz(current)+' MHz. Desconectamos para manter a frequência escolhida.');
+      if(matched)return fail('The receiver switched to '+mhz(current)+' MHz. Ronu disconnected to keep your selected frequency.');
       if(!sent&&now-joined>650&&now-changed>480)request();
       return
     }
@@ -94,14 +94,14 @@ function connectFM(rx,hz,hooks){
   }
   try{
     textSocket=socket('text');textSocket.onmessage=update;
-    textSocket.onclose=textSocket.onerror=()=>fail('Não foi possível acessar o receptor FM-DX.');
-  }catch{queueMicrotask(()=>fail('Conexão FM-DX indisponível.'));return api}
+    textSocket.onclose=textSocket.onerror=()=>fail('Couldn’t reach the FM-DX receiver.');
+  }catch{queueMicrotask(()=>fail('FM-DX connection unavailable.'));return api}
   checked=Date.now();
   timer=setInterval(()=>{
     const now=Date.now();
-    if(now-checked>10000)fail('O receptor não respondeu a tempo.');
-    else if(matched&&now-heard>9000)fail('A antena confirmou a frequência, mas não enviou áudio compatível.');
-    else if(joined&&!matched&&now-changed>5700)fail('O receptor não confirmou '+mhz(target)+' MHz. A sintonia pode estar bloqueada.');
+    if(now-checked>10000)fail('The receiver timed out.');
+    else if(matched&&now-heard>9000)fail('The receiver confirmed the frequency but sent no compatible audio.');
+    else if(joined&&!matched&&now-changed>5700)fail('The receiver didn’t confirm '+mhz(target)+' MHz. Tuning may be locked.');
   },500);
   return api
 }
