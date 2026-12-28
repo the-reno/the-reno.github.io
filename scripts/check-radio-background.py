@@ -1,5 +1,6 @@
 """Regression test of the dashboard with an isolated, cross-origin audio fixture."""
 import base64
+import faulthandler
 import io
 import json
 import math
@@ -39,6 +40,7 @@ function sample(){
 </script>'''
 
 if iphone:
+    faulthandler.dump_traceback_later(235,exit=True)
     # A native HTMLAudioElement exercises the same media API as the web player.
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as wav:
@@ -100,7 +102,9 @@ def launch():
     os,phone=next(((o,d) for o,d in phones if d['name'] in ('iPhone 17','iPhone 16','iPhone 15')),phones[0])
     device=phone['udid']
     print('Testing',phone['name'],os)
-    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=210,stdout=subprocess.DEVNULL)
+    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=155,stdout=subprocess.DEVNULL)
+    print('Simulator ready, starting WebDriver')
+    faulthandler.dump_traceback_later(120,exit=True)
     opts=webdriver.SafariOptions()
     opts.set_capability('platformName','iOS')
     opts.set_capability('safari:useSimulator',True)
@@ -108,6 +112,8 @@ def launch():
     return webdriver.Safari(options=opts)
 
 with launch() as driver:
+    print('Session',driver.capabilities.get('browserName'),driver.capabilities.get('browserVersion'))
+    driver.set_page_load_timeout(30)
     driver.implicitly_wait(5)
     def el(name): return driver.find_element(By.ID,name)
     run=driver.execute_script
@@ -161,5 +167,6 @@ with launch() as driver:
     el('power').click()
     assert run("return !document.getElementById('alphaFrame')")
     print('Stop removed the frame')
+if iphone: faulthandler.cancel_dump_traceback_later()
 site.shutdown()
 player.shutdown()

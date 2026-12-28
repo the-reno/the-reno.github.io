@@ -244,7 +244,12 @@ function start(probe=false){
     signal(v){if(!Number.isFinite(v))return;meter=v;if(live)state(scanning?'Seeking…':'Receiving','on')},
     audio(samples,sr){
       if(!output||!client||checking)return;
-      output.play(samples,sr,!!stationAt(rx,hz));
+      if(output.play(samples,sr,!!stationAt(rx,hz))===false){
+        if(live||$('state').textContent!=='Tap to resume'){
+          live=false;state('Tap to resume','wait')
+        }
+        return
+      }
       if(!live){live=true;state('Receiving','on');remember()}
     },
     probe:probe?data=>{
@@ -270,11 +275,11 @@ function start(probe=false){
       state('Band confirmed');notify('Receiver available · '+rx.city+' · '+band.name)
     }:null
   };
-  client=rx.dx?connectFM(rx,hz,hooks):rx.open?connectOpen(rx,hz,hooks):connectKiwi(rx,hz,hooks);
-  state(probe?'Checking…':'Connecting…','wait');
+  client=rx.dx?connectFM(rx,hz,hooks):connectSDR(rx,hz,hooks);
+  state(probe?'Checking…':navigator.onLine?'Connecting…':'Reconnecting…','wait');
 }
 $('power').onclick=()=>start();
-addEventListener('pagehide',stop);
+addEventListener('pagehide',e=>{if(!e.persisted)stop()});
 function setVolume(v){
   vol=Math.round(limit(v,0,100));$('volume').style.setProperty('--angle',(vol*2.8-140)+'deg');
   $('volume').setAttribute('aria-valuenow',vol);$('volume').title=vol+'%';

@@ -12,7 +12,7 @@ function connectKiwi(rx,hz,hooks){
     active=false;clearInterval(keep);
     if(ws){ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null;ws.close()}
   }
-  function fail(s){if(!active)return;close();hooks.fail(s)}
+  function fail(s,transient=false){if(!active)return;close();hooks.fail(s,transient)}
   function status(msg){
     const parts=new URLSearchParams(msg.slice(4).trim().replaceAll(' ','&'));
     if(parts.has('badp')){
@@ -54,30 +54,93 @@ function connectKiwi(rx,hz,hooks){
       for(let n=0;n<out.length;n++)out[n]=view.getInt16(10+n*2,!!(flags&128))/32768;
       last=Date.now();hooks.signal(view.getUint16(8,false)/10-127);hooks.audio(out,rate);
     };
-    ws.onerror=ws.onclose=()=>fail('Couldn’t connect directly to the receiver.');
+    ws.onclose=e=>fail('Couldn’t connect directly to the receiver.',[1001,1005,1006,1011,1012,1013].includes(e.code));
     keep=setInterval(()=>{
-      if(Date.now()-last>14000)return fail('The receiver didn’t respond.');
+      if(Date.now()-last>14000)return fail('The receiver didn’t respond.',true);
       if(started)send('SET keepalive')
     },2500);
   }catch{queueMicrotask(()=>fail('A secure connection is unavailable.'))}
   return api;
 }
 
+// OpenWebRX and KiwiSDR share transport recovery. A rejected session, a full
+// receiver or an explicit Stop must never trigger a new connection.
+function connectSDR(rx,hz,hooks){
+  const connect=rx.open?connectOpen:connectKiwi;
+  if(hooks.probe)return connect(rx,hz,hooks);
+  let current,closed=false,played=false,waiting=false,tries=0,timer,healthy=0;
+  function clearRetry(){clearTimeout(timer);timer=null;waiting=false}
+  function recover(){
+    if(closed)return;
+    clearRetry();current?.close();current=null;healthy=0;
+    waiting=true;hooks.recovering();
+    if(navigator.onLine)timer=setTimeout(open,Math.min(60000,3000*2**Math.min(tries++,5)))
+  }
+  function wake(){if(waiting&&!timer&&navigator.onLine)open()}
+  function offline(){if(!navigator.onLine)recover()}
+  function open(){
+    if(closed)return;
+    if(!navigator.onLine)return recover();
+    clearRetry();
+    current=connect(rx,hz,{...hooks,
+      audio(samples,sr){
+        if(closed)return;
+        if(!healthy)healthy=Date.now();
+        if(Date.now()-healthy>15000)tries=0;
+        played=true;hooks.audio(samples,sr)
+      },
+      fail(reason,transient){
+        if(closed)return;
+        if(transient&&(played||!navigator.onLine))recover();
+        else hooks.fail(reason)
+      }
+    })
+  }
+  addEventListener('online',wake);addEventListener('offline',offline);
+  addEventListener('pageshow',wake);document.addEventListener('visibilitychange',wake);
+  open();
+  return {
+    tune(f){
+      if(closed||(!waiting&&!current?.tune(f)))return false;
+      hz=f;return true
+    },
+    close(){
+      closed=true;clearRetry();current?.close();current=null;
+      removeEventListener('online',wake);removeEventListener('offline',offline);
+      removeEventListener('pageshow',wake);document.removeEventListener('visibilitychange',wake)
+    }
+  }
+}
+
 // Schedule incoming radio frames in order, leaving a small jitter buffer.
 function radioOutput(volume){
   const ctx=new (window.AudioContext||window.webkitAudioContext)(),gain=ctx.createGain();
-  let end=0,queue=new Set();
+  let end=0,queue=new Set(),closed=false;
   gain.gain.value=volume;gain.connect(ctx.destination);
   const ready=ctx.resume();
   function clear(){
     for(const node of queue){try{node.stop()}catch{}}
     end=0;queue.clear();
   }
+  // Safari can interrupt an AudioContext during a call or app switch.
+  function resume(){
+    if(!closed&&!document.hidden&&['suspended','interrupted'].includes(ctx.state))ctx.resume().catch(()=>{})
+  }
+  function interrupted(){
+    if(closed||ctx.state==='running')return;
+    clear();resume()
+  }
+  ctx.onstatechange=interrupted;
+  addEventListener('pageshow',resume);addEventListener('online',resume);
+  document.addEventListener('visibilitychange',resume);
+  document.addEventListener('click',resume,true);
+  document.addEventListener('keydown',resume,true);
   return {ready,level(v){gain.gain.setTargetAtTime(v,ctx.currentTime,.015)},clear,
     decode(bytes){return ctx.decodeAudioData(bytes)},
     play(samples,sr,buffered=false){
       const decoded=samples.buffer instanceof AudioBuffer;
-      if((!decoded&&!samples.length)||ctx.state!=='running'||sr<8000||sr>96000)return;
+      if(ctx.state!=='running')return false;
+      if((!decoded&&!samples.length)||sr<8000||sr>96000)return;
       // Preserve a short queue across same-station antenna changes. Only a
       // deliberate retune clears it. Drop late bursts rather than stopping it.
       if(end-ctx.currentTime>(buffered?4.5:1.3)){
@@ -91,5 +154,13 @@ function radioOutput(volume){
       if(end<ctx.currentTime+.005)end=ctx.currentTime+(buffered?2.6:decoded?.37:.16);
       src.start(end,skip);end+=buf.duration-skip;
       queue.add(src);src.onended=()=>queue.delete(src);
-    },close(){clear();ctx.close().catch(()=>{})}};
+    },close(){
+      if(closed)return;
+      closed=true;ctx.onstatechange=null;clear();
+      removeEventListener('pageshow',resume);removeEventListener('online',resume);
+      document.removeEventListener('visibilitychange',resume);
+      document.removeEventListener('click',resume,true);
+      document.removeEventListener('keydown',resume,true);
+      ctx.close().catch(()=>{})
+    }};
 }

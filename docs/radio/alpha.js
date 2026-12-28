@@ -4,8 +4,73 @@
 function createAlphaPanel(){
   const panel=$('alphaPanel'),slot=$('alphaSlot'),mini=$('alphaRestore');
   const source=$('officialAlpha'),minimize=$('alphaMinimize'),off=$('alphaStop');
-  let frame=null,timer;
+  const auto=$('alphaAuto'),hint=$('alphaHint');
+  const url='https://aovivo.alphafm.com.br/';
+  let frame=null,timer,watch,request,pending=false,failures=0,reachable=false;
   const active=()=>!!frame;
+  auto.checked=read('alphaAuto',true)!==false;
+  // The remote player owns its audio. Only recover from an observed network
+  // failure. A hidden panel, a quiet program and a manual pause are not errors.
+  function cancelWatch(){
+    clearTimeout(watch);request?.abort();request=null;
+  }
+  function schedule(ms){
+    cancelWatch();
+    if(frame&&auto.checked)watch=setTimeout(check,ms)
+  }
+  function lost(){
+    if(!frame||!auto.checked)return;
+    clearTimeout(timer);cancelWatch();
+    pending=true;hint.textContent='Offline';
+    state('Offline','wait');
+    schedule(6000)
+  }
+  function online(){
+    if(!frame||!auto.checked)return;
+    if(pending){
+      hint.textContent='Reconnecting…';state('Reconnecting…','wait');
+      schedule(1200)
+    }else if(!request)schedule(1200)
+  }
+  async function check(){
+    if(!frame||!auto.checked)return;
+    if(!navigator.onLine)return lost();
+    if(document.hidden&&!pending)return;
+    const controller=request=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),6000);
+    let ok=false;
+    try{
+      // Only request headers for the player page. Never probe the audio stream.
+      await fetch(url,{method:'HEAD',mode:'no-cors',cache:'no-store',credentials:'omit',
+        referrerPolicy:'no-referrer',signal:controller.signal});
+      ok=true
+    }catch{}finally{clearTimeout(timeout)}
+    if(request!==controller)return;
+    request=null;
+    if(ok){
+      reachable=true;failures=0;
+      if(pending)return load(true);
+      schedule(60000)
+    }else{
+      failures++;
+      if(!navigator.onLine||(reachable&&failures>=2)||pending){
+        lost();schedule(Math.min(60000,3000*2**Math.min(failures,5)))
+      }else schedule(failures===1?6000:60000)
+    }
+  }
+  addEventListener('offline',lost);
+  addEventListener('online',online);
+  addEventListener('pageshow',online);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)online()});
+  auto.onchange=()=>{
+    save('alphaAuto',auto.checked);cancelWatch();
+    if(!frame)return;
+    if(auto.checked){
+      if(!navigator.onLine)lost();else online()
+    }else{
+      pending=false;failures=0;hint.textContent='';state('Player','on')
+    }
+  };
   function expand(){
     if(!frame)return;
     if(form.open)form.close();
@@ -37,34 +102,38 @@ function createAlphaPanel(){
   }
   function destroy(){
     if(!frame)return;
-    clearTimeout(timer);frame.remove();frame=null;
+    clearTimeout(timer);cancelWatch();frame.remove();frame=null;
+    reachable=pending=false;failures=0;
     panel.hidden=mini.hidden=true;
     update()
   }
-  function load(){
-    clearTimeout(timer);slot.replaceChildren();
+  function load(recovered=false){
+    clearTimeout(timer);cancelWatch();slot.replaceChildren();
+    pending=false;failures=0;
     const node=document.createElement('iframe');
     node.id='alphaFrame';node.title='Alpha FM São Paulo · Official player';
     node.referrerPolicy='no-referrer';
     node.setAttribute('sandbox','allow-scripts allow-same-origin');
     node.allow="autoplay 'none'; camera 'none'; microphone 'none'; geolocation 'none'";
-    node.src='https://aovivo.alphafm.com.br/';
+    node.src=url;
     frame=node;
-    $('alphaHint').textContent='Loading player…';
+    hint.textContent=recovered?'Reconnecting…':'Loading…';
     node.addEventListener('load',()=>{
-      if(node!==frame)return;
+      if(node!==frame||pending)return;
       clearTimeout(timer);
-      $('alphaHint').textContent='Play and adjust volume here.'
+      state('Player','on');hint.textContent=recovered?'Tap Play if needed':'';
+      if(recovered&&!mini.hidden)notify('Alpha FM reloaded. Tap Play if needed.')
     },{once:true});
-    timer=setTimeout(()=>{$('alphaHint').textContent='Still waiting? Try Reload.'},12000);
-    slot.append(node)
+    timer=setTimeout(()=>{hint.textContent='Try Reload'},12000);
+    slot.append(node);
+    if(!navigator.onLine)lost();else schedule(4000)
   }
   function open(){
     if(frame)return expand();
     if(form.open)form.close();
     selectRx(paulista,alphaHz);
     panel.hidden=false;
-    load();update();state('Player','on');expand()
+    load();update();state(pending?'Offline':'Player',pending?'wait':'on');expand()
   }
   source.onclick=open;
   mini.onclick=expand;

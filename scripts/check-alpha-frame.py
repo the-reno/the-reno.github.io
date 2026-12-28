@@ -24,6 +24,8 @@ tone = test.getvalue()
 def route_request(route):
     req = route.request
     url = urlsplit(req.url)
+    if req.method=='HEAD' and req.url == provider:
+        return route.fulfill(status=200,content_type='text/html',body='')
     if req.resource_type=='media':
         media_requests.append('fixture')
         headers={'Access-Control-Allow-Origin':'*','Accept-Ranges':'bytes','Cache-Control':'no-store'}
@@ -139,11 +141,24 @@ with sync_playwright() as pw:
     if not play.count():
         play=original.get_by_role('button', name=re.compile('^play$|reproduzir|ouvir ao vivo|^tocar$',re.I))
     print('Play controls',play.count())
-    for attempt in range(2):
+    reconnect=original.locator('button[aria-label*="Reconectar" i]:visible')
+    for attempt in range(4):
         if meter() and not meter()[1]: break
-        if play.count()!=1: break
-        play.evaluate('el=>el.scrollIntoView({block:"center"})')
-        activate(play)
+        dialog=original.locator('[role=dialog]:visible')
+        if dialog.count():
+            print('Prompt',dialog.first.inner_text()[:200])
+            dismiss=dialog.first.get_by_role('button',name=re.compile('fechar|close|agora n.o|mais tarde|cancelar|depois|continuar no navegador|n.o, obrigado',re.I))
+            if not dismiss.count():
+                dismiss=dialog.first.locator('button:has(svg.lucide-x)')
+            if not dismiss.count(): break
+            activate(dismiss.first)
+            page.wait_for_timeout(500)
+            continue
+        action=reconnect if reconnect.count() else play
+        if action.count()!=1: break
+        print('Action',action.get_attribute('aria-label'))
+        action.evaluate('el=>el.scrollIntoView({block:"center"})')
+        activate(action)
         page.wait_for_timeout(1800)
         print('After Play',attempt,meter(),original.evaluate('window.testEvents.slice(-10)'))
     prior=meter()
@@ -161,6 +176,13 @@ with sync_playwright() as pw:
     restored=meter()
     assert restored and restored[3] and not restored[1] and restored[0]>after[0]
     print('Same local calibration signal after restoring',restored,'WebKit fixture',webkit)
+    assert page.locator('#alphaAuto').is_checked()
+    page.evaluate("window.dispatchEvent(new Event('offline'))")
+    assert page.locator('#alphaHint').inner_text()=='Offline'
+    page.evaluate("window.dispatchEvent(new Event('online'))")
+    page.get_by_text('Tap Play if needed',exact=True).wait_for(timeout=14000)
+    assert original.is_detached() and page.locator('#alphaFrame').count()==1 and len(ctx.pages)==1
+    print('Player reloaded once after a simulated network interruption')
     activate(page.locator('#alphaStop'))
     assert page.locator('#alphaFrame').count()==0
     print('One tab, same frame on restore, frame removed on stop')

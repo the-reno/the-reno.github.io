@@ -21,10 +21,10 @@ function connectOpen(rx, hz, hooks) {
       socket.close();
     }
   }
-  function fail(message) {
+  function fail(message, transient = false) {
     if (ended) return;
     close();
-    hooks.fail(message);
+    hooks.fail(message, transient);
   }
   function send(message) {
     if (ended || socket.readyState !== 1) return;
@@ -131,7 +131,7 @@ function connectOpen(rx, hz, hooks) {
   lastAudio = Date.now();
   timer = setInterval(() => {
     if (Date.now()-lastAudio > (started ? 10000 : 15000))
-      fail(started ? 'No audio received.' : 'The receiver timed out.');
+      fail(started ? 'No audio received.' : 'The receiver timed out.', true);
   }, 1000);
   socket.onopen = () => {
     send('SERVER DE CLIENT client=RonuRadio type=receiver');
@@ -142,8 +142,7 @@ function connectOpen(rx, hz, hooks) {
     if (typeof event.data === 'string') status(event.data);
     else if (event.data instanceof ArrayBuffer) audio(event.data);
   };
-  socket.onerror = () => fail('Couldn’t connect directly to the receiver.');
-  socket.onclose = () => fail('The receiver closed the connection.');
+  socket.onclose = e => fail('The receiver closed the connection.', [1001,1005,1006,1011,1012,1013].includes(e.code));
   return api;
 }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src https://aovivo.alphafm.com.br; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-directory/receivers.json https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-signals/signals.json wss:; media-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src https://aovivo.alphafm.com.br; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://aovivo.alphafm.com.br/ https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-directory/receivers.json https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-signals/signals.json wss:; media-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#23160e">
 <title>Ronu Radio · Driver’s Notebook</title>
@@ -13,19 +13,19 @@
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="panel.jpg" as="image" media="(min-width:721px)">
 <link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
-<link rel="stylesheet" href="radio.css?v=89">
+<link rel="stylesheet" href="radio.css?v=90">
 <link rel="stylesheet" href="drive.css?v=81">
 <script defer src="atlas.js?v=56"></script>
 <script defer src="catalog.js?v=56"></script>
-<script defer src="openweb.js?v=56"></script>
+<script defer src="openweb.js?v=90"></script>
 <script defer src="dxdata.js?v=86"></script>
 <script defer src="signals.js?v=87"></script>
-<script defer src="fmdx.js?v=86"></script>
-<script defer src="receiver.js?v=86"></script>
+<script defer src="fmdx.js?v=90"></script>
+<script defer src="receiver.js?v=90"></script>
 <script defer src="map.js?v=74"></script>
 <script defer src="networks.js?v=85"></script>
-<script defer src="alpha.js?v=88"></script>
-<script defer src="radio.js?v=88"></script>
+<script defer src="alpha.js?v=90"></script>
+<script defer src="radio.js?v=90"></script>
 <script defer src="drive-audio.js?v=81"></script>
 <script defer src="road.js?v=81"></script>
 <script defer src="drive.js?v=88"></script>
@@ -180,7 +180,7 @@
   <button id="alphaStop" title="Stop and close player" aria-label="Stop and close player"><i data-ic="power"></i></button>
  </header>
  <div id="alphaSlot"></div>
- <footer><span id="alphaHint" role="status"></span><button id="alphaReload">Reload</button></footer>
+ <footer><label><input type="checkbox" id="alphaAuto" checked>Auto reconnect</label><span id="alphaHint" role="status"></span><button id="alphaReload">Reload</button></footer>
 </aside>
 <button id="alphaRestore" hidden aria-label="Show Alpha FM player" aria-controls="alphaPanel">Alpha FM <i data-ic="down"></i></button>
 <div id="toast" role="status" hidden></div>

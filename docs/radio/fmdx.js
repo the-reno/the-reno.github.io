@@ -9,26 +9,34 @@ function fmPaths(rx,hz){
 function connectFM(rx,hz,hooks){
   let target=hz,paths=fmPaths(rx,hz),index=0,tuner,closed=false;
   let results=[],played=false,retry=0,tries=0;
-  const optedOut=new Set();
-  function cancelRetry(){clearTimeout(retry);retry=0;removeEventListener('online',resume)}
+  const optedOut=new Set(),listening=!hooks.probe&&!hooks.test;
+  let waiting=false;
+  function candidates(f){return fmPaths(rx,f).filter(r=>!optedOut.has(r.id))}
+  function cancelRetry(){clearTimeout(retry);retry=0;waiting=false}
   function close(){
-    closed=true;cancelRetry();tuner?.close()
+    closed=true;cancelRetry();tuner?.close();
+    removeEventListener('offline',offline);removeEventListener('online',resume);
+    removeEventListener('pageshow',wake);document.removeEventListener('visibilitychange',wake)
   }
+  function offline(){
+    if(closed||navigator.onLine!==false)return;
+    tuner?.close();cancelRetry();waiting=true;hooks.recovering()
+  }
+  // Mobile browsers can miss the online event while a tab is suspended.
+  function wake(){if(waiting&&!retry&&!document.hidden)resume()}
   function resume(){
-    if(closed||!retry||!navigator.onLine)return;
+    if(closed||!waiting)return;
+    if(navigator.onLine===false)return offline();
     cancelRetry();
-    index=0;results=[];paths=fmPaths(rx,target).filter(r=>!optedOut.has(r.id));
-    if(!paths.length)return hooks.fail('No available receiver.');
+    index=0;results=[];paths=candidates(target);
+    if(!paths.length){close();return hooks.fail('No available receiver.')}
     open();
   }
   function recover(){
-    if(closed)return;
-    hooks.recovering();
-    addEventListener('online',resume);
-    retry=setTimeout(()=>{
-      if(navigator.onLine)resume();
-      else recover()
-    },Math.min(60000,3500*2**Math.min(tries++,5)));
+    if(closed||waiting)return;
+    if(navigator.onLine===false)return offline();
+    waiting=true;hooks.recovering();
+    retry=setTimeout(resume,Math.min(60000,3500*2**Math.min(tries++,5)));
   }
   function next(result){
     if(closed)return;
@@ -40,13 +48,15 @@ function connectFM(rx,hz,hooks){
       open();
     }else if(hooks.probe){
       hooks.probe({results})
-    }else if(played&&stationAt(rx,target)&&paths.some(r=>!optedOut.has(r.id))){
+    }else if(listening&&(played||navigator.onLine===false)&&paths.some(r=>!optedOut.has(r.id))){
       recover()
     }else{
+      close();
       hooks.fail(result.error,results)
     }
   }
   function open(){
+    if(listening&&navigator.onLine===false)return offline();
     const site=paths[index];
     const st=stationAt(rx,target);
     let healthySince=0;
@@ -73,11 +83,12 @@ function connectFM(rx,hz,hooks){
   function tune(f){
     if(closed||hooks.probe||hooks.test||!Number.isSafeInteger(f)||f%1000||f<rx.low*1e6||f>rx.high*1e6)return false;
     if(target===f)return true;
-    const options=fmPaths(rx,f);
+    const options=candidates(f);
+    if(!options.length)return false;
     // Return to the selected receiver when leaving a station with a backup.
-    if(retry||paths[index]!==rx||options[0]!==rx){
+    if(waiting||paths[index]!==rx||options[0]!==rx){
       cancelRetry();played=false;tries=0;
-      tuner.close();target=f;paths=options;index=0;results=[];
+      tuner?.close();target=f;paths=options;index=0;results=[];
       hooks.tuning();open();return true
     }
     const st=stationAt(rx,f);
@@ -88,6 +99,10 @@ function connectFM(rx,hz,hooks){
       next({error:'Receiver in use.'});return true
     }
     played=false;tries=0;target=f;paths=options;index=0;results=[];return true
+  }
+  if(listening){
+    addEventListener('offline',offline);addEventListener('online',resume);
+    addEventListener('pageshow',wake);document.addEventListener('visibilitychange',wake)
   }
   open();
   return {close,tune}
@@ -123,15 +138,17 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
   function play(){
     if(closed||!matched||hooks.probe||hooks.test)return;
     const tag=++session;
+    let decoded=false;
     const decode=mp3Frames(hooks.decode,buf=>{
-      if(!closed&&matched&&tag===session){heard=Date.now();hooks.audio(buf,buf.sampleRate)}
-    },()=>{if(tag===session&&!closed)fail('This browser doesn’t support the receiver’s audio format.',true)});
+      if(!closed&&matched&&tag===session){decoded=true;heard=Date.now();hooks.audio(buf,buf.sampleRate)}
+    },()=>{if(tag===session&&!closed)fail(decoded?'Audio decoding stopped.':'This browser doesn’t support the receiver’s audio format.',!decoded)});
     heard=Date.now();
     if(!audioSocket){
       try{audioSocket=socket('audio')}catch{return fail('No audio channel available.')}
       audioSocket.binaryType='arraybuffer';
       audioSocket.onopen=()=>audioSocket.send(JSON.stringify({type:'fallback',data:'mp3'}));
-      audioSocket.onerror=audioSocket.onclose=e=>fail('The receiver closed the audio channel.',e?.code===1008);
+      // WebSocket error precedes close. Only close carries the policy code.
+      audioSocket.onclose=e=>fail('The receiver closed the audio channel.',e?.code===1008);
     }
     audioSocket.onmessage=e=>{
       if(matched&&tag===session&&e.data instanceof ArrayBuffer)decode(e.data)
@@ -217,7 +234,7 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
   }
   try{
     textSocket=socket('text');textSocket.onmessage=update;
-    textSocket.onclose=textSocket.onerror=e=>fail('Couldn’t reach the FM-DX receiver.',e?.code===1008);
+    textSocket.onclose=e=>fail('Couldn’t reach the FM-DX receiver.',e?.code===1008);
   }catch{queueMicrotask(()=>fail('FM-DX connection unavailable.'));return api}
   checked=Date.now();
   timer=setInterval(()=>{
