@@ -3,7 +3,9 @@ import base64
 import io
 import math
 import re
+import subprocess
 import sys
+import tempfile
 import wave
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,10 +18,18 @@ root = Path("docs/radio").resolve()
 media_requests = []
 test = io.BytesIO()
 with wave.open(test,'wb') as wav:
-    wav.setparams((1,1,16000,0,'NONE','NONE'))
-    second = bytes(128+round(6*math.sin(2*math.pi*997*i/16000)) for i in range(16000))
+    wav.setparams((1,2,44100,0,'NONE','NONE'))
+    second = b''.join(round(630*math.sin(2*math.pi*997*i/44100)).to_bytes(2,'little',signed=True)
+                      for i in range(44100))
     wav.writeframes(second*40)
 tone = test.getvalue()
+if webkit:
+    with tempfile.TemporaryDirectory() as folder:
+        src=Path(folder)/'calibration.wav'
+        dest=Path(folder)/'calibration.m4a'
+        src.write_bytes(tone)
+        subprocess.run(['afconvert','-f','m4af','-d','aac','-b','64000',src,dest],check=True)
+        test_url='data:audio/mp4;base64,'+base64.b64encode(dest.read_bytes()).decode('ascii')
 
 def route_request(route):
     req = route.request
@@ -83,9 +93,7 @@ with sync_playwright() as pw:
     ctx.route_web_socket('**/*',lambda ws:None)
     if webkit:
         ctx.add_init_script("""if(location.origin==='https://aovivo.alphafm.com.br'){
-          const raw=atob('WAV_BASE64');
-          const data=Uint8Array.from(raw,c=>c.charCodeAt(0));
-          const local=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
+          const local='CALIBRATION_URL';
           window.testSource=local;
           const proto=HTMLMediaElement.prototype;
           const descriptor=Object.getOwnPropertyDescriptor(proto,'src');
@@ -97,7 +105,7 @@ with sync_playwright() as pw:
             if(this instanceof HTMLAudioElement && this.src!==local)this.src=local;
             return nativePlay.apply(this,args);
           };
-        }""".replace('WAV_BASE64',base64.b64encode(tone).decode('ascii')))
+        }""".replace('CALIBRATION_URL',test_url))
     # Measure only the test WAV, including players whose audio node is detached.
     ctx.add_init_script("""{
       window.testEvents=[];
@@ -134,7 +142,8 @@ with sync_playwright() as pw:
     original=page.locator('#alphaFrame').element_handle().content_frame()
     def meter():
         return original.evaluate("""()=>{const m=window.testMeter||document.querySelector('audio');
-               return m ? [m.currentTime,m.paused,m.readyState,m.duration===40] : null}""")
+               return m ? [m.currentTime,m.paused,m.readyState,Math.abs(m.duration-40)<0.2,
+                 m.error?.code,m.currentSrc?.slice(0,15)] : null}""")
     page.wait_for_timeout(1800)
     print('Before Play',meter(),original.evaluate('window.testEvents.slice(-8)'))
     play=original.locator('button[title="Play" i]:visible, button[aria-label="Play" i]:visible, button:has(svg.lucide-play):visible')
@@ -176,7 +185,12 @@ with sync_playwright() as pw:
                 return route.fallback()
             route.fulfill(content_type='text/html',body="""<!doctype html>
                 <meta name="viewport" content="width=device-width">
-                <button style="padding:30px" onclick="new Audio(window.testSource).play()">Start tone</button>""")
+                <button style="padding:30px">Start tone</button>
+                <script>
+                  window.testSource='CALIBRATION_URL';
+                  const tone = new Audio(window.testSource);
+                  document.querySelector('button').onclick=()=>tone.play();
+                </script>""".replace('CALIBRATION_URL',test_url))
         ctx.route(provider,fixture)
         activate(page.locator('#alphaReload'))
         tone_button=frame.get_by_role('button',name='Start tone')

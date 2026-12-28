@@ -11,10 +11,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: alpha-frame-test-${{ github.ref }}
+  group: alpha-frame-test-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   iphone:
+    # Native simulator runs are on demand. Touch WebKit runs on every player change.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 10
     steps:
