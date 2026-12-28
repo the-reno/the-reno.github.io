@@ -1,14 +1,6 @@
 name: Refresh radio directory
 on:
-  schedule:
-    - cron: '23 */6 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/radio-directory.yml'
-      - 'scripts/refresh-radio.mjs'
-      - 'scripts/normalize-radio.mjs'
 permissions:
   contents: write
 concurrency:

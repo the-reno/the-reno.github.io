@@ -35,8 +35,8 @@ i svg{width:100%;height:100%}
 .knob,.knob-block>span{position:absolute;left:8.93%;top:49.8%;transform:translate(-50%,-50%)}
 #tune,#tune+span{left:91.32%}
 .knob-block>span{top:90.4%;font-weight:650;font-size:clamp(10px,1cqw,13px);text-shadow:0 1px 3px black;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
-.knob{width:13.9%;aspect-ratio:1;border-radius:50%;cursor:grab;touch-action:none}
-.knob:active{cursor:grabbing}
+.knob{width:13.9%;aspect-ratio:1;border-radius:50%;cursor:pointer;touch-action:manipulation}
+.knob:active{filter:brightness(1.35)}
 /* The dial face turns inside the stationary milled collar. Its pivot is the centre
    of the metal cap, 200,363 on the left and 1973,363 on the right. */
 .knob b{position:absolute;inset:4.865%;border-radius:50%;background:var(--panel) 3.417% 50.22%/804.4444% 268.148% no-repeat;transform:rotate(var(--angle));pointer-events:none}
@@ -46,7 +46,7 @@ i svg{width:100%;height:100%}
 .readout{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.7cqw;min-height:0}
 .location,.maker{display:flex;flex-direction:column;min-width:0;gap:.28cqw;align-items:flex-start}
 #station{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap;font-weight:560;font-size:clamp(15px,1.84cqw,23px);line-height:1.18;letter-spacing:.015em;color:var(--cream);text-shadow:inherit}
-#station:after{content:"";display:inline-block;width:.3em;height:.3em;border-right:.08em solid;border-bottom:.08em solid;transform:translateY(-.2em) rotate(45deg);margin-left:.5em;vertical-align:middle}
+
 .address,#choose,#status{display:flex;align-items:center}
 .address{line-height:1.3;max-width:100%;font-size:clamp(12px,1.17cqw,14px)}
 #pin{padding:1px 5px 1px 0;font-size:1em}
@@ -69,12 +69,27 @@ i svg{width:100%;height:100%}
 #state{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #modeText{opacity:.86;letter-spacing:.12em}
 #signal:empty,#status:has(#signal:not(:empty)) #modeText{display:none}
-#scale{position:relative;touch-action:none;cursor:ew-resize;border-top:1px solid #bca077a1;margin-top:.43cqw}
+#scale{position:relative;border-top:1px solid #bca077a1;margin-top:.43cqw}
 #dial{display:block;width:100%;height:100%}
 #needle{position:absolute;left:50%;top:-6%;bottom:-7%;width:clamp(1.5px,.22cqw,3px);transform:translateX(-50%);background:#ff552d;box-shadow:0 0 1px #ffbe94 inset,0 0 6px #e850214f,2px 1px 3px #000b}
 #needle:before{content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);border-top:.61cqw solid #ee5833;border-inline:.5cqw solid transparent}
 .keys{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:absolute;left:18.41%;top:67.8%;width:63%;height:23.5%}
-#memories{display:contents}
+#officialAlpha{grid-column:span 8;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch;gap:0}
+#officialAlpha .key{display:flex;align-items:center;justify-content:center;pointer-events:none}
+#officialAlpha:hover .key,#officialAlpha:focus-visible .key{color:#ffc080}
+#officialAlpha:active .key{box-shadow:inset 0 4px 9px 4px #0009}
+#officialAlpha i,#reconnect i{width:1em;height:1em}
+#volume{--angle:45deg}
+#tune{--angle:69deg}
+#locate,#mapStation{font-size:13px;font-weight:650;gap:6px;color:var(--rust);min-height:32px}
+#locate{margin-left:auto}
+#mapStation i{width:12px;height:12px}
+#coordinates{font:12px var(--typed);white-space:nowrap}
+#saveStation[aria-pressed=false] svg{fill:none}
+#saveStation{min-width:30px}
+#pin{gap:3px}
+@media(max-width:365px){#coordinates{font-size:10px}}
+@media(min-width:721px) and (max-width:900px){#coordinates{display:none}}
 .key{margin-inline:4%;color:#f2e9d9;font-size:clamp(14px,1.67cqw,20px);font-weight:650;text-shadow:-1px -1px 1px #1c1004,1px 1px 1px #050403;line-height:1;letter-spacing:.06em;position:relative;padding-top:1.2cqw;border-radius:8%;transition:background .13s,box-shadow .09s}
 #band{font-size:clamp(12px,1.39cqw,17px)}
 .key.nav svg{width:1em;height:1em}
@@ -154,27 +169,6 @@ h1,h2{margin:0}
 #book button:hover,.tools a:hover,.tools button:hover{color:#a53722}
 #book button:hover:not(#info):not(#overview):not(.remove){text-decoration:underline;text-underline-offset:3px}
 
-dialog{border:1px solid #635135;background-color:#f6ecd2;border-radius:5px;padding:0;box-shadow:0 7px 0 -3px #bfab85,0 50px 130px #000b;max-height:82svh;width:min(480px,95vw);overflow:hidden;color:var(--ink)}
-dialog[open]{display:flex;flex-direction:column}
-dialog::backdrop{background:#110c07a3;backdrop-filter:blur(4px)}
-.title{justify-content:space-between;padding:20px 18px 15px 24px;gap:14px}
-#drawerTitle{white-space:normal;font-size:26px}
-#close{width:36px;height:36px;flex:none;color:var(--rust)}
-#filter{gap:10px;margin:0 20px 12px;padding:0 12px;background:#ffffff42;border:1px solid #8d826c;border-radius:3px}
-#query{padding:10px 0;flex:1;min-width:0;border:none;background:none;outline:0;font-size:16px}
-#filter:focus-within{outline:1px solid var(--rust)}
-#results{overflow:auto;padding:0 12px 14px;overscroll-behavior:contain;scrollbar-width:thin}
-#networkBar,#listFoot{flex:none;color:var(--navy)}
-#signalBar,#signalFoot{flex:none;display:flex;align-items:center;padding:0 20px 12px;gap:5px;font-size:13px;color:var(--navy)}
-#signalBar button,#testAlpha{min-height:33px;font-weight:650}
-#signalBar [aria-pressed]{border:1px solid #8d826c77;border-radius:3px;padding:0 12px}
-#signalBar [aria-pressed=true]{color:#fff6dd;background:var(--navy);border-color:var(--navy)}
-#refreshSignals,#testAlpha{margin-left:auto;color:var(--rust);white-space:nowrap}
-#signalFoot{border-top:1px solid #90785557;background:#e6d8b75c;padding-block:6px;font-size:12px;justify-content:space-between}
-#signalDate{line-height:1.4}
-#officialAlpha{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--navy);padding:12px 20px;border-top:1px solid #90785557;font-size:13px;font-weight:650;text-decoration:none;flex:none;width:100%}
-#officialAlpha small{color:#655947;font-size:12px;font-weight:400;white-space:nowrap}
-#officialAlpha:hover span{text-decoration:underline;text-underline-offset:3px}
 #alphaPanel,#alphaRestore{
  --rim:0 0 0 1px #160e09,0 0 0 2px #c4ae8a,0 0 0 3px #443931,0 0 0 5px #180f0b,0 10px 30px #110a06a8;
  position:fixed;z-index:6;right:max(19px,env(safe-area-inset-right));color:#fff2d7;
@@ -215,51 +209,6 @@ dialog::backdrop{background:#110c07a3;backdrop-filter:blur(4px)}
  #alphaPanel header,#alphaPanel footer{height:34px;min-height:34px}
  #alphaPanel button{min-height:32px}
 }
-@media(max-width:410px){#officialAlpha{padding-inline:14px;font-size:12px}}
-@media(max-height:480px){#officialAlpha{padding-block:8px}}
-#signalFoot button:disabled,#refreshSignals:disabled{opacity:.5;cursor:default}
-.item.confirmed .dot{background:#286342;box-shadow:0 0 0 3px #28634216}
-.item.confirmed small{color:#315b42}
-.item.unconfirmed .dot{background:none;border:1px solid #94886b}
-#results .signalEmpty{font-size:15px;line-height:1.4;padding:6px 10px 8px;margin:0;color:#605746}
-@media(max-width:410px){
- #signalBar,#signalFoot{padding-inline:14px;font-size:12px}
- #signalBar [aria-pressed]{padding:0 8px}
-}
-#networks{display:flex;gap:4px;padding:0 20px;justify-content:space-between}
-#networks button{font-size:13px;font-weight:650;min-height:32px;border:1px solid #8d826c77;border-radius:3px;padding:0 9px;flex:auto}
-#networks [aria-pressed=true]{color:#fff6dd;background:var(--navy);border-color:var(--navy)}
-.listMeta,#listFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 22px;font-size:12px}
-.listMeta{min-height:34px;color:#655947}
-#listCount{font-family:var(--typed);font-size:13px}
-#viewOnly,#refreshList{font-weight:650;color:var(--rust);min-height:33px}
-#viewOnly[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
-#viewOnly[aria-pressed=true]::before{content:'✓'}
-#listFoot{border-top:1px solid #90785557;padding-block:5px;background:#e6d8b75c}
-#refreshList{gap:4px}
-#networks button:hover:not([aria-pressed=true]),#refreshList:hover,#viewOnly:hover{background:#ba82431b}
-@media(max-width:410px){
-  #networks,.listMeta,#listFoot{padding-inline:14px}
-  #networks button{font-size:12px;padding:0 4px}
-  #listFoot{font-size:11px}
-}
-@media(max-height:480px){
-  dialog[open]{max-height:96svh}
-  #drawer .title{padding:7px 16px}
-  #drawer #filter{margin-bottom:5px}
-  #listFoot{padding-block:0}
-  .listMeta{min-height:26px}
-  #viewOnly{min-height:26px}
-}
-.item{width:100%;border-top:1px solid #90785557;gap:12px;text-align:left;padding:11px 10px;justify-content:start}
-.item:hover,.item.current{background:#aa63381a}
-.item .desc{flex:1;min-width:0}
-.item strong,.item small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.item small{font-size:13px;color:#605746;margin-top:3px}
-.item em{font-weight:600;font-style:normal;color:#873521;font-size:13px}
-.note{margin:0 10px 11px;line-height:1.44;font-size:15px;overflow-wrap:anywhere}
-.tools{margin:12px 10px;gap:10px;flex-wrap:wrap}
-.tools a,.tools button{border:1px solid;padding:8px 12px;font-size:14px;font-weight:600;color:var(--navy);border-radius:3px;text-decoration:none}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;z-index:4;pointer-events:none;color:#fbecd1;background:#2a251ffd;box-shadow:0 4px 18px #170d07ad;border:1px solid #87785d;border-radius:4px;padding:11px 18px;font-size:14px;text-align:center}
 /* Camera framing. Keep the head unit registered to the walnut fascia.
    The book rests lower in the frame, so the wheel and gauges stay clear. */

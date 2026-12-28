@@ -16,15 +16,11 @@
     return needleDegrees[left]+(tick-left)*(needleDegrees[left+1]-needleDegrees[left]);
   }
   let loaded,attempt=0;
-  // The receiver and its Web Audio output stay mounted throughout the drive.
+  // All three cameras share the same official player.
   function syncRadio(){
     if(!active||!view)return;
-    const label=localLabel(rx,hz)||rx.city;
-    station.firstElementChild.textContent=label;
-    station.lastElementChild.textContent=format(hz).join(' ');
-    station.title='Dashboard · '+$('state').textContent;
     const button=$('ridePower');
-    button.setAttribute('aria-pressed',String(!!client||official.active()));
+    button.setAttribute('aria-pressed',String(official.active()));
     button.setAttribute('aria-label',$('power').getAttribute('aria-label'));
     button.title=$('state').textContent+' · '+button.getAttribute('aria-label');
   }
@@ -48,10 +44,8 @@
   }
   $('slower').onclick=()=>cruise(desired-1);
   $('faster').onclick=()=>cruise(desired+1);
-  $('ridePrev').onclick=()=>$('prev').click();
-  $('rideNext').onclick=()=>$('next').click();
   $('ridePower').onclick=()=>$('power').click();
-  station.onclick=()=>{camera(0);cam.focus({preventScroll:true})};
+  station.onclick=official.open;
   function draw(){
     scene.draw(distance,views[view],speed);
     const n=String(Math.round(speed)), trip=(distance/1000).toFixed(1)+' km';
@@ -61,7 +55,7 @@
       speedDial.style.setProperty('--pointer',speedAngle(speed)+'deg');
       interior.style.setProperty('--shade',String(scene.shade*.24));
     }
-    sound?.update(speed,views[view],live&&vol>0);
+    sound?.update(speed,views[view],official.active());
   }
   function resize(){
     if(!active)return;
@@ -152,7 +146,7 @@
     $(id).addEventListener('click',()=>{if(active)exit()},true);
   }
   document.addEventListener('keydown',e=>{
-    if(!active||form.open||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(!active||e.altKey||e.metaKey||e.ctrlKey)return;
     if(e.key==='Escape'){exit();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;
     switch(e.key.toLowerCase()){

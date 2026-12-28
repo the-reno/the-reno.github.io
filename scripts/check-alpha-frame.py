@@ -16,6 +16,7 @@ provider = "https://aovivo.alphafm.com.br/"
 webkit = '--webkit' in sys.argv
 root = Path("docs/radio").resolve()
 media_requests = []
+probes = []
 test = io.BytesIO()
 with wave.open(test,'wb') as wav:
     wav.setparams((1,2,44100,0,'NONE','NONE'))
@@ -34,8 +35,9 @@ if webkit:
 def route_request(route):
     req = route.request
     url = urlsplit(req.url)
-    if req.method=='HEAD' and req.url == provider:
-        return route.fulfill(status=200,content_type='text/html',body='')
+    if (req.method=='HEAD' and req.url == provider) or url.hostname=='raw.githubusercontent.com':
+        probes.append(req.method)
+        return route.abort()
     if req.resource_type=='media':
         media_requests.append('fixture')
         headers={'Access-Control-Allow-Origin':'*','Accept-Ranges':'bytes','Cache-Control':'no-store'}
@@ -128,7 +130,13 @@ with sync_playwright() as pw:
     page = ctx.new_page()
     page.set_default_timeout(12000)
     page.on('response',headers)
+    def observe_request(req):
+        if req.resource_type in ('xhr','fetch') and req.frame == page.main_frame:
+            probes.append(req.resource_type)
+    page.on('request', observe_request)
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
+    assert not page.locator('dialog,#testAlpha,#signalBar,#alphaFrame').count()
+    assert page.locator('#station').inner_text().lower() == 'alpha fm'
     activate(page.locator('#officialAlpha'))
     frame = page.frame_locator('#alphaFrame')
     frame.locator('button').first.wait_for(state='attached',timeout=15000)
@@ -216,11 +224,18 @@ with sync_playwright() as pw:
     assert page.locator('#alphaAuto').is_checked()
     page.evaluate("window.dispatchEvent(new Event('offline'))")
     assert page.locator('#alphaHint').inner_text()=='Offline'
-    page.evaluate("window.dispatchEvent(new Event('online'))")
+    page.evaluate("for (let i=0;i<3;i++) window.dispatchEvent(new Event('online'))")
     page.get_by_text('Tap Play if needed',exact=True).wait_for(timeout=14000)
     assert original.is_detached() and page.locator('#alphaFrame').count()==1 and len(ctx.pages)==1
-    print('Player reloaded once after a simulated network interruption')
+    recovered=page.locator('#alphaFrame').element_handle().content_frame()
+    page.evaluate("window.dispatchEvent(new Event('online'))")
+    page.wait_for_timeout(1100)
+    assert not recovered.is_detached()
+    print('Player reloaded once after a simulated network interruption and repeated online events')
+    page.evaluate("for (const k of ['offline','online']) window.dispatchEvent(new Event(k))")
     activate(page.locator('#alphaStop'))
+    page.wait_for_timeout(1100)
     assert page.locator('#alphaFrame').count()==0
-    print('One tab, same frame on restore, frame removed on stop')
+    assert not probes, probes
+    print('One tab, same frame on restore, stop cancels pending retry, no signal probes')
     browser.close()
