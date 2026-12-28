@@ -132,7 +132,10 @@ with sync_playwright() as pw:
         assert not page.evaluate('document.hidden') and len(ctx.pages)==1
         other=ctx.new_page()
         other.bring_to_front()
-        page.wait_for_function('document.hidden',polling=150,timeout=4000)
+        for _ in range(20):
+            if page.evaluate('document.hidden'): break
+            other.wait_for_timeout(150)
+        assert page.evaluate('document.hidden'), 'Expected an inactive browser tab'
         print('Player hidden',original.evaluate('document.hidden'))
         start=meter()
         other.wait_for_timeout(10000)
@@ -141,7 +144,7 @@ with sync_playwright() as pw:
         print('Official UI in background',start,end)
         other.close()
         page.bring_to_front()
-        page.wait_for_function('!document.hidden')
+        assert not page.evaluate('document.hidden')
         assert end[0]-start[0]>9.5 and not end[1]
     page.locator('#alphaRestore').click()
     assert not original.is_detached() and len(ctx.pages)==1
