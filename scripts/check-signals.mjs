@@ -1,9 +1,10 @@
 // One regional check for all visitors. Use only public tuner telemetry, never audio.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const stations=JSON.parse(readFileSync('docs/radio/dxdata.js','utf8').split('const saoStations=')[1].trim().replace(/;$/,''));
 const catalog=JSON.parse(readFileSync('receivers.json','utf8'));
+const last=existsSync('signals.json')?JSON.parse(readFileSync('signals.json','utf8')):{sites:[]};
 const alpha=stations.find(s=>s.key==='alpha-fm');
 const targets=[alpha,...stations.filter(s=>s!==alpha)];
 const sites=[
@@ -73,13 +74,15 @@ function measure(site,out,first,queue){
     }
     ws.onerror=ws.onclose=e=>{
       if(closed)return;
+      if(e.code===1008)out.passive=true;
       console.log(site.id,'Telemetry connection ended',e.type,Number(e.code)||0,seen?'after data':'before data');
       finish('unknown');
     };
     ws.onopen=()=>console.log(site.id,'Telemetry channel ready');
     ws.onmessage=event=>{
       if(closed||typeof event.data!=='string')return;
-      if(event.data.startsWith('KICK')||event.data.length>65536)return finish('unknown');
+      if(event.data.startsWith('KICK')){out.passive=true;return finish('unknown')}
+      if(event.data.length>65536)return finish('unknown');
       let p;
       try{p=packet(JSON.parse(event.data))}catch{return}
       if(!p)return;
@@ -119,7 +122,8 @@ function measure(site,out,first,queue){
 }
 
 async function check(site,queue){
-  const out={id:site.id,state:'unknown',results:[]};
+  const passive=site.id!=='br-sp-capital'||last.sites.some(s=>s.id===site.id&&s.passive===true);
+  const out={id:site.id,state:'unknown',passive,results:[]};
   const listing=catalog.receivers.find(r=>r.kind==='fm-dx'&&r.url===site.url);
   const age=Date.now()-Date.parse(catalog.sourceDates?.['fm-dx']);
   try{
@@ -127,14 +131,14 @@ async function check(site,queue){
     const publicList=listing?.status===1&&age>=0&&age<12*3600000;
     console.log(site.id,'Public:',publicList,'Idle:',a.users===0,'Current MHz:',a.hz/1e6,
       'RDS:',a.rds,'PI:',/^[A-F0-9]{4}$/.test(a.pi)?a.pi:'none','Signal:',Number.isFinite(a.sig)?a.sig:'none');
-    if(publicList&&a.users===0&&!a.locked){
+    if(!passive&&publicList&&a.users===0&&!a.locked){
       const allowed=queue.filter(s=>s.hz>=listing.low*1e6&&s.hz<=listing.high*1e6);
       if(allowed.length)await measure(site,out,a,allowed);
       else out.state='free';
     }else{
-      // A busy receiver can only confirm its existing frequency.
+      // Shared and read-only paths can only confirm the current frequency.
       const t=targets.find(s=>s.hz===a.hz);
-      out.state=a.locked||listing?.status===2?'locked':a.users>0?'busy':'unknown';
+      out.state=a.locked||listing?.status===2?'locked':a.users>0?'busy':a.users===0?'free':'unknown';
       if(matches(a,t)){
         await delay(1200);
         const b=await status(site);
@@ -145,7 +149,6 @@ async function check(site,queue){
   console.log(out.id,out.state,out.results.length,'confirmed');
   return out;
 }
-const capital=await check(sites[0],targets);
-const backup=await check(sites[1],capital.state==='free'?(capital.results.some(s=>s.hz===alpha.hz)?[]:[alpha]):targets);
+const [capital,backup]=await Promise.all([check(sites[0],targets),check(sites[1],[])]);
 const result={schema:1,checkedAt:new Date().toISOString(),sites:[capital,backup]};
 writeFileSync('signals.json',JSON.stringify(result)+'\n');

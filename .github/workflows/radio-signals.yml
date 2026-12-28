@@ -24,6 +24,11 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin refs/heads/radio-directory
           git show FETCH_HEAD:receivers.json > receivers.json
+          if git ls-remote --exit-code --heads origin radio-signals; then
+            git fetch --no-tags --depth=1 origin refs/heads/radio-signals
+            git show FETCH_HEAD:signals.json > signals.json
+            git rev-parse FETCH_HEAD > "$RUNNER_TEMP/signal-parent"
+          fi
       - name: Check São Paulo and Valinhos
         run: node scripts/check-signals.mjs
       - name: Publish only current signal measurements
@@ -33,9 +38,8 @@ jobs:
           blob=$(git hash-object -w signals.json)
           tree=$(printf '100644 blob %s\tsignals.json\n' "$blob" | git mktree)
           parent=()
-          if git ls-remote --exit-code --heads origin radio-signals; then
-            git fetch --no-tags --depth=1 origin refs/heads/radio-signals
-            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          if test -s "$RUNNER_TEMP/signal-parent"; then
+            parent=(-p "$(cat "$RUNNER_TEMP/signal-parent")")
           fi
           revision=$(git commit-tree "$tree" "${parent[@]}" -m "Update São Paulo signal measurements")
           git push origin "$revision:refs/heads/radio-signals"
