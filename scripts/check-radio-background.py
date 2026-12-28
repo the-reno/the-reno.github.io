@@ -7,6 +7,7 @@ import math
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import wave
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -40,16 +41,22 @@ function sample(){
 </script>'''
 
 if iphone:
-    faulthandler.dump_traceback_later(380,exit=True)
+    faulthandler.dump_traceback_later(470,exit=True)
     # A native HTMLAudioElement exercises the same media API as the web player.
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as wav:
-        wav.setparams((1,1,16000,0,'NONE','NONE'))
-        wav.writeframes(bytes(128+round(5*math.sin(2*math.pi*997*i/16000))
-                              for i in range(16000))*80)
+        wav.setparams((1,2,44100,0,'NONE','NONE'))
+        wav.writeframes(b''.join(round(630*math.sin(2*math.pi*997*i/44100)).to_bytes(2,'little',signed=True)
+                                 for i in range(44100))*100)
+    with tempfile.TemporaryDirectory() as folder:
+        src=Path(folder)/'calibration.wav'
+        dest=Path(folder)/'calibration.m4a'
+        src.write_bytes(buf.getvalue())
+        subprocess.run(['afconvert','-f','m4af','-d','aac','-b','64000',src,dest],check=True)
+        calibration=base64.b64encode(dest.read_bytes())
     fixture = b'''<!doctype html><meta name="viewport" content="width=device-width">
     <button style="padding:20px">Start test</button><script>
-    const audio = new Audio('data:audio/wav;base64,''' + base64.b64encode(buf.getvalue()) + b"""');
+    const audio = new Audio('data:audio/mp4;base64,''' + calibration + b"""');
     const states=[],events=[];
     document.onvisibilitychange = () => states.push(document.visibilityState);
     for (const type of ['playing','waiting','pause','error','ended'])
@@ -64,6 +71,10 @@ if iphone:
 class Site(SimpleHTTPRequestHandler):
     def log_message(self,*args):
         pass
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header('Content-Type','text/html')
+        self.end_headers()
     def do_GET(self):
         path=self.path.split('?')[0]
         if self.server is player:
@@ -104,10 +115,10 @@ def launch():
     print('Testing',phone['name'],os)
     subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=180,stdout=subprocess.DEVNULL)
     subprocess.run(['open','-a','Simulator','--args','-CurrentDeviceUDID',device],check=True,timeout=30)
-    subprocess.run(['xcrun','simctl','launch',device,'com.apple.mobilesafari'],check=True,timeout=40)
+    subprocess.run(['xcrun','simctl','launch',device,'com.apple.mobilesafari'],check=True,timeout=115)
     time.sleep(7)
     print('Simulator ready, starting WebDriver')
-    faulthandler.dump_traceback_later(120,exit=True)
+    faulthandler.dump_traceback_later(170,exit=True)
     opts=webdriver.SafariOptions()
     opts.set_capability('platformName','iOS')
     opts.set_capability('safari:useSimulator',True)
@@ -117,7 +128,7 @@ def launch():
 with launch() as driver:
     print('Session',driver.capabilities.get('browserName'),driver.capabilities.get('browserVersion'))
     driver.set_page_load_timeout(30)
-    driver.implicitly_wait(5)
+    driver.implicitly_wait(12)
     def el(name): return driver.find_element(By.ID,name)
     run=driver.execute_script
     driver.get(f'http://127.0.0.1:{site.server_port}/index.html#sao-paulo')
@@ -128,7 +139,7 @@ with launch() as driver:
     frame=el('alphaFrame')
     driver.switch_to.frame(frame)
     driver.find_element(By.TAG_NAME,'button').click()
-    time.sleep(1)
+    time.sleep(2)
     start=run('return sample()')
     print('Start',start)
     driver.switch_to.default_content()
@@ -142,7 +153,7 @@ with launch() as driver:
     if iphone:
         # Put Safari in the background by opening a different simulator app.
         def activate(app_id):
-            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=20)
+            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=40)
         activate('com.apple.Preferences')
         time.sleep(10)
         activate('com.apple.mobilesafari')

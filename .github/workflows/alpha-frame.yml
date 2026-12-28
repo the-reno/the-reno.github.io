@@ -15,9 +15,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    # Native simulator runs are on demand. Touch WebKit runs on every player change.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    # Request the native simulator manually or with [iPhone] in the commit.
+    # Mobile WebKit runs automatically with every player update.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[iPhone]')
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
@@ -32,7 +33,7 @@ jobs:
           sudo safaridriver --enable
           safaridriver --version
           xcodebuild -version
-      - name: Test the panel in iOS Simulator with a local WAV
+      - name: Test the panel in iOS Simulator with local AAC
         run: python -u scripts/check-radio-background.py --iphone
   webkit:
     runs-on: macos-15
