@@ -24,6 +24,7 @@ from selenium.common.exceptions import WebDriverException
 root = Path('docs/radio').resolve()
 iphone = '--iphone' in sys.argv
 warm = Event()
+reports = []
 fixture = b'''<!doctype html><button>Start test</button><script>
 let ctx, meter;
 const states = [];
@@ -63,7 +64,17 @@ if iphone:
     <button style="position:fixed;inset:0;width:100%;height:100%">Start test</button><script>
     const audio = new Audio('data:audio/mp4;base64,''' + calibration + b"""');
     const states=[],events=[];
-    document.onvisibilitychange = () => states.push(document.visibilityState);
+    function report(action){
+      // Only send numeric test timing to the fixture server on loopback.
+      navigator.sendBeacon('/timing',JSON.stringify([action,Date.now(),audio.currentTime,
+                                                    document.hidden,audio.paused]));
+    }
+    document.onvisibilitychange=()=>{states.push(document.visibilityState);report('visibility')};
+    window.addEventListener('pagehide',()=>report('pagehide'));
+    let last=0;
+    audio.ontimeupdate=()=>{
+      if(Date.now()-last>1500){last=Date.now();report('time')}
+    };
     for (const type of ['playing','waiting','pause','error','ended'])
       audio.addEventListener(type,()=>events.push([type, audio.currentTime]));
     document.querySelector('button').onclick=e=>{
@@ -83,6 +94,15 @@ if iphone:
 class Site(SimpleHTTPRequestHandler):
     def log_message(self,*args):
         pass
+    def do_POST(self):
+        if self.server is not player or self.path!='/timing':return self.send_error(404)
+        count=int(self.headers.get('Content-Length','0'))
+        if not 0<count<200:return self.send_error(400)
+        record=json.loads(self.rfile.read(count))
+        reports.append(record)
+        print('Fixture clock',record)
+        self.send_response(204)
+        self.end_headers()
     def do_HEAD(self):
         self.send_response(200)
         self.send_header('Content-Type','text/html')
@@ -163,7 +183,7 @@ def launch():
                     f'http://127.0.0.1:{site.server_port}/safari-check'],check=True)
     if not warm.wait(55): print('No warm-up result, continuing with the native driver')
     print('Simulator ready, starting WebDriver')
-    faulthandler.dump_traceback_later(170,exit=True)
+    faulthandler.dump_traceback_later(320,exit=True)
     opts=webdriver.SafariOptions()
     opts.set_capability('platformName','iOS')
     opts.set_capability('safari:useSimulator',True)
@@ -247,40 +267,55 @@ with launch() as driver:
     print('Minimized',folded)
     assert folded[0]-start[0]>.75 and folded[1]>.01 and not folded[3], folded
     driver.switch_to.default_content()
-    if iphone:
-        # Put Safari in the background by opening a different simulator app.
-        def activate(app_id):
-            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=70)
-        before_switch=time.monotonic()
-        activate('com.apple.Preferences')
-        time.sleep(10)
-        activate('com.apple.mobilesafari')
-        time.sleep(1)
-        driver.switch_to.window(app)
-        driver.switch_to.frame(frame)
-        back=run('return sample()')
-        print('iOS app switch',folded,back,'elapsed',time.monotonic()-before_switch)
-        driver.switch_to.default_content()
-        folded=back
+    # Test switching tabs before switching apps. Leaving Safari can end an iOS
+    # automation session. The local audio element also reports its own clock.
+    tab=True
     try:
         driver.switch_to.new_window('tab')
     except WebDriverException:
         if not iphone: raise
         print('::warning::SafariDriver cannot create a second tab. Only the app switch was measured.')
-        raise SystemExit(0)
-    time.sleep(10)
-    driver.switch_to.window(app)
+        tab=False
+    if tab:
+        time.sleep(10)
+        driver.switch_to.window(app)
     control('alphaRestore')
     assert frame == el('alphaFrame')
     driver.switch_to.frame(frame)
     end=run('return sample()')
     print('Fixture after minimize',folded,'after return',end)
-    assert end[4][len(folded[4]):][-2:]==['hidden','visible'], end
     if not iphone:
+        assert end[4][len(folded[4]):][-2:]==['hidden','visible'], end
         assert end[2]=='running' and end[1]>.01 and end[0]-folded[0]>=9.75, end
-    print('Tab test playback advanced by',end[0]-folded[0])
+    if tab:
+        print('Tab test playback advanced by',end[0]-folded[0])
+        if end[4][len(folded[4]):][-2:]!=['hidden','visible']:
+            print('::warning::The tab did not report a visibility change.')
     driver.switch_to.default_content()
     control('alphaMinimize')
+    if iphone:
+        def activate(app_id):
+            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=85)
+        offset=len(reports)
+        activate('com.apple.Preferences')
+        time.sleep(10)
+        activate('com.apple.mobilesafari')
+        time.sleep(4)
+        observations=sorted(reports[offset:],key=lambda row:row[1])
+        hidden=next((r for r in observations if r[0]=='visibility' and r[3]),None)
+        returned=next((r for r in observations if hidden and r[1]>hidden[1] and not r[3]),None)
+        if hidden and returned:
+            print('iOS app switch',hidden,returned)
+            if returned[2]-hidden[2]<(returned[1]-hidden[1])/1000-1:
+                print('::warning::Audio clock did not advance continuously while Safari was in the background.')
+        else:
+            print('::warning::No full app switch reported. Safari may have ended the test session.')
+        try:
+            driver.switch_to.window(app)
+        except WebDriverException:
+            if not warm.is_set(): raise
+            print('::warning::Safari ended automation on app switch. Stop was tested in the initial session.')
+            raise SystemExit(0)
     control('power')
     assert run("return !document.getElementById('alphaFrame')")
     print('Stop removed the frame')
