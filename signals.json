@@ -1,1 +1,1 @@
-{"schema":1,"checkedAt":"2026-12-28T20:34:48.537Z","sites":[{"id":"br-sp-capital","state":"busy","results":[]},{"id":"br-sp-valinhos","state":"unknown","results":[]}]}
+{"schema":1,"checkedAt":"2026-12-28T20:36:32.005Z","sites":[{"id":"br-sp-capital","state":"busy","passive":false,"results":[]},{"id":"br-sp-valinhos","state":"free","passive":true,"results":[{"hz":93700000,"pi":"C6DA","sig":40.5,"at":"2026-12-28T20:36:31.939Z"}]}]}
