@@ -57,7 +57,9 @@ print('Checking player controls without external media access')
 with sync_playwright() as pw:
     firefox = '--firefox' in sys.argv
     browser = pw.firefox.launch(headless=False) if firefox else pw.chromium.launch(
-        channel='chrome',args=['--disable-background-networking','--mute-audio'])
+        channel='chrome',headless=False,args=['--disable-background-networking','--mute-audio'],
+        ignore_default_args=['--disable-backgrounding-occluded-windows',
+                             '--disable-background-timer-throttling','--disable-renderer-backgrounding'])
     ctx = browser.new_context(service_workers='block', viewport={'width':1360,'height':880})
     ctx.route('**/*',route_request)
     # Keep intercepted sockets unconnected. Do not contact the station's audio service.
@@ -82,15 +84,18 @@ with sync_playwright() as pw:
       };
     }""")
     page = ctx.new_page()
+    if not firefox:
+        # Playwright emulates a focused page by default, even on a background tab.
+        session = ctx.new_cdp_session(page)
+        session.send('Emulation.setFocusEmulationEnabled', {'enabled':False})
     page.set_default_timeout(12000)
     page.on('response',headers)
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
     page.locator('#officialAlpha').click()
     frame = page.frame_locator('#alphaFrame')
-    frame.locator('body').wait_for(state='attached')
+    frame.locator('button').first.wait_for(state='attached',timeout=15000)
     print('Frame origin', [urlsplit(f.url).hostname for f in page.frames])
     print('HTML loaded',frame.locator('body').evaluate("b=>[b.childElementCount,document.scripts.length,document.title]"))
-    frame.locator('button').first.wait_for(state='attached',timeout=15000)
     print('Rendered controls',frame.locator('button').count())
     for width,height in [(1360,880),(375,760)]:
         page.set_viewport_size({'width':width,'height':height})
@@ -121,11 +126,13 @@ with sync_playwright() as pw:
     print('Test signal with controls minimized',after,'local media responses',len(media_requests),original.evaluate('window.testEvents.slice(-10)'))
     assert prior and prior[3] and not prior[1] and media_requests, 'Calibration signal did not start'
     assert after[0]-prior[0]>3.8 and not after[1]
-    if firefox:
+    # In Firefox each Playwright page opens in a separate foreground window.
+    # Use real tabs in headed Chrome to test document visibility changes.
+    if not firefox:
+        assert not page.evaluate('document.hidden') and len(ctx.pages)==1
         other=ctx.new_page()
         other.bring_to_front()
-        other.wait_for_timeout(500)
-        assert page.evaluate('document.hidden')
+        page.wait_for_function('document.hidden',polling=150,timeout=4000)
         print('Player hidden',original.evaluate('document.hidden'))
         start=meter()
         other.wait_for_timeout(10000)
@@ -134,6 +141,7 @@ with sync_playwright() as pw:
         print('Official UI in background',start,end)
         other.close()
         page.bring_to_front()
+        page.wait_for_function('!document.hidden')
         assert end[0]-start[0]>9.5 and not end[1]
     page.locator('#alphaRestore').click()
     assert not original.is_detached() and len(ctx.pages)==1
