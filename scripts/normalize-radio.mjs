@@ -64,7 +64,7 @@ function publicURL(value) {
 
 const clean = (text, max = 80) => typeof text === 'string' ?
   text.replace(/<[^>]*>|[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>]/g, ' ')
-    .replace(/\s+/g, ' ').trim().slice(0, max) : '';
+    .replace(/\s+/g, ' ').trim().slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : '';
 const numeric = val => typeof val === 'number' || (typeof val === 'string' && /^-?\d{1,3}(?:\.\d+)?$/.test(val.trim())) ? Number(val) : NaN;
 
 function base(kind, raw, coords, label, city) {

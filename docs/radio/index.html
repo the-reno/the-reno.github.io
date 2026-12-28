@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://cdn.aethersdr.com wss:; media-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-directory/receivers.json wss:; media-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#23160e">
 <title>Ronu Radio · Driver’s Notebook</title>
@@ -13,16 +13,17 @@
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="panel.jpg" as="image" media="(min-width:721px)">
 <link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
-<link rel="stylesheet" href="radio.css?v=74">
+<link rel="stylesheet" href="radio.css?v=85">
 <link rel="stylesheet" href="drive.css?v=81">
 <script defer src="atlas.js?v=56"></script>
 <script defer src="catalog.js?v=56"></script>
 <script defer src="openweb.js?v=56"></script>
 <script defer src="dxdata.js?v=83"></script>
-<script defer src="fmdx.js?v=84"></script>
+<script defer src="fmdx.js?v=85"></script>
 <script defer src="receiver.js?v=56"></script>
 <script defer src="map.js?v=74"></script>
-<script defer src="radio.js?v=84"></script>
+<script defer src="networks.js?v=85"></script>
+<script defer src="radio.js?v=85"></script>
 <script defer src="drive-audio.js?v=81"></script>
 <script defer src="road.js?v=81"></script>
 <script defer src="drive.js?v=82"></script>
@@ -121,7 +122,7 @@
    </section>
    <div class="atlas-foot">
     <div id="legend"><button id="allPins" aria-pressed="true">All</button><button id="directPins" aria-pressed="false"><b></b>On radio</button><button id="outsidePins" aria-pressed="false"><b></b>External</button></div>
-    <button id="list" aria-label="List receivers in this area"><i data-ic="list"></i>List</button>
+    <button id="list" aria-label="Receiver list"><i data-ic="list"></i>List</button>
    </div>
   </article>
   <article class="page log-page" aria-label="Favorites and notes">
@@ -143,7 +144,20 @@
 <dialog id="drawer" aria-labelledby="drawerTitle">
  <div class="title"><h2 id="drawerTitle"></h2><button id="close" aria-label="Close"><i data-ic="x"></i></button></div>
  <div id="filter"><i data-ic="search"></i><input id="query" type="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Station, city or receiver" aria-label="Station, city or receiver"></div>
+ <div id="networkBar" hidden>
+   <div id="networks" role="group" aria-label="Receiver network">
+    <button data-network="all" aria-pressed="true">All</button>
+    <button data-network="fm-dx" aria-pressed="false">FM-DX</button>
+    <button data-network="openwebrx" aria-pressed="false">OpenWebRX</button>
+    <button data-network="kiwi" aria-pressed="false">KiwiSDR</button>
+   </div>
+   <div class="listMeta"><output id="listCount"></output><button id="viewOnly" aria-pressed="false">Map area</button></div>
+ </div>
  <div id="results"></div>
+ <div id="listFoot" hidden>
+   <output id="listDate" aria-live="polite"></output>
+   <button id="refreshList" title="Check for a newer receiver list"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh</button>
+ </div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 </body>

@@ -25,7 +25,7 @@ function notify(s){
 function read(key,d){try{return JSON.parse(localStorage.getItem('ronu.sdr.'+key))??d}catch{return d}}
 function save(key,val){try{localStorage.setItem('ronu.sdr.'+key,JSON.stringify(val))}catch{notify('Your browser blocked local storage.')}}
 // Older favorites used the operator URL. New ones can survive a host change.
-const findRx=id=>directory.find(r=>r.id===id||r.url===id);
+const findRx=id=>catalog.find(id);
 const alphaFM=saoStations.find(s=>s.key==='alpha-fm'),alphaHz=alphaFM.hz;
 const paulista=dxSites.find(r=>r.id===alphaFM.receivers[0]);
 const stationAt=(r,h)=>r===paulista?saoStations.find(s=>s.hz===h):
@@ -33,10 +33,14 @@ const stationAt=(r,h)=>r===paulista?saoStations.find(s=>s.hz===h):
 const localLabel=(r,h)=>stationAt(r,h)?.name||'';
 const service=r=>r.dx?'FM-DX':r.open?'OpenWebRX':'KiwiSDR';
 for(const r of dxSites){r.dx=true;r.types=['FM'];directory.push(r)}
-for(const r of directory){
-  r.open=!r.dx&&!!r.types;r.types??=['AM','SW'];r.id??=r.url;r.region=locales.of(r.country);
+function prepareReceiver(r){
+  r.kind??=r.dx?'fm-dx':r.types?'openwebrx':'kiwi';
+  r.open=r.kind==='openwebrx';r.types??=['AM','SW'];r.id??=r.url;r.region=locales.of(r.country);
   r.direct=r.url.startsWith('https:')&&!r.unlisted;r.term=nfc([r.city,r.region,r.country,r.name,r.types.join(' '),r.types.includes('SW')?'shortwave short wave OC ondas curtas':'',r.country==='BR'?'brasil':'',service(r),r.dx?'fmdx':'',r===paulista?'sp paulista':'' ].join(' '));
+  return r
 }
+const catalog=receiverCatalog(directory.map(prepareReceiver),prepareReceiver,alphaFM.receivers,read);
+const receivers=catalog.sites;
 // Keep presets saved by earlier versions of the dial.
 function localizePreset(p){
   if(!p||typeof p!=='object')return {};
@@ -69,7 +73,7 @@ const map=createMap($('world'),r=>selectRx(r),items=>showReceivers(items,'Nearby
   $('where').textContent=area;$('total').textContent=n+(n===1?' receiver':' receivers');
   $('minus').disabled=z<=1.001;$('plus').disabled=z>=89.9;
 });
-function pins(){map.update(directory,antenna||rx,directFilter)}
+function pins(){map.update(receivers,antenna||rx,directFilter)}
 function filterPins(style){
   directFilter=style;
   for(let key of ['all','direct','outside'])$(key+'Pins').setAttribute('aria-pressed',String(style===key));
@@ -87,9 +91,9 @@ $('fold').onclick=()=>notebook($('book').hidden);
 $('home').onclick=()=>{notebook(true);filterPins('all');map.world()};
 $('overview').onclick=$('fit').onclick=()=>map.world();
 $('plus').onclick=()=>map.zoom(2);$('minus').onclick=()=>map.zoom(.5);
-$('list').onclick=()=>showReceivers(map.visible(),'Receivers in view');
+$('list').onclick=()=>showReceivers(receivers,'Receiver list');
 $('pin').onclick=()=>{notebook(true);filterPins('all');map.focus(antenna||rx)};
-$('choose').onclick=()=>showReceivers([rx,...directory.filter(r=>r!==rx).sort((a,b)=>dist(a)-dist(b))],'Switch receiver',false);
+$('choose').onclick=()=>showReceivers([rx,...receivers.filter(r=>r.id!==rx.id).sort((a,b)=>dist(a)-dist(b))],'Switch receiver',false);
 function dist(r){return Math.hypot((r.lon-rx.lon)*Math.cos(rx.lat*Math.PI/180),r.lat-rx.lat)}
 function presetBand(type){
   const amer=rx.lon<-31&&rx.country!=='IS';
@@ -125,7 +129,7 @@ function configure(low,high,f,mode){
   if(!checking&&(old!==hz||oldMode!==mode)){
     stop();openDialog('Different band in use');
     note('The receiver in '+rx.city+' can’t tune to '+before+' right now. Its current '+band.name+' range is '+format(low).join(' ')+' to '+format(high).join(' ')+'.');
-    tools([['Tune to '+format(hz).join(' '),()=>{form.close();start()}],['Switch receiver',()=>showReceivers(directory.filter(r=>r.direct&&r!==rx),'Direct receivers')]]);
+    tools([['Tune to '+format(hz).join(' '),()=>{form.close();start()}],['Switch receiver',()=>showReceivers(receivers.filter(r=>r.direct&&r.id!==rx.id),'Direct receivers')]]);
   }
 }
 function state(label,light=''){
@@ -212,7 +216,7 @@ function fail(reason,attempts){
   if(rx.dx){
     note('This receiver is shared. You can also try '+(hz/1e6).toFixed(1)+' MHz on the operator’s site.');
   }
-  tools([['Try another receiver',()=>showReceivers(directory.filter(r=>r.direct&&r!==rx),'Direct receivers')],['Operator’s site',external()]])
+  tools([['Try another receiver',()=>showReceivers(receivers.filter(r=>r.direct&&r.id!==rx.id),'Direct receivers')],['Operator’s site',external()]])
 }
 function start(probe=false){
   if(client){stop();return}
@@ -372,7 +376,10 @@ function element(tag,cl,text){
   const n=document.createElement(tag);if(cl)n.className=cl;if(text)n.textContent=text;return n
 }
 const results=$('results');
+let listChange=null;
 function openDialog(title,placeholder=''){
+  listChange=null;
+  $('networkBar').hidden=$('listFoot').hidden=true;
   $('drawerTitle').textContent=title;$('filter').hidden=!placeholder;search.value='';search.type='search';
   search.placeholder=placeholder;search.setAttribute('aria-label',placeholder||'Search');
   search.inputMode='text';search.oninput=search.onkeydown=null;results.replaceChildren();results.scrollTop=0;
@@ -412,18 +419,37 @@ function stationMenu(){
 }
 function showReceivers(items,title='Stations and receivers',sort=true){
   openDialog(title,'Station, city, frequency or band');
-  const sorted=sort?items.slice().sort((a,b)=>Number(b.direct)-Number(a.direct)||a.city.localeCompare(b.city,'en-US')):items;
-  function fill(){
+  const globalList=items===receivers,netButtons=$('networks').querySelectorAll('button');
+  let network='all',area=false,sorted=[],limitRows=60;
+  function updateMeta(){
+    $('listDate').textContent=catalog.status(network);
+    $('refreshList').disabled=catalog.busy
+  }
+  function getSites(){
+    const choices=area?map.visible():items;
+    sorted=sort?choices.slice().sort((a,b)=>Number(b.direct)-Number(a.direct)||
+      Number(!!a.locked)-Number(!!b.locked)||a.city.localeCompare(b.city,'en-US')):choices;
+  }
+  function fill(keepPosition=false){
+    const offset=keepPosition?results.scrollTop:0;
+    if(!keepPosition)limitRows=60;
     const query=nfc(search.value).replaceAll(',','.').replace(/\s*mhz\b/g,'');
     const terms=query.split(/\s+/);
-    let found=sorted.filter(r=>terms.every(k=>r.term.includes(k)));
-    results.replaceChildren();results.scrollTop=0;
-    const local=items.includes(paulista)?saoStations.filter(s=>{
-      if(!query)return sort&&s.hz===alphaHz;
+    const found=sorted.filter(r=>(network==='all'||r.kind===network)&&terms.every(k=>r.term.includes(k)));
+    results.replaceChildren();
+    const local=sorted.includes(paulista)&&(network==='all'||network==='fm-dx')?saoStations.filter(s=>{
+      if(!query)return sort&&s.hz===alphaHz&&title!=='Receiver list';
       const key=nfc(s.name+' '+(s.hz/1e6)+' '+s.hz/100000+' FM São Paulo SP Brazil Brasil');
       return terms.every(t=>key.includes(t))
     }):[];
-    if(!found.length&&!local.length){note('No matching receivers.');tools([['Show all',()=>showReceivers(directory)]]);return}
+    if(globalList){
+      const n=found.length+local.length;
+      $('listCount').textContent=n.toLocaleString('en-US')+(local.length?(n===1?' result':' results'):(n===1?' receiver':' receivers'));
+      $('viewOnly').setAttribute('aria-pressed',String(area));
+      for(const b of netButtons)b.setAttribute('aria-pressed',String(network===b.dataset.network));
+      updateMeta()
+    }
+    if(!found.length&&!local.length){note('No matching receivers.');tools([['Show all',()=>showReceivers(receivers,'Receiver list')]]);return}
     for(const s of local)stationRow(s);
     const group=found.length>1&&found.length<130;
     if(group){
@@ -432,11 +458,25 @@ function showReceivers(items,title='Stations and receivers',sort=true){
         tools([['Show '+found[0].region+' on map',()=>{form.close();filterPins('all');map.region(found)}]]);
       }
     }
-    for(const r of found)row(r.city+' · '+r.region,r.name+' · '+(r.dx?'FM-DX':r.types.join(' / ')),r.direct?'Direct':'Open ↗',()=>{
-      form.close();selectRx(r)
-    },r.direct)
+    for(const r of found.slice(0,limitRows)){
+      const desc=service(r)+(r.dx?'':' · '+r.types.join(' / '))+(r.name!==r.city?' · '+r.name:'');
+      const action=!r.direct?'Open ↗':r.locked?'Locked':'Direct';
+      const item=row(r.city+' · '+r.region,desc,action,()=>{
+        form.close();selectRx(r)
+      },r.direct);
+      if(r.id===rx.id)item.classList.add('current')
+    }
+    if(found.length>limitRows)tools([['Show more',()=>{limitRows+=60;fill(true)}]]);
+    results.scrollTop=offset
   }
-  search.oninput=fill;search.onkeydown=e=>{if(e.key==='Enter')results.querySelector('button.item')?.click()};fill()
+  if(globalList){
+    $('networkBar').hidden=$('listFoot').hidden=false;
+    $('viewOnly').onclick=()=>{area=!area;getSites();fill()};
+    for(const b of netButtons)b.onclick=()=>{network=b.dataset.network;fill()};
+    $('refreshList').onclick=()=>catalog.refresh(true);
+    listChange=changed=>{if(changed){getSites();fill(true)}else updateMeta()}
+  }
+  search.oninput=()=>fill();search.onkeydown=e=>{if(e.key==='Enter')results.querySelector('button.item')?.click()};getSites();fill()
 }
 // The notebook and the push buttons share the same presets and current dial.
 function recall(p){
@@ -526,11 +566,11 @@ function frequencyDialog(){
 }
 function bandPicker(){
   if(rx===paulista)return stationMenu();
-  if(rx.dx)return showReceivers(dxSites,'FM-DX receivers');
+  if(rx.dx)return showReceivers(receivers.filter(r=>r.dx),'FM-DX receivers');
   openDialog('Select band');
   if(rx.open&&client){
     note('This receiver sets a shared band. You can tune within it without affecting other listeners.');
-    tools([['Switch receiver',()=>showReceivers(directory)],['Operator’s site',external()]]);return
+    tools([['Switch receiver',()=>showReceivers(receivers)],['Operator’s site',external()]]);return
   }
   for(const key of rx.types){
     const b=presetBand(key);
@@ -539,7 +579,7 @@ function bandPicker(){
     })
   }
   if(rx.open)note('When you switch on the radio, the dial adjusts to the receiver’s active band.');
-  tools([['All receivers',()=>showReceivers(directory)]])
+  tools([['All receivers',()=>showReceivers(receivers)]])
 }
 function about(){
   openDialog('About this receiver');
@@ -563,14 +603,20 @@ function about(){
   note('Each dot shows a receiver’s approximate location. Tap a group to zoom in, then a dot to select a receiver.');
   if(!rx.dx)note('Drag the needle or turn the tuning knob. When audio and signal strength are available, the arrows seek a stronger signal. Tap again to stop. Otherwise, each tap moves one step.');
   note('The heart saves a receiver and frequency in this browser. The first six favorites appear on the numbered presets.');
-  note('Map by Natural Earth · Public OpenWebRX, KiwiSDR and FM-DX receivers · Directory dated December 27, 2026. Availability may change.');
+  note('Map by Natural Earth · FM-DX, Receiverbook and KiwiSDR via AetherSDR. The list refreshes every six hours. Availability may change.');
   tools([['FM-DX','https://servers.fmdx.org/'],['OpenWebRX',rx.source||'https://www.openwebrx.de/'],['KiwiSDR','https://kiwisdr.com/'],['AetherSDR','https://github.com/aethersdr/AetherSDR/blob/main/docs/kiwisdr-public-directory.md']])
 }
 $('alpha').onclick=()=>selectPaulista(alphaHz);
 $('station').onclick=stationMenu;
-addEventListener('hashchange',()=>{if(location.hash==='#alpha-fm'){stop();selectPaulista(alphaHz)}});
+addEventListener('hashchange',()=>{
+  if(location.hash==='#alpha-fm'){stop();selectPaulista(alphaHz)}
+  if(location.hash==='#receivers')showReceivers(receivers,'Receiver list')
+});
+form.addEventListener('close',()=>{
+  if(location.hash==='#receivers')history.replaceState(null,'',location.pathname+location.search)
+});
 $('info').onclick=about;
-$('search').onclick=()=>showReceivers(directory);
+$('search').onclick=()=>showReceivers(receivers);
 $('favorites').onclick=showFavorites;$('love').onclick=()=>favorite();$('read').onclick=frequencyDialog;
 $('band').onclick=bandPicker;$('close').onclick=()=>form.close();
 form.addEventListener('click',e=>{
@@ -579,7 +625,7 @@ form.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||form.open||e.target===$('notes'))return;
-  if(e.key==='/'){e.preventDefault();showReceivers(directory)}
+  if(e.key==='/'){e.preventDefault();showReceivers(receivers)}
   if(e.key==='Escape')stopSeek()
 });
 const today=new Date();
@@ -588,5 +634,10 @@ $('notes').value=read('notes','');
 $('notes').oninput=()=>save('notes',$('notes').value);
 chooseBand(initial.hz,initial.profile);setVolume(vol);pins();render();standby();
 if(location.hash==='#favorites'||location.hash==='#favoritas')showFavorites();
+if(location.hash==='#receivers')showReceivers(receivers,'Receiver list');
 if(location.hash==='#alpha-fm')map.focus(rx);
+catalog.start(changed=>{
+  if(changed)pins();
+  if(form.open)listChange?.(changed)
+});
 

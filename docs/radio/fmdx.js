@@ -136,7 +136,8 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
     const now=Date.now();
     current=Math.round(Number(data.freq)*1e6);
     users=Number.isInteger(data.users)&&data.users>=1?data.users:null;
-    restricted=data.publicTuner===false||data.lockToAdmin===true||data.locked===true;
+    restricted=data.publicTuner===false||data.lockToAdmin===true||data.locked===true||
+      (rx.locked===true&&data.publicTuner!==true);
     checked=now;
     if(!joined){joined=now;changed=now}
     const pi=typeof data.pi==='string'?data.pi.trim().toUpperCase():'';
