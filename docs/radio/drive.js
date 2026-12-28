@@ -8,6 +8,13 @@
   const level=$('ambience'), speedText=$('tripSpeed'), mileage=$('tripDistance');
   const player=$('roadPlayer'), station=$('rideStation'), cam=$('cameraView');
   const speedDial=$('speedDial'), interior=document.querySelector('.interior');
+  // Angles at each 20 km/h mark on the photographed instrument.
+  const needleDegrees=[139,162,188,214,241,267,295];
+  function speedAngle(kmh){
+    const tick=limit(kmh/20,0,needleDegrees.length-1);
+    const left=Math.min(needleDegrees.length-2,Math.floor(tick));
+    return needleDegrees[left]+(tick-left)*(needleDegrees[left+1]-needleDegrees[left]);
+  }
   let loaded,attempt=0;
   // The receiver and its Web Audio output stay mounted throughout the drive.
   function syncRadio(){
@@ -51,7 +58,7 @@
     if(speedText.textContent!==n)speedText.textContent=n;
     if(mileage.textContent!==trip)mileage.textContent=trip;
     if(!view){
-      speedDial.style.setProperty('--pointer',139+speed*2.32+'deg');
+      speedDial.style.setProperty('--pointer',speedAngle(speed)+'deg');
       interior.style.setProperty('--shade',String(scene.shade*.24));
     }
     sound?.update(speed,views[view],live&&vol>0);
