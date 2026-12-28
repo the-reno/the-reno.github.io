@@ -87,17 +87,19 @@ const dxSites=[{"id":"br-sp-capital","name":"São Paulo FMDX","city":"São Paulo
 {"name":"FM-DX · Olofström","city":"Olofström","country":"SE","url":"https://swedx.fmtuner.org","lat":56.35,"lon":14.59,"low":87.5,"high":108},
 {"name":"FM-DX · Zhdanovichy","city":"Zhdanovichy","country":"BY","url":"https://zaslavl.rpdx.pl","lat":53.96,"lon":27.27,"low":87.5,"high":108},
 {"name":"FM-DX · Kumamoto","city":"Kumamoto","country":"JP","url":"https://mitu.fmtuner.org","lat":32.78,"lon":130.73,"low":76,"high":95}];
-const saoStations=[{"hz":89100000,"name":"89 FM A Rádio Rock","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
-{"hz":90500000,"name":"CBN","source":"https://tudoradio.com/player/radio/28-cbn"},
-{"hz":91300000,"name":"Rádio Disney","source":"https://radiodisney.disney.com.br/nota/radio_disney_chega_ao_disney_com_transmissao_ao_vivo_veja_como_funciona"},
-{"hz":92500000,"name":"Kiss FM","source":"https://kissfm.com.br/sobre/"},
-{"hz":92900000,"name":"Massa FM","source":"https://tudoradio.com/player/radio/33-massa-fm"},
-{"hz":93700000,"name":"Rádio USP","source":"https://jornal.usp.br/radiousp/"},
-{"hz":96100000,"name":"Band FM","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
-{"hz":96900000,"name":"BandNews FM","source":"https://www.band.com.br/radios/bandnews-fm"},
-{"hz":98500000,"name":"Metropolitana FM","source":"https://metropolitanafm.com.br/regulamentos/rbd_3.pdf#page=1"},
-{"hz":100900000,"name":"Jovem Pan","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
-{"hz":101700000,"name":"Alpha FM","key":"alpha-fm","pi":"C5F4","receivers":["br-sp-capital","br-sp-valinhos"]},
-{"hz":106300000,"name":"Mix FM","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
-{"hz":107300000,"name":"Bandeirantes","source":"https://www.band.com.br/nacional/brasil/bandeirantes-agora-e-1073-fm-em-sao-paulo"},
-{"hz":107900000,"name":"Eldorado FM","source":"https://tudoradio.com/noticias/ver/eldorado-fm-estreia-hoje-em-107-9-fm-e-completa-efeito-domino-de-mudancas-no-dial-de-sao-paulo"}];
+// Expected broadcast PI codes are checked against the tuner, never treated as signal readings.
+// https://elettoz.com.br/download/Tabela%20C%C3%B3digo%20PI%20-%20RDS/Tabela_PI_SP.pdf
+const saoStations=[{"hz":89100000,"checkPI":"C5F3","name":"89 FM A Rádio Rock","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
+{"hz":90500000,"checkPI":"C6D6","name":"CBN","source":"https://tudoradio.com/player/radio/28-cbn"},
+{"hz":91300000,"checkPI":"C6D7","name":"Rádio Disney","source":"https://radiodisney.disney.com.br/nota/radio_disney_chega_ao_disney_com_transmissao_ao_vivo_veja_como_funciona"},
+{"hz":92500000,"checkPI":"C6D8","name":"Kiss FM","source":"https://kissfm.com.br/sobre/"},
+{"hz":92900000,"checkPI":"C6D9","name":"Massa FM","source":"https://tudoradio.com/player/radio/33-massa-fm"},
+{"hz":93700000,"checkPI":"C6DA","name":"Rádio USP","source":"https://jornal.usp.br/radiousp/"},
+{"hz":96100000,"checkPI":"C6DD","name":"Band FM","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
+{"hz":96900000,"checkPI":"C6DE","name":"BandNews FM","source":"https://www.band.com.br/radios/bandnews-fm"},
+{"hz":98500000,"checkPI":"C6DF","name":"Metropolitana FM","source":"https://metropolitanafm.com.br/regulamentos/rbd_3.pdf#page=1"},
+{"hz":100900000,"checkPI":"C6E1","name":"Jovem Pan","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
+{"hz":101700000,"checkPI":"C5F4","name":"Alpha FM","key":"alpha-fm","pi":"C5F4","receivers":["br-sp-capital","br-sp-valinhos"]},
+{"hz":106300000,"checkPI":"C4D6","name":"Mix FM","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
+{"hz":107300000,"checkPI":"C6E4","name":"Bandeirantes","source":"https://www.band.com.br/nacional/brasil/bandeirantes-agora-e-1073-fm-em-sao-paulo"},
+{"hz":107900000,"checkPI":"C54A","name":"Eldorado FM","source":"https://tudoradio.com/noticias/ver/eldorado-fm-estreia-hoje-em-107-9-fm-e-completa-efeito-domino-de-mudancas-no-dial-de-sao-paulo"}];

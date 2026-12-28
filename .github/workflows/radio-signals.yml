@@ -1,0 +1,41 @@
+name: Check São Paulo FM signals
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/radio-signals.yml'
+      - 'scripts/check-signals.mjs'
+      - 'docs/radio/dxdata.js'
+permissions:
+  contents: write
+concurrency:
+  group: sao-paulo-radio-signals
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Read published receiver limits
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/radio-directory
+          git show FETCH_HEAD:receivers.json > receivers.json
+      - name: Check São Paulo and Valinhos
+        run: node scripts/check-signals.mjs
+      - name: Publish only current signal measurements
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w signals.json)
+          tree=$(printf '100644 blob %s\tsignals.json\n' "$blob" | git mktree)
+          parent=()
+          if git ls-remote --exit-code --heads origin radio-signals; then
+            git fetch --no-tags --depth=1 origin refs/heads/radio-signals
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          revision=$(git commit-tree "$tree" "${parent[@]}" -m "Update São Paulo signal measurements")
+          git push origin "$revision:refs/heads/radio-signals"
