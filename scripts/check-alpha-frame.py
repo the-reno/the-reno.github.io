@@ -2,6 +2,7 @@
 import io
 import math
 import re
+import sys
 import wave
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -54,7 +55,9 @@ def headers(res):
 
 print('Checking player controls without external media access')
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome',args=['--disable-background-networking','--mute-audio'])
+    firefox = '--firefox' in sys.argv
+    browser = pw.firefox.launch(headless=False) if firefox else pw.chromium.launch(
+        channel='chrome',args=['--disable-background-networking','--mute-audio'])
     ctx = browser.new_context(service_workers='block', viewport={'width':1360,'height':880})
     ctx.route('**/*',route_request)
     # Keep intercepted sockets unconnected. Do not contact the station's audio service.
@@ -98,7 +101,7 @@ with sync_playwright() as pw:
         return original.evaluate("""()=>{const m=window.testMeter||document.querySelector('audio');
                return m ? [m.currentTime,m.paused,m.readyState,m.duration===40] : null}""")
     page.wait_for_timeout(1800)
-    print('Before Play',meter(),original.evaluate('testEvents.slice(-8)'))
+    print('Before Play',meter(),original.evaluate('window.testEvents.slice(-8)'))
     play=original.locator('button[title="Play" i]:visible, button[aria-label="Play" i]:visible, button:has(svg.lucide-play):visible')
     if not play.count():
         play=original.get_by_role('button', name=re.compile('^play$|reproduzir|ouvir ao vivo|^tocar$',re.I))
@@ -109,15 +112,29 @@ with sync_playwright() as pw:
         play.evaluate('el=>el.scrollIntoView({block:"center"})')
         play.click(timeout=5000)
         page.wait_for_timeout(1800)
-        print('After Play',attempt,meter(),original.evaluate('testEvents.slice(-10)'))
+        print('After Play',attempt,meter(),original.evaluate('window.testEvents.slice(-10)'))
     prior=meter()
     print('Test signal before minimize',prior,'local media responses',len(media_requests))
     page.locator('#alphaMinimize').click()
     page.wait_for_timeout(4200)
     after=meter()
-    print('Test signal with controls minimized',after,'local media responses',len(media_requests),original.evaluate('testEvents.slice(-10)'))
-    if prior and prior[3] and not prior[1]:
-        assert after[0]-prior[0]>3.8 and not after[1]
+    print('Test signal with controls minimized',after,'local media responses',len(media_requests),original.evaluate('window.testEvents.slice(-10)'))
+    assert prior and prior[3] and not prior[1] and media_requests, 'Calibration signal did not start'
+    assert after[0]-prior[0]>3.8 and not after[1]
+    if firefox:
+        other=ctx.new_page()
+        other.bring_to_front()
+        other.wait_for_timeout(500)
+        assert page.evaluate('document.hidden')
+        print('Player hidden',original.evaluate('document.hidden'))
+        start=meter()
+        other.wait_for_timeout(10000)
+        end=meter()
+        assert original.evaluate('document.hidden')
+        print('Official UI in background',start,end)
+        other.close()
+        page.bring_to_front()
+        assert end[0]-start[0]>9.5 and not end[1]
     page.locator('#alphaRestore').click()
     assert not original.is_detached() and len(ctx.pages)==1
     page.locator('#alphaStop').click()
