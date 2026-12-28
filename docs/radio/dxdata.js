@@ -1,9 +1,9 @@
 // Public FM-DX receivers via servers.fmdx.org, 2026-12-27. Coordinates are approximate.
-const dxSites=[{"name":"São Paulo FMDX","city":"São Paulo","country":"BR","url":"https://fmdxspo.duckdns.org:8000","low":76,"high":108,"lat":-23.59,"lon":-46.63},
+const dxSites=[{"id":"br-sp-capital","name":"São Paulo FMDX","city":"São Paulo","country":"BR","url":"https://fmdxspo.duckdns.org:8000","low":76,"high":108,"lat":-23.59,"lon":-46.63},
 {"name":"LagoaDX","city":"Belo Horizonte","country":"BR","url":"https://lagoabh.fmtuner.org","lat":-19.92,"lon":-43.95,"low":87.5,"high":108},
 {"name":"SerraSDR","city":"Serra da Raiz","country":"BR","url":"https://serrasdr.com.br/tef","lat":-6.69,"lon":-35.44,"low":87.5,"high":108},
 {"name":"LagoaDX","city":"Itambacuri","country":"BR","url":"https://lagoa.fmtuner.org","lat":-17.98,"lon":-41.75,"low":87.5,"high":108},
-{"name":"ValinhosDX","city":"Valinhos","country":"BR","url":"https://valinhosdx.mochileiroti.com","low":76,"high":108,"lat":-22.97,"lon":-46.99,"unlisted":true},
+{"id":"br-sp-valinhos","name":"ValinhosDX","city":"Valinhos","country":"BR","url":"https://valinhosdx.mochileiroti.com","low":76,"high":108,"lat":-22.97,"lon":-46.99},
 {"name":"Socorro FMDX","city":"Socorro","country":"BR","url":"https://fmdxsor.duckdns.org:8000","lat":-22.59,"lon":-46.53,"unlisted":true,"low":87.5,"high":108},
 {"name":"Hartford CT TEF6686","city":"Enfield","country":"US","url":"https://htfdct.fmtuner.org","low":87.5,"high":107.9,"lat":41.99,"lon":-72.51},
 {"name":"Cheltenham","city":"Cheltenham","country":"GB","url":"https://cheltdx.fmtuner.org","low":65.9,"high":108,"lat":51.88,"lon":-2.09},
@@ -97,7 +97,7 @@ const saoStations=[{"hz":89100000,"name":"89 FM A Rádio Rock","source":"https:/
 {"hz":96900000,"name":"BandNews FM","source":"https://www.band.com.br/radios/bandnews-fm"},
 {"hz":98500000,"name":"Metropolitana FM","source":"https://metropolitanafm.com.br/regulamentos/rbd_3.pdf#page=1"},
 {"hz":100900000,"name":"Jovem Pan","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
-{"hz":101700000,"name":"Alpha FM","source":"https://aovivo.alphafm.com.br/video"},
+{"hz":101700000,"name":"Alpha FM","key":"alpha-fm","pi":"C5F4","receivers":["br-sp-capital","br-sp-valinhos"]},
 {"hz":106300000,"name":"Mix FM","source":"https://tudoradio.com/noticias/ver/33498-panorama-jovem-pan-fm-band-fm-e-alpha-fm-seguem-com-os-maiores-alcances-do-fm-em-sao-paulo"},
 {"hz":107300000,"name":"Bandeirantes","source":"https://www.band.com.br/nacional/brasil/bandeirantes-agora-e-1073-fm-em-sao-paulo"},
 {"hz":107900000,"name":"Eldorado FM","source":"https://tudoradio.com/noticias/ver/eldorado-fm-estreia-hoje-em-107-9-fm-e-completa-efeito-domino-de-mudancas-no-dial-de-sao-paulo"}];

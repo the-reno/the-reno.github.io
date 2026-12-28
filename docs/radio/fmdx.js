@@ -1,11 +1,63 @@
 'use strict';
-// A public FM-DX tuner serves one physical frequency to all listeners.
-// Opening a station preset changes only the local dial. A connection begins when you turn the radio on.
+// The dial belongs to the station. Only the active connection moves between antennas.
+function fmPaths(rx,hz){
+  const ids=stationAt(rx,hz)?.receivers||[];
+  return [rx,...ids.map(findRx).filter(r=>r&&r!==rx&&r.direct&&r.dx&&hz>=r.low*1e6&&hz<=r.high*1e6)];
+}
 function connectFM(rx,hz,hooks){
+  let target=hz,paths=fmPaths(rx,hz),index=0,tuner,closed=false;
+  let results=[];
+  function close(){
+    closed=true;tuner?.close()
+  }
+  function next(result){
+    if(closed)return;
+    results.push({site:paths[index],...result});
+    if(index+1<paths.length){
+      index++;
+      if(!hooks.probe)hooks.tuning();
+      open();
+    }else if(hooks.probe){
+      hooks.probe({results})
+    }else{
+      hooks.fail(result.error,results)
+    }
+  }
+  function open(){
+    const site=paths[index];
+    if(!hooks.probe)hooks.antenna(site,target);
+    tuner=connectFMTuner(site,target,{
+      ...hooks,
+      probe:hooks.probe?data=>next(data):null,
+      fail:error=>next({error})
+    },stationAt(rx,target)?.pi)
+  }
+  function tune(f){
+    if(closed||hooks.probe||!Number.isSafeInteger(f)||f%1000||f<rx.low*1e6||f>rx.high*1e6)return false;
+    if(target===f)return true;
+    const options=fmPaths(rx,f);
+    // Return to the selected receiver when leaving a station with a backup.
+    if(paths[index]!==rx){
+      tuner.close();target=f;paths=options;index=0;results=[];
+      hooks.tuning();open();return true
+    }
+    if(!tuner.tune(f,stationAt(rx,f)?.pi,options.length>1)){
+      if(options.length<2)return false;
+      tuner.close();target=f;paths=options;index=0;results=[];
+      next({error:'Receiver in use.'});return true
+    }
+    target=f;paths=options;index=0;results=[];return true
+  }
+  open();
+  return {close,tune}
+}
+
+// A public FM-DX tuner serves one physical frequency to all listeners.
+function connectFMTuner(rx,hz,hooks,expectedPI){
   const api={tune,close};
   let textSocket,audioSocket,timer,dispatch,closed=false,joined=0,heard=0;
   let target=hz,current=0,users=null,restricted=false,matched=false,changed=0,sent=false;
-  let checked=0,session=0;
+  let checked=0,session=0,waitingPI=0;
   const mhz=n=>(n/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:3});
   function socket(path){
     const u=new URL(rx.url);
@@ -56,13 +108,16 @@ function connectFM(rx,hz,hooks){
     if(restricted||users!==1)return busy();
     sent=true;changed=Date.now();textSocket.send('T'+Math.round(target/1000));
   }
-  function tune(f){
+  function tune(f,pi,hasBackup){
     if(closed||hooks.probe||!Number.isSafeInteger(f)||f%1000||f<rx.low*1e6||f>rx.high*1e6)return false;
     if(target===f)return true;
     if(current&&current!==f&&(restricted||users!==1)){
-      hooks.notice('Shared receiver. Still tuned to '+mhz(current)+' MHz.');return false;
+      if(!hasBackup)hooks.notice('Shared receiver. Still tuned to '+mhz(current)+' MHz.');
+      return false;
     }
     target=f;session++;matched=false;sent=false;changed=Date.now();
+    expectedPI=pi;waitingPI=0;
+    release(audioSocket);audioSocket=null;
     hooks.tuning();clearTimeout(dispatch);
     dispatch=setTimeout(request,500);
     return true
@@ -79,16 +134,25 @@ function connectFM(rx,hz,hooks){
     restricted=data.publicTuner===false||data.lockToAdmin===true||data.locked===true;
     checked=now;
     if(!joined){joined=now;changed=now}
+    const pi=typeof data.pi==='string'?data.pi.trim().toUpperCase():'';
     if(hooks.probe){
-      close();hooks.probe({frequency:mhz(current),ps:typeof data.ps==='string'?data.ps.trim().slice(0,12):'',users,restricted});return
+      close();hooks.probe({frequency:mhz(current),hz:current,pi,ps:typeof data.ps==='string'?data.ps.trim().slice(0,12):'',users,restricted});return
     }
     if(current!==target){
       if(matched)return fail('The receiver switched to '+mhz(current)+' MHz. Ronu disconnected to keep your selected frequency.');
+      if(waitingPI)return fail('The frequency changed during station identification.');
       if(!sent&&now-joined>650&&now-changed>480)request();
       return
     }
+    // PS and RadioText can change or linger from a previous frequency.
+    // Only accept the live PI supplied by the tuner, never a directory match.
+    if(expectedPI&&pi!==expectedPI){
+      if(matched&&/^[0-9A-F]{4}$/.test(pi))return fail('The station ID changed.');
+      if(!matched&&!waitingPI)waitingPI=now;
+      return
+    }
     if(!matched){
-      matched=true;clearTimeout(dispatch);play()
+      waitingPI=0;matched=true;clearTimeout(dispatch);play()
     }
     if(Number.isFinite(+data.sig))hooks.signal(+data.sig);
   }
@@ -101,7 +165,9 @@ function connectFM(rx,hz,hooks){
     const now=Date.now();
     if(now-checked>10000)fail('The receiver timed out.');
     else if(matched&&now-heard>9000)fail('The receiver confirmed the frequency but sent no compatible audio.');
-    else if(joined&&!matched&&now-changed>5700)fail('The receiver didn’t confirm '+mhz(target)+' MHz. Tuning may be locked.');
+    else if(waitingPI){
+      if(now-waitingPI>6500)fail('Could not confirm RDS '+expectedPI+' on '+mhz(target)+' MHz.')
+    }else if(joined&&!matched&&now-changed>5700)fail('The receiver didn’t confirm '+mhz(target)+' MHz. Tuning may be locked.');
   },500);
   return api
 }
