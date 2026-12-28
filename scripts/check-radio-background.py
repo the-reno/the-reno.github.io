@@ -12,13 +12,14 @@ import time
 import wave
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 
 root = Path('docs/radio').resolve()
 iphone = '--iphone' in sys.argv
+warm = Event()
 fixture = b'''<!doctype html><button>Start test</button><script>
 let ctx, meter;
 const states = [];
@@ -77,7 +78,39 @@ class Site(SimpleHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         path=self.path.split('?')[0]
-        if self.server is player:
+        if self.server is site and path=='/safari-check':
+            print('Simulator browser reached the test server',self.headers.get('user-agent',''))
+            data,kind=b'''<!doctype html><meta name="viewport" content="width=device-width">
+              <iframe style="position:fixed;inset:0;width:100%;height:100%" src="/index.html#sao-paulo"></iframe>
+              <script>
+              const dash=document.querySelector('iframe');
+              dash.onload=async()=>{
+                const doc=dash.contentDocument, wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+                doc.getElementById('officialAlpha').click();
+                const panel=()=>doc.getElementById('alphaFrame'), first=panel();
+                if(!first||!doc.getElementById('alphaAuto').checked)return;
+                await wait(500);
+                doc.getElementById('alphaMinimize').click();
+                if(doc.getElementById('alphaRestore').hidden||panel()!==first)return;
+                doc.getElementById('alphaRestore').click();
+                dash.contentWindow.dispatchEvent(new Event('offline'));
+                if(doc.getElementById('alphaHint').textContent!=='Offline')return;
+                dash.contentWindow.dispatchEvent(new Event('online'));
+                for(let tries=0;tries<50;tries++){
+                  await wait(300);
+                  if(panel()&&panel()!==first&&doc.getElementById('alphaHint').textContent==='Tap Play if needed'){
+                    doc.getElementById('alphaStop').click();
+                    if(!panel())await fetch('/safari-ok');
+                    return;
+                  }
+                }
+              }
+              </script>''','text/html'
+        elif self.server is site and path=='/safari-ok':
+            print('Safari panel open, minimize, restore, offline/online reload and Stop passed')
+            warm.set()
+            data,kind=b'ok','text/plain'
+        elif self.server is player:
             data,kind=fixture,'text/html'
         else:
             file=(root/path.lstrip('/')).resolve()
@@ -113,10 +146,11 @@ def launch():
     os,phone=next(((o,d) for o,d in phones if o.endswith('iOS-18-5') and d['name']=='iPhone 16'),phones[0])
     device=phone['udid']
     print('Testing',phone['name'],os)
-    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=180,stdout=subprocess.DEVNULL)
-    subprocess.run(['open','-a','Simulator','--args','-CurrentDeviceUDID',device],check=True,timeout=30)
-    subprocess.run(['xcrun','simctl','launch',device,'com.apple.mobilesafari'],check=True,timeout=115)
-    time.sleep(7)
+    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,stdout=subprocess.DEVNULL)
+    print('Opening the isolated panel in Mobile Safari')
+    subprocess.run(['xcrun','simctl','openurl',device,
+                    f'http://127.0.0.1:{site.server_port}/safari-check'],check=True)
+    if not warm.wait(55): print('No warm-up result, continuing with the native driver')
     print('Simulator ready, starting WebDriver')
     faulthandler.dump_traceback_later(170,exit=True)
     opts=webdriver.SafariOptions()

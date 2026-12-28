@@ -18,7 +18,7 @@ jobs:
     # Request the native simulator manually or with [iPhone] in the commit.
     # Mobile WebKit runs automatically with every player update.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[iPhone]')
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
