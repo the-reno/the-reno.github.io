@@ -71,7 +71,12 @@ function measure(site,out,first,queue){
         try{ws.send('T'+target.hz/1000)}catch{finish('unknown')}
       }
     }
-    ws.onerror=ws.onclose=()=>finish('unknown');
+    ws.onerror=ws.onclose=e=>{
+      if(closed)return;
+      console.log(site.id,'Telemetry connection ended',e.type,Number(e.code)||0,seen?'after data':'before data');
+      finish('unknown');
+    };
+    ws.onopen=()=>console.log(site.id,'Telemetry channel ready');
     ws.onmessage=event=>{
       if(closed||typeof event.data!=='string')return;
       if(event.data.startsWith('KICK')||event.data.length>65536)return finish('unknown');
@@ -120,6 +125,8 @@ async function check(site,queue){
   try{
     const a=await status(site);
     const publicList=listing?.status===1&&age>=0&&age<12*3600000;
+    console.log(site.id,'Public:',publicList,'Idle:',a.users===0,'Current MHz:',a.hz/1e6,
+      'RDS:',a.rds,'PI:',/^[A-F0-9]{4}$/.test(a.pi)?a.pi:'none','Signal:',Number.isFinite(a.sig)?a.sig:'none');
     if(publicList&&a.users===0&&!a.locked){
       const allowed=queue.filter(s=>s.hz>=listing.low*1e6&&s.hz<=listing.high*1e6);
       if(allowed.length)await measure(site,out,a,allowed);
