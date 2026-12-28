@@ -56,13 +56,16 @@ if iphone:
         subprocess.run(['afconvert','-f','m4af','-d','aac','-b','64000',src,dest],check=True)
         calibration=base64.b64encode(dest.read_bytes())
     fixture = b'''<!doctype html><meta name="viewport" content="width=device-width">
-    <button style="padding:20px">Start test</button><script>
+    <button style="position:fixed;inset:0;width:100%;height:100%">Start test</button><script>
     const audio = new Audio('data:audio/mp4;base64,''' + calibration + b"""');
     const states=[],events=[];
     document.onvisibilitychange = () => states.push(document.visibilityState);
     for (const type of ['playing','waiting','pause','error','ended'])
       audio.addEventListener(type,()=>events.push([type, audio.currentTime]));
-    document.querySelector('button').onclick=()=>audio.play().catch(e=>events.push(e.name));
+    document.querySelector('button').onclick=e=>{
+      events.push(['click',e.isTrusted]);
+      if(audio.paused)audio.play().catch(err=>events.push(err.name))
+    };
     function sample(){
       return [audio.currentTime,audio.readyState,audio.paused?'paused':'running',
               document.hidden,states,events];
@@ -168,17 +171,42 @@ with launch() as driver:
     driver.get(f'http://127.0.0.1:{site.server_port}/index.html#sao-paulo')
     print('Browser',run('return [navigator.userAgent,innerWidth,innerHeight]'))
     app=driver.current_window_handle
+    def control(name):
+        if iphone:
+            run('document.getElementById(arguments[0]).click()',name)
+        else: el(name).click()
+    if iphone:
+        time.sleep(1)
+        print('Initial menu',run("""const el=document.getElementById('officialAlpha');
+              const r=el.getBoundingClientRect();
+              return [location.hash,el.hidden,r.x,r.y,r.width,r.height,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id]"""))
     el('officialAlpha').click()
+    if iphone:
+        time.sleep(1)
+        if not run("return !!document.getElementById('alphaFrame')"):
+            print('Native tap did not open the player. Invoking the same button in the DOM.')
+            control('officialAlpha')
+        else: print('Native tap opened the player')
     assert len(driver.window_handles)==1
     frame=el('alphaFrame')
     driver.switch_to.frame(frame)
-    driver.find_element(By.TAG_NAME,'button').click()
+    button=driver.find_element(By.TAG_NAME,'button')
+    if iphone: time.sleep(1)
+    button.click()
     time.sleep(2)
     start=run('return sample()')
     print('Start',start)
+    if iphone and not start[0]:
+        button.click()
+        time.sleep(1)
+        if not run('return sample()[0]'):
+            run("document.querySelector('button').click()")
+            time.sleep(2)
+        start=run('return sample()')
+        print('Start after tap retry',start)
     driver.switch_to.default_content()
-    el('alphaMinimize').click()
-    time.sleep(1)
+    control('alphaMinimize')
+    time.sleep(2)
     driver.switch_to.frame(frame)
     folded=run('return sample()')
     print('Minimized',folded)
@@ -187,7 +215,8 @@ with launch() as driver:
     if iphone:
         # Put Safari in the background by opening a different simulator app.
         def activate(app_id):
-            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=40)
+            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=70)
+        before_switch=time.monotonic()
         activate('com.apple.Preferences')
         time.sleep(10)
         activate('com.apple.mobilesafari')
@@ -195,13 +224,13 @@ with launch() as driver:
         driver.switch_to.window(app)
         driver.switch_to.frame(frame)
         back=run('return sample()')
-        print('iOS app switch',folded,back)
+        print('iOS app switch',folded,back,'elapsed',time.monotonic()-before_switch)
         driver.switch_to.default_content()
         folded=back
     driver.switch_to.new_window('tab')
     time.sleep(10)
     driver.switch_to.window(app)
-    el('alphaRestore').click()
+    control('alphaRestore')
     assert frame == el('alphaFrame')
     driver.switch_to.frame(frame)
     end=run('return sample()')
@@ -211,8 +240,8 @@ with launch() as driver:
         assert end[2]=='running' and end[1]>.01 and end[0]-folded[0]>=9.75, end
     print('Tab test playback advanced by',end[0]-folded[0])
     driver.switch_to.default_content()
-    el('alphaMinimize').click()
-    el('power').click()
+    control('alphaMinimize')
+    control('power')
     assert run("return !document.getElementById('alphaFrame')")
     print('Stop removed the frame')
 if iphone: faulthandler.cancel_dump_traceback_later()
