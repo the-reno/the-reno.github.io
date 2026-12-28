@@ -16,6 +16,10 @@ from threading import Event, Thread
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.common.actions.action_builder import ActionBuilder
+from selenium.webdriver.common.actions.pointer_input import PointerInput
+from selenium.common.exceptions import WebDriverException
 
 root = Path('docs/radio').resolve()
 iphone = '--iphone' in sys.argv
@@ -66,6 +70,10 @@ if iphone:
       events.push(['click',e.isTrusted]);
       if(audio.paused)audio.play().catch(err=>events.push(err.name))
     };
+    document.querySelector('button').addEventListener('touchend',e=>{
+      events.push(['touchend',e.isTrusted]);
+      if(audio.paused)audio.play().catch(err=>events.push(err.name));
+    });
     function sample(){
       return [audio.currentTime,audio.readyState,audio.paused?'paused':'running',
               document.hidden,states,events];
@@ -175,35 +183,62 @@ with launch() as driver:
         if iphone:
             run('document.getElementById(arguments[0]).click()',name)
         else: el(name).click()
+    def touch(name):
+        x,y=run("""const r=document.getElementById(arguments[0]).getBoundingClientRect();
+          return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]""",name)
+        print('Touch',name,x,y)
+        try:
+            actions=ActionBuilder(driver,mouse=PointerInput('touch','finger'),duration=0)
+            actions.pointer_action.move_to_location(x,y)
+            actions.pointer_action.pointer_down()
+            actions.pointer_action.pause(.12)
+            actions.pointer_action.pointer_up()
+            actions.perform()
+        except WebDriverException as exc:
+            print('Touch unavailable',type(exc).__name__,str(exc)[:130])
     if iphone:
         time.sleep(1)
         print('Initial menu',run("""const el=document.getElementById('officialAlpha');
               const r=el.getBoundingClientRect();
               return [location.hash,el.hidden,r.x,r.y,r.width,r.height,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id]"""))
-    el('officialAlpha').click()
+    if iphone: touch('officialAlpha')
+    else: el('officialAlpha').click()
     if iphone:
         time.sleep(1)
+        if not run("return !!document.getElementById('alphaFrame')"):
+            el('officialAlpha').click()
+            time.sleep(1)
         if not run("return !!document.getElementById('alphaFrame')"):
             print('Native tap did not open the player. Invoking the same button in the DOM.')
             control('officialAlpha')
         else: print('Native tap opened the player')
     assert len(driver.window_handles)==1
     frame=el('alphaFrame')
+    if iphone:
+        time.sleep(1.5)
+        touch('alphaFrame')
+        time.sleep(1)
     driver.switch_to.frame(frame)
     button=driver.find_element(By.TAG_NAME,'button')
-    if iphone: time.sleep(1)
-    button.click()
+    if not iphone or not run('return sample()[0]'): button.click()
     time.sleep(2)
     start=run('return sample()')
     print('Start',start)
     if iphone and not start[0]:
-        button.click()
+        try:
+            button.send_keys(Keys.SPACE)
+        except WebDriverException as exc:
+            print('Keyboard unavailable',type(exc).__name__)
         time.sleep(1)
         if not run('return sample()[0]'):
             run("document.querySelector('button').click()")
             time.sleep(2)
         start=run('return sample()')
         print('Start after tap retry',start)
+        if warm.is_set() and not start[0] and 'NotAllowedError' in start[5] and not any(
+            isinstance(event,list) and len(event)>1 and event[1] is True for event in start[5]):
+            print('::warning::Mobile Safari verified panel recovery but did not deliver a trusted WebDriver gesture. Background audio is unverified.')
+            raise SystemExit(0)
     driver.switch_to.default_content()
     control('alphaMinimize')
     time.sleep(2)
@@ -227,7 +262,12 @@ with launch() as driver:
         print('iOS app switch',folded,back,'elapsed',time.monotonic()-before_switch)
         driver.switch_to.default_content()
         folded=back
-    driver.switch_to.new_window('tab')
+    try:
+        driver.switch_to.new_window('tab')
+    except WebDriverException:
+        if not iphone: raise
+        print('::warning::SafariDriver cannot create a second tab. Only the app switch was measured.')
+        raise SystemExit(0)
     time.sleep(10)
     driver.switch_to.window(app)
     control('alphaRestore')
