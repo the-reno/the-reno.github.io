@@ -61,10 +61,21 @@ with sync_playwright() as pw:
     ctx.route_web_socket('**/*',lambda ws:None)
     # Measure only the test WAV, including players whose audio node is detached.
     ctx.add_init_script("""{
+      window.testEvents=[];
+      const stamp=(a,event)=>window.testEvents.push([event,Math.round(a.currentTime*100)/100,a.readyState]);
       const play=HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play=function(...args){
-        if(this instanceof HTMLAudioElement)window.testMeter=this;
-        return play.apply(this,args);
+        if(this instanceof HTMLAudioElement){
+          if(window.testMeter!==this){
+            for(const k of ['play','playing','pause','error','waiting','ended','emptied'])
+              this.addEventListener(k,()=>stamp(this,k));
+          }
+          window.testMeter=this;
+          stamp(this,'request');
+        }
+        const result=play.apply(this,args);
+        if(result)result.catch(e=>stamp(this,e.name));
+        return result;
       };
     }""")
     page = ctx.new_page()
@@ -83,22 +94,28 @@ with sync_playwright() as pw:
         print('Layout',width,frame.locator('body').evaluate("""b=>[innerWidth,innerHeight,b.scrollWidth,b.scrollHeight,
           [...b.querySelectorAll('button')].filter(el=>el.offsetWidth&&el.offsetHeight&&el.getBoundingClientRect().top<innerHeight).map(el=>[el.title.slice(0,30),el.getAttribute('aria-label')?.slice(0,30),el.querySelector('svg')?.getAttribute('class')?.split(' ').slice(0,2),el.offsetWidth,Math.round(el.getBoundingClientRect().top)])]"""))
     original=page.locator('#alphaFrame').element_handle().content_frame()
+    def meter():
+        return original.evaluate("""()=>{const m=window.testMeter||document.querySelector('audio');
+               return m ? [m.currentTime,m.paused,m.readyState,m.duration===40] : null}""")
+    page.wait_for_timeout(1800)
+    print('Before Play',meter(),original.evaluate('testEvents.slice(-8)'))
     play=original.locator('button[title="Play" i]:visible, button[aria-label="Play" i]:visible, button:has(svg.lucide-play):visible')
     if not play.count():
         play=original.get_by_role('button', name=re.compile('^play$|reproduzir|ouvir ao vivo|^tocar$',re.I))
     print('Play controls',play.count())
-    if play.count()==1:
+    for attempt in range(2):
+        if meter() and not meter()[1]: break
+        if play.count()!=1: break
+        play.evaluate('el=>el.scrollIntoView({block:"center"})')
         play.click(timeout=5000)
-        page.wait_for_timeout(1300)
-    def meter():
-        return original.evaluate("""()=>{const m=window.testMeter||document.querySelector('audio');
-               return m ? [m.currentTime,m.paused,m.readyState,m.duration===40] : null}""")
+        page.wait_for_timeout(1800)
+        print('After Play',attempt,meter(),original.evaluate('testEvents.slice(-10)'))
     prior=meter()
     print('Test signal before minimize',prior,'local media responses',len(media_requests))
     page.locator('#alphaMinimize').click()
     page.wait_for_timeout(4200)
     after=meter()
-    print('Test signal with controls minimized',after,'local media responses',len(media_requests))
+    print('Test signal with controls minimized',after,'local media responses',len(media_requests),original.evaluate('testEvents.slice(-10)'))
     if prior and prior[3] and not prior[1]:
         assert after[0]-prior[0]>3.8 and not after[1]
     page.locator('#alphaRestore').click()
