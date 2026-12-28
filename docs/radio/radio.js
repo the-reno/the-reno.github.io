@@ -209,6 +209,7 @@ function external(){
 function fail(reason,attempts){
   if(attempts&&stationAt(rx,hz)===alphaFM){
     stop();state('No signal');openDialog('No signal');
+    $('officialAlpha').hidden=false;
     for(const a of attempts)note(a.site.city+' · '+a.error);
     tools([['Try again',()=>{form.close();start()}],['Check antennas',()=>{form.close();start(true)}]]);
     return
@@ -389,6 +390,7 @@ function cancelTest(){
 }
 function openDialog(title,placeholder=''){
   cancelTest();listChange=signalChange=null;
+  $('officialAlpha').hidden=true;
   $('signalBar').hidden=$('signalFoot').hidden=true;
   $('networkBar').hidden=$('listFoot').hidden=true;
   $('drawerTitle').textContent=title;$('filter').hidden=!placeholder;search.value='';search.type='search';
@@ -431,6 +433,7 @@ function stationMenu(){
   openDialog('São Paulo stations');
   const all=$('allStations'),verified=$('verifiedStations'),test=$('testAlpha'),date=$('signalDate');
   $('signalBar').hidden=$('signalFoot').hidden=false;
+  $('officialAlpha').hidden=false;
   let showAll=false,message='';
   function paint(rows=true){
     if(rows){
@@ -649,6 +652,7 @@ function about(){
   const site=antenna||rx,alpha=stationAt(rx,hz)===alphaFM;
   note(site.city+' · '+site.region+' · '+service(site)+' · '+site.name);
   if(alpha){
+    $('officialAlpha').hidden=false;
     note('Alpha FM · 101.7 MHz · RDS '+alphaFM.pi);
     note(fmPaths(rx,hz).map(r=>r.city).join(' → ')+'. The radio tries the next antenna if the first is busy or cannot confirm Alpha FM.')
   }
@@ -670,6 +674,11 @@ function about(){
   tools([['FM-DX','https://servers.fmdx.org/'],['OpenWebRX',rx.source||'https://www.openwebrx.de/'],['KiwiSDR','https://kiwisdr.com/'],['AetherSDR','https://github.com/aethersdr/AetherSDR/blob/main/docs/kiwisdr-public-directory.md']])
 }
 $('alpha').onclick=()=>selectPaulista(alphaHz);
+$('officialAlpha').addEventListener('click',()=>{
+  stop();
+  form.close();
+  notify('Use the Alpha FM tab for playback and volume.')
+});
 $('station').onclick=stationMenu;
 addEventListener('hashchange',()=>{
   if(location.hash==='#alpha-fm'){stop();selectPaulista(alphaHz)}

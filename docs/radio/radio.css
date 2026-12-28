@@ -172,6 +172,11 @@ dialog::backdrop{background:#110c07a3;backdrop-filter:blur(4px)}
 #refreshSignals,#testAlpha{margin-left:auto;color:var(--rust);white-space:nowrap}
 #signalFoot{border-top:1px solid #90785557;background:#e6d8b75c;padding-block:6px;font-size:12px;justify-content:space-between}
 #signalDate{line-height:1.4}
+#officialAlpha{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--navy);padding:12px 20px;border-top:1px solid #90785557;font-size:13px;font-weight:650;text-decoration:none}
+#officialAlpha small{color:#655947;font-size:12px;font-weight:400;white-space:nowrap}
+#officialAlpha:hover span{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:410px){#officialAlpha{padding-inline:14px;font-size:12px}}
+@media(max-height:480px){#officialAlpha{padding-block:8px}}
 #signalFoot button:disabled,#refreshSignals:disabled{opacity:.5;cursor:default}
 .item.confirmed .dot{background:#286342;box-shadow:0 0 0 3px #28634216}
 .item.confirmed small{color:#315b42}

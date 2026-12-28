@@ -30,20 +30,28 @@ function signalReport(){
     const next=Math.min(...entries.map(m=>m.time),latest);
     if(fresh(next))expiry=setTimeout(()=>{expire();change(true)},next+ttl-Date.now()+100);
   }
-  let local=null;
+  let local=null,localExpiry;
+  function keepLocal(m){
+    if(!m||m.hz!==alphaHz||!Number.isFinite(m.time)||m.time>Date.now()||Date.now()-m.time>=10*minute)return;
+    if(m.failed!==true&&(!alphaFM.receivers.includes(m.id)||m.pi!==alphaFM.pi||!Number.isFinite(m.sig)||m.sig<=0||m.sig>=160))return;
+    local=m;
+    clearTimeout(localExpiry);
+    localExpiry=setTimeout(()=>{local=null;change(true)},m.time+10*minute-Date.now()+100);
+  }
   function get(hz){
-    if(local?.hz===hz&&local.time>=latest&&Date.now()-local.time<10*minute)return local.failed?null:local;
-    return entries.find(m=>m.hz===hz&&fresh(m.time))
+    const remote=entries.find(m=>m.hz===hz&&fresh(m.time));
+    if(local?.hz===hz&&local.time>=(remote?.time||0)&&Date.now()-local.time<10*minute)return local.failed?null:local;
+    return remote
   }
   function observed(hz,reading){
     const st=saoStations.find(s=>s.hz===hz);
     if(!st)return;
     const time=Date.now();
     if(reading&&reading.pi===st.checkPI&&reading.hz===hz&&alphaFM.receivers.includes(reading.site.id)){
-      local={hz,id:reading.site.id,pi:reading.pi,sig:Math.round(reading.sig),time}
-    }else local={hz,failed:true,time};
+      keepLocal({hz,id:reading.site.id,pi:reading.pi,sig:Math.round(reading.sig),time})
+    }else keepLocal({hz,failed:true,time});
+    try{localStorage.setItem('ronu.sdr.alphaCheck',JSON.stringify(local))}catch{}
     change(true);
-    setTimeout(()=>{if(local?.time===time)change(true)},10*minute+100);
   }
   async function refresh(force=false){
     if(busy||!force&&Date.now()-attempt<5*minute)return;
@@ -72,9 +80,11 @@ function signalReport(){
   }
   function status(){
     if(busy)return 'Checking signals…';
+    if(local&&local.time>latest&&!local.failed)return 'Alpha checked '+new Date(local.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
     if(!fresh(latest))return failed?'Check unavailable':'No recent check';
     return (failed?'Saved · ':'Checked ')+new Date(latest).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   }
   try{apply(read('signals',null))}catch{}
+  keepLocal(read('alphaCheck',null));
   return {start,get,observed,refresh,status,get busy(){return busy}};
 }

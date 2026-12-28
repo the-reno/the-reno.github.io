@@ -143,7 +143,18 @@
     }
   };
   $('driveExit').onclick=exit;
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)run(false)});
+  let officialUntil=0,returnToDrive=false;
+  $('officialAlpha').addEventListener('click',()=>{
+    if(active&&running)officialUntil=Date.now()+4000
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&running){
+      returnToDrive=Date.now()<officialUntil;officialUntil=0;
+      run(false)
+    }else if(!document.hidden&&returnToDrive){
+      returnToDrive=false;if(active&&!running)run(true)
+    }
+  });
   addEventListener('pagehide',()=>{if(active||startButton.disabled)exit()});
   for(const id of ['pin','home']){
     $(id).addEventListener('click',()=>{if(active)exit()},true);
