@@ -165,6 +165,22 @@ dialog::backdrop{background:#110c07a3;backdrop-filter:blur(4px)}
 #filter:focus-within{outline:1px solid var(--rust)}
 #results{overflow:auto;padding:0 12px 14px;overscroll-behavior:contain;scrollbar-width:thin}
 #networkBar,#listFoot{flex:none;color:var(--navy)}
+#signalBar,#signalFoot{flex:none;display:flex;align-items:center;padding:0 20px 12px;gap:5px;font-size:13px;color:var(--navy)}
+#signalBar button,#testAlpha{min-height:33px;font-weight:650}
+#signalBar [aria-pressed]{border:1px solid #8d826c77;border-radius:3px;padding:0 12px}
+#signalBar [aria-pressed=true]{color:#fff6dd;background:var(--navy);border-color:var(--navy)}
+#refreshSignals,#testAlpha{margin-left:auto;color:var(--rust);white-space:nowrap}
+#signalFoot{border-top:1px solid #90785557;background:#e6d8b75c;padding-block:6px;font-size:12px;justify-content:space-between}
+#signalDate{line-height:1.4}
+#signalFoot button:disabled,#refreshSignals:disabled{opacity:.5;cursor:default}
+.item.confirmed .dot{background:#286342;box-shadow:0 0 0 3px #28634216}
+.item.confirmed small{color:#315b42}
+.item.unconfirmed .dot{background:none;border:1px solid #94886b}
+#results .signalEmpty{font-size:15px;line-height:1.4;padding:6px 10px 8px;margin:0;color:#605746}
+@media(max-width:410px){
+ #signalBar,#signalFoot{padding-inline:14px;font-size:12px}
+ #signalBar [aria-pressed]{padding:0 8px}
+}
 #networks{display:flex;gap:4px;padding:0 20px;justify-content:space-between}
 #networks button{font-size:13px;font-weight:650;min-height:32px;border:1px solid #8d826c77;border-radius:3px;padding:0 9px;flex:auto}
 #networks [aria-pressed=true]{color:#fff6dd;background:var(--navy);border-color:var(--navy)}

@@ -75,15 +75,20 @@ function radioOutput(volume){
   }
   return {ready,level(v){gain.gain.setTargetAtTime(v,ctx.currentTime,.015)},clear,
     decode(bytes){return ctx.decodeAudioData(bytes)},
-    play(samples,sr){
+    play(samples,sr,buffered=false){
       const decoded=samples.buffer instanceof AudioBuffer;
       if((!decoded&&!samples.length)||ctx.state!=='running'||sr<8000||sr>96000)return;
-      if(end-ctx.currentTime>1.3)clear();
+      // Preserve a short queue across same-station antenna changes. Only a
+      // deliberate retune clears it. Drop late bursts rather than stopping it.
+      if(end-ctx.currentTime>(buffered?4.5:1.3)){
+        if(buffered)return;
+        clear()
+      }
       const buf=decoded?samples.buffer:ctx.createBuffer(1,samples.length,sr);
       if(!decoded)buf.copyToChannel(samples,0);
       const skip=decoded?samples.start/sr:0;
       const src=ctx.createBufferSource();src.buffer=buf;src.connect(gain);
-      if(end<ctx.currentTime+.005)end=ctx.currentTime+(decoded?.37:.16);
+      if(end<ctx.currentTime+.005)end=ctx.currentTime+(buffered?2.6:decoded?.37:.16);
       src.start(end,skip);end+=buf.duration-skip;
       queue.add(src);src.onended=()=>queue.delete(src);
     },close(){clear();ctx.close().catch(()=>{})}};

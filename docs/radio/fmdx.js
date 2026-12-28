@@ -1,52 +1,93 @@
 'use strict';
 // The dial belongs to the station. Only the active connection moves between antennas.
 function fmPaths(rx,hz){
-  const ids=stationAt(rx,hz)?.receivers||[];
-  return [rx,...ids.map(findRx).filter(r=>r&&r!==rx&&r.direct&&r.dx&&hz>=r.low*1e6&&hz<=r.high*1e6)];
+  const station=stationAt(rx,hz),best=station&&signals.get(hz)?.id;
+  const ids=station?.receivers||(best?[best]:[]);
+  const paths=[rx,...ids.map(findRx).filter(r=>r&&r!==rx&&r.direct&&r.dx&&hz>=r.low*1e6&&hz<=r.high*1e6)];
+  return paths.sort((a,b)=>Number(b.id===best)-Number(a.id===best));
 }
 function connectFM(rx,hz,hooks){
   let target=hz,paths=fmPaths(rx,hz),index=0,tuner,closed=false;
-  let results=[];
+  let results=[],played=false,retry=0,tries=0;
+  const optedOut=new Set();
+  function cancelRetry(){clearTimeout(retry);retry=0;removeEventListener('online',resume)}
   function close(){
-    closed=true;tuner?.close()
+    closed=true;cancelRetry();tuner?.close()
+  }
+  function resume(){
+    if(closed||!retry||!navigator.onLine)return;
+    cancelRetry();
+    index=0;results=[];paths=fmPaths(rx,target).filter(r=>!optedOut.has(r.id));
+    if(!paths.length)return hooks.fail('No available receiver.');
+    open();
+  }
+  function recover(){
+    if(closed)return;
+    hooks.recovering();
+    addEventListener('online',resume);
+    retry=setTimeout(()=>{
+      if(navigator.onLine)resume();
+      else recover()
+    },Math.min(60000,3500*2**Math.min(tries++,5)));
   }
   function next(result){
     if(closed)return;
     results.push({site:paths[index],...result});
+    if(result.denied)optedOut.add(paths[index].id);
     if(index+1<paths.length){
       index++;
-      if(!hooks.probe)hooks.tuning();
+      if(!hooks.probe&&!hooks.test)(played?hooks.recovering:hooks.tuning)();
       open();
     }else if(hooks.probe){
       hooks.probe({results})
+    }else if(played&&stationAt(rx,target)&&paths.some(r=>!optedOut.has(r.id))){
+      recover()
     }else{
       hooks.fail(result.error,results)
     }
   }
   function open(){
     const site=paths[index];
-    if(!hooks.probe)hooks.antenna(site,target);
+    const st=stationAt(rx,target);
+    let healthySince=0;
+    if(!hooks.probe&&!hooks.test)hooks.antenna(site,target);
     tuner=connectFMTuner(site,target,{
       ...hooks,
+      audio(samples,sr){
+        if(!healthySince)healthySince=Date.now();
+        if(Date.now()-healthySince>15000){
+          tries=0;
+          // After sustained reception the other antenna is again a candidate.
+          if(index>0){
+            paths=[site,...paths.filter(r=>r!==site&&!optedOut.has(r.id))];
+            index=0;results=[];
+          }
+        }
+        played=true;hooks.audio(samples,sr)
+      },
+      test:hooks.test?m=>hooks.test({...m,site}):null,
       probe:hooks.probe?data=>next(data):null,
-      fail:error=>next({error})
-    },stationAt(rx,target)?.pi)
+      fail:(error,denied=false)=>next({error,denied})
+    },st?.pi||(st&&(hooks.test||signals.get(target)||site!==rx)?st.checkPI:null))
   }
   function tune(f){
-    if(closed||hooks.probe||!Number.isSafeInteger(f)||f%1000||f<rx.low*1e6||f>rx.high*1e6)return false;
+    if(closed||hooks.probe||hooks.test||!Number.isSafeInteger(f)||f%1000||f<rx.low*1e6||f>rx.high*1e6)return false;
     if(target===f)return true;
     const options=fmPaths(rx,f);
     // Return to the selected receiver when leaving a station with a backup.
-    if(paths[index]!==rx){
+    if(retry||paths[index]!==rx||options[0]!==rx){
+      cancelRetry();played=false;tries=0;
       tuner.close();target=f;paths=options;index=0;results=[];
       hooks.tuning();open();return true
     }
-    if(!tuner.tune(f,stationAt(rx,f)?.pi,options.length>1)){
+    const st=stationAt(rx,f);
+    if(!tuner.tune(f,st?.pi||(st&&signals.get(f)?st.checkPI:null),options.length>1)){
       if(options.length<2)return false;
+      played=false;tries=0;
       tuner.close();target=f;paths=options;index=0;results=[];
       next({error:'Receiver in use.'});return true
     }
-    target=f;paths=options;index=0;results=[];return true
+    played=false;tries=0;target=f;paths=options;index=0;results=[];return true
   }
   open();
   return {close,tune}
@@ -57,7 +98,7 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
   const api={tune,close};
   let textSocket,audioSocket,timer,dispatch,closed=false,joined=0,heard=0;
   let target=hz,current=0,users=null,restricted=false,matched=false,changed=0,sent=false;
-  let checked=0,session=0,waitingPI=0;
+  let checked=0,session=0,waitingPI=0,confirmed=0,lost=0;
   const mhz=n=>(n/1e6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:3});
   function socket(path){
     const u=new URL(rx.url);
@@ -75,22 +116,22 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
     closed=true;session++;clearInterval(timer);clearTimeout(dispatch);
     release(audioSocket);release(textSocket)
   }
-  function fail(reason){
+  function fail(reason,denied=false){
     if(closed)return;
-    close();hooks.fail(reason)
+    close();hooks.fail(reason,denied)
   }
   function play(){
-    if(closed||!matched||hooks.probe)return;
+    if(closed||!matched||hooks.probe||hooks.test)return;
     const tag=++session;
     const decode=mp3Frames(hooks.decode,buf=>{
       if(!closed&&matched&&tag===session){heard=Date.now();hooks.audio(buf,buf.sampleRate)}
-    },()=>{if(tag===session&&!closed)fail('This browser doesn’t support the receiver’s audio format.')});
+    },()=>{if(tag===session&&!closed)fail('This browser doesn’t support the receiver’s audio format.',true)});
     heard=Date.now();
     if(!audioSocket){
       try{audioSocket=socket('audio')}catch{return fail('No audio channel available.')}
       audioSocket.binaryType='arraybuffer';
       audioSocket.onopen=()=>audioSocket.send(JSON.stringify({type:'fallback',data:'mp3'}));
-      audioSocket.onerror=audioSocket.onclose=()=>fail('The receiver closed the audio channel.');
+      audioSocket.onerror=audioSocket.onclose=e=>fail('The receiver closed the audio channel.',e?.code===1008);
     }
     audioSocket.onmessage=e=>{
       if(matched&&tag===session&&e.data instanceof ArrayBuffer)decode(e.data)
@@ -121,7 +162,7 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
       return false;
     }
     target=f;session++;matched=false;sent=false;changed=Date.now();
-    expectedPI=pi;waitingPI=0;
+    expectedPI=pi;waitingPI=confirmed=lost=0;
     release(audioSocket);audioSocket=null;
     hooks.tuning();clearTimeout(dispatch);
     dispatch=setTimeout(request,500);
@@ -129,7 +170,7 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
   }
   function update(event){
     if(closed||typeof event.data!=='string'||event.data.length>64000)return;
-    if(event.data.startsWith('KICK'))return fail('The receiver isn’t accepting connections.');
+    if(event.data.startsWith('KICK'))return fail('The receiver isn’t accepting connections.',true);
     let data;
     try{data=JSON.parse(event.data)}catch{return}
     if(!data||!Number.isFinite(+data.freq)||+data.freq<=0||+data.freq>120)return;
@@ -153,10 +194,21 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
     }
     // PS and RadioText can change or linger from a previous frequency.
     // Only accept the live PI supplied by the tuner, never a directory match.
-    if(expectedPI&&pi!==expectedPI){
-      if(matched&&/^[0-9A-F]{4}$/.test(pi))return fail('The station ID changed.');
+    if(expectedPI&&(pi!==expectedPI||data.rds===false||data.sig===0)){
+      confirmed=0;
+      if(matched&&pi!==expectedPI&&/^[0-9A-F]{4}$/.test(pi))return fail('The station ID changed.');
+      if(matched&&!lost)lost=now;
       if(!matched&&!waitingPI)waitingPI=now;
       return
+    }
+    lost=0;
+    if(hooks.test){
+      if(!expectedPI||data.rds!==true||!Number.isFinite(data.sig)||data.sig<=0||data.sig>=160){
+        confirmed=0;return
+      }
+      if(!confirmed)confirmed=now;
+      if(now-confirmed<800)return;
+      close();hooks.test({hz:current,pi,sig:data.sig});return
     }
     if(!matched){
       waitingPI=0;matched=true;clearTimeout(dispatch);play()
@@ -165,13 +217,14 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
   }
   try{
     textSocket=socket('text');textSocket.onmessage=update;
-    textSocket.onclose=textSocket.onerror=()=>fail('Couldn’t reach the FM-DX receiver.');
+    textSocket.onclose=textSocket.onerror=e=>fail('Couldn’t reach the FM-DX receiver.',e?.code===1008);
   }catch{queueMicrotask(()=>fail('FM-DX connection unavailable.'));return api}
   checked=Date.now();
   timer=setInterval(()=>{
     const now=Date.now();
     if(now-checked>10000)fail('The receiver timed out.');
-    else if(matched&&now-heard>9000)fail('The receiver confirmed the frequency but sent no compatible audio.');
+    else if(matched&&lost&&now-lost>4500)fail('Lost station identification.');
+    else if(matched&&now-heard>(expectedPI?3600:9000))fail('The receiver confirmed the frequency but sent no compatible audio.');
     else if(waitingPI){
       if(now-waitingPI>6500)fail('Could not confirm RDS '+expectedPI+' on '+mhz(target)+' MHz.')
     }else if(joined&&!matched&&now-changed>5700)fail('The receiver didn’t confirm '+mhz(target)+' MHz. Tuning may be locked.');

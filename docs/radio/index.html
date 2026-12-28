@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-directory/receivers.json wss:; media-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-directory/receivers.json https://raw.githubusercontent.com/the-reno/the-reno.github.io/radio-signals/signals.json wss:; media-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#23160e">
 <title>Ronu Radio · Driver’s Notebook</title>
@@ -13,17 +13,18 @@
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="panel.jpg" as="image" media="(min-width:721px)">
 <link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
-<link rel="stylesheet" href="radio.css?v=85">
+<link rel="stylesheet" href="radio.css?v=86">
 <link rel="stylesheet" href="drive.css?v=81">
 <script defer src="atlas.js?v=56"></script>
 <script defer src="catalog.js?v=56"></script>
 <script defer src="openweb.js?v=56"></script>
-<script defer src="dxdata.js?v=83"></script>
-<script defer src="fmdx.js?v=85"></script>
-<script defer src="receiver.js?v=56"></script>
+<script defer src="dxdata.js?v=86"></script>
+<script defer src="signals.js?v=86"></script>
+<script defer src="fmdx.js?v=86"></script>
+<script defer src="receiver.js?v=86"></script>
 <script defer src="map.js?v=74"></script>
 <script defer src="networks.js?v=85"></script>
-<script defer src="radio.js?v=85"></script>
+<script defer src="radio.js?v=86"></script>
 <script defer src="drive-audio.js?v=81"></script>
 <script defer src="road.js?v=81"></script>
 <script defer src="drive.js?v=82"></script>
@@ -153,7 +154,16 @@
    </div>
    <div class="listMeta"><output id="listCount"></output><button id="viewOnly" aria-pressed="false">Map area</button></div>
  </div>
+ <div id="signalBar" hidden>
+   <button id="verifiedStations" aria-pressed="true">Confirmed</button>
+   <button id="allStations" aria-pressed="false">All 14</button>
+   <button id="refreshSignals" title="Get latest signal report">↻ Refresh</button>
+ </div>
  <div id="results"></div>
+ <div id="signalFoot" hidden>
+   <output id="signalDate" aria-live="polite"></output>
+   <button id="testAlpha" title="Test 101.7 MHz on an available antenna without playing audio">Test Alpha FM</button>
+ </div>
  <div id="listFoot" hidden>
    <output id="listDate" aria-live="polite"></output>
    <button id="refreshList" title="Check for a newer receiver list"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh</button>
