@@ -1,4 +1,8 @@
-"""Check frame compatibility only. No player activation or media requests."""
+"""Check the official controls using a local calibration tone. No external media."""
+import io
+import math
+import re
+import wave
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -6,10 +10,29 @@ from playwright.sync_api import sync_playwright
 web = "https://ronu.one/radio/"
 provider = "https://aovivo.alphafm.com.br/"
 root = Path("docs/radio").resolve()
+media_requests = []
+test = io.BytesIO()
+with wave.open(test,'wb') as wav:
+    wav.setparams((1,1,16000,0,'NONE','NONE'))
+    second = bytes(128+round(6*math.sin(2*math.pi*997*i/16000)) for i in range(16000))
+    wav.writeframes(second*40)
+tone = test.getvalue()
 
 def route_request(route):
     req = route.request
     url = urlsplit(req.url)
+    if req.resource_type=='media':
+        media_requests.append('fixture')
+        headers={'Access-Control-Allow-Origin':'*','Accept-Ranges':'bytes','Cache-Control':'no-store'}
+        match=re.fullmatch(r'bytes=(\d+)-(\d*)',req.headers.get('range',''))
+        if not match:
+            return route.fulfill(content_type='audio/wav',body=tone,headers=headers)
+        start=int(match[1])
+        stop=min(len(tone)-1,int(match[2] or len(tone)-1))
+        if start>stop:
+            return route.fulfill(status=416)
+        headers['Content-Range']=f'bytes {start}-{stop}/{len(tone)}'
+        return route.fulfill(status=206,content_type='audio/wav',body=tone[start:stop+1],headers=headers)
     if url.scheme != 'https' or req.method != 'GET':
         return route.abort()
     if url.hostname == 'ronu.one' and url.path.startswith('/radio/'):
@@ -29,13 +52,21 @@ def headers(res):
         print('X-Frame-Options',res.headers.get('x-frame-options','none'))
         print('Frame restrictions',[s.strip() for s in res.headers.get('content-security-policy','').split(';') if 'frame-ancestors' in s])
 
-print('Checking player controls without media access')
+print('Checking player controls without external media access')
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome',args=['--disable-background-networking'])
+    browser = pw.chromium.launch(channel='chrome',args=['--disable-background-networking','--mute-audio'])
     ctx = browser.new_context(service_workers='block', viewport={'width':1360,'height':880})
     ctx.route('**/*',route_request)
     # Keep intercepted sockets unconnected. Do not contact the station's audio service.
     ctx.route_web_socket('**/*',lambda ws:None)
+    # Measure only the test WAV, including players whose audio node is detached.
+    ctx.add_init_script("""{
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(...args){
+        if(this instanceof HTMLAudioElement)window.testMeter=this;
+        return play.apply(this,args);
+      };
+    }""")
     page = ctx.new_page()
     page.set_default_timeout(12000)
     page.on('response',headers)
@@ -50,9 +81,26 @@ with sync_playwright() as pw:
     for width,height in [(1360,880),(375,760)]:
         page.set_viewport_size({'width':width,'height':height})
         print('Layout',width,frame.locator('body').evaluate("""b=>[innerWidth,innerHeight,b.scrollWidth,b.scrollHeight,
-          [...b.querySelectorAll('button')].slice(0,10).map(el=>[el.title.slice(0,40),el.getAttribute('aria-label')?.slice(0,40),el.offsetWidth,el.offsetHeight,Math.round(el.getBoundingClientRect().y)])]"""))
+          [...b.querySelectorAll('button')].filter(el=>el.offsetWidth&&el.offsetHeight&&el.getBoundingClientRect().top<innerHeight).map(el=>[el.title.slice(0,30),el.getAttribute('aria-label')?.slice(0,30),el.querySelector('svg')?.getAttribute('class')?.split(' ').slice(0,2),el.offsetWidth,Math.round(el.getBoundingClientRect().top)])]"""))
     original=page.locator('#alphaFrame').element_handle().content_frame()
+    play=original.locator('button[title="Play" i]:visible, button[aria-label="Play" i]:visible, button:has(svg.lucide-play):visible')
+    if not play.count():
+        play=original.get_by_role('button', name=re.compile('^play$|reproduzir|ouvir ao vivo|^tocar$',re.I))
+    print('Play controls',play.count())
+    if play.count()==1:
+        play.click(timeout=5000)
+        page.wait_for_timeout(1300)
+    def meter():
+        return original.evaluate("""()=>{const m=window.testMeter||document.querySelector('audio');
+               return m ? [m.currentTime,m.paused,m.readyState,m.duration===40] : null}""")
+    prior=meter()
+    print('Test signal before minimize',prior,'local media responses',len(media_requests))
     page.locator('#alphaMinimize').click()
+    page.wait_for_timeout(4200)
+    after=meter()
+    print('Test signal with controls minimized',after,'local media responses',len(media_requests))
+    if prior and prior[3] and not prior[1]:
+        assert after[0]-prior[0]>3.8 and not after[1]
     page.locator('#alphaRestore').click()
     assert not original.is_detached() and len(ctx.pages)==1
     page.locator('#alphaStop').click()
