@@ -26,7 +26,7 @@ def route_request(route):
             return route.continue_()
         if req.resource_type in ('script', 'stylesheet', 'font') and url.path.endswith(('.css','.js','.woff','.woff2')):
             return route.continue_()
-    return route.abort()
+    return route.fulfill(status=204)
 
 def headers(res):
     if res.url == provider:
@@ -34,6 +34,7 @@ def headers(res):
         print('X-Frame-Options',res.headers.get('x-frame-options','none'))
         print('Frame restrictions',[s.strip() for s in res.headers.get('content-security-policy','').split(';') if 'frame-ancestors' in s])
 
+print('Checking player controls without media access')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome',args=['--disable-background-networking'])
     ctx = browser.new_context(service_workers='block', viewport={'width':1360,'height':880})
@@ -42,7 +43,8 @@ with sync_playwright() as pw:
     page = ctx.new_page()
     page.set_default_timeout(12000)
     page.on('response',headers)
-    page.goto(web+'#sao-paulo')
+    page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
+    print('Dashboard loaded',real_panel)
     if real_panel:
         page.locator('#officialAlpha').click()
     frame = page.frame_locator('#alphaFrame')
