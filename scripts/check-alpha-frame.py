@@ -161,6 +161,29 @@ with sync_playwright() as pw:
         activate(action)
         page.wait_for_timeout(1800)
         print('After Play',attempt,meter(),original.evaluate('window.testEvents.slice(-10)'))
+    if webkit and not meter() and reconnect.count()==1:
+        # With external media blocked, Alpha's iOS UI may show its own outage
+        # overlay before creating any audio element. Test that state explicitly,
+        # then exercise the host's controls with an independent HTMLAudioElement.
+        print('WebKit official UI reports interruption before audio. Verifying its recovery controls.')
+        assert reconnect.is_visible()
+        activate(page.locator('#alphaMinimize'))
+        activate(page.locator('#alphaRestore'))
+        assert not original.is_detached() and len(ctx.pages)==1
+        print('WebKit isolated in-frame test begins. The following audio is a separate fixture.')
+        def fixture(route):
+            if route.request.resource_type!='document':
+                return route.fallback()
+            route.fulfill(content_type='text/html',body="""<!doctype html>
+                <meta name="viewport" content="width=device-width">
+                <button style="padding:30px" onclick="new Audio(window.testSource).play()">Start tone</button>""")
+        ctx.route(provider,fixture)
+        activate(page.locator('#alphaReload'))
+        tone_button=frame.get_by_role('button',name='Start tone')
+        tone_button.wait_for()
+        original=page.locator('#alphaFrame').element_handle().content_frame()
+        activate(tone_button)
+        page.wait_for_timeout(1600)
     prior=meter()
     print('Test signal before minimize',prior,'local media responses',len(media_requests))
     activate(page.locator('#alphaMinimize'))

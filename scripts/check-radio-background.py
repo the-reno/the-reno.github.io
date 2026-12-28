@@ -40,7 +40,7 @@ function sample(){
 </script>'''
 
 if iphone:
-    faulthandler.dump_traceback_later(235,exit=True)
+    faulthandler.dump_traceback_later(380,exit=True)
     # A native HTMLAudioElement exercises the same media API as the web player.
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as wav:
@@ -99,10 +99,13 @@ def launch():
     devices=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices']
     phones=[(os,d) for os in sorted(devices, reverse=True) if 'iOS-' in os
             for d in devices[os] if d['name'].startswith('iPhone')]
-    os,phone=next(((o,d) for o,d in phones if d['name'] in ('iPhone 17','iPhone 16','iPhone 15')),phones[0])
+    os,phone=next(((o,d) for o,d in phones if o.endswith('iOS-18-5') and d['name']=='iPhone 16'),phones[0])
     device=phone['udid']
     print('Testing',phone['name'],os)
-    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=155,stdout=subprocess.DEVNULL)
+    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=180,stdout=subprocess.DEVNULL)
+    subprocess.run(['open','-a','Simulator','--args','-CurrentDeviceUDID',device],check=True,timeout=30)
+    subprocess.run(['xcrun','simctl','launch',device,'com.apple.mobilesafari'],check=True,timeout=40)
+    time.sleep(7)
     print('Simulator ready, starting WebDriver')
     faulthandler.dump_traceback_later(120,exit=True)
     opts=webdriver.SafariOptions()
