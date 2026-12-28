@@ -244,7 +244,7 @@ function start(probe=false){
           for(const a of data.results){
             if(a.error){note(a.site.city+' · '+a.error);continue}
             const status=a.hz===hz?(a.pi===alphaFM.pi?'Alpha FM confirmed':'Station ID unconfirmed'):
-              a.restricted?'Locked':a.users>1?'In use':a.users===1?'Available':'Unknown';
+              a.restricted?'Locked':a.users>1?'In use':a.users===1?'Available':'Online, listener count unavailable';
             note(a.site.city+' · '+a.frequency+' MHz · '+status)
           }
           note('Checked without changing either frequency.');

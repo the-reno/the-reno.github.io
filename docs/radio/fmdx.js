@@ -102,9 +102,14 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
       users>1?'Another listener is tuned to '+v+'. The frequency is unchanged.':
       'We couldn’t confirm whether the receiver is free. It’s tuned to '+v+'.')
   }
+  // The first status packet can predate registration of our own connection.
+  // Never treat a missing count as an idle antenna. Wait for a fresh packet.
+  function pendingCount(){
+    return !restricted&&users<=1&&checked-joined<(users===null?3500:1800)
+  }
   function request(){
     if(closed||hooks.probe||matched||sent||!current||textSocket.readyState!==1)return;
-    if(current===target)return;
+    if(current===target||pendingCount())return;
     if(restricted||users!==1)return busy();
     sent=true;changed=Date.now();textSocket.send('T'+Math.round(target/1000));
   }
@@ -136,6 +141,7 @@ function connectFMTuner(rx,hz,hooks,expectedPI){
     if(!joined){joined=now;changed=now}
     const pi=typeof data.pi==='string'?data.pi.trim().toUpperCase():'';
     if(hooks.probe){
+      if(pendingCount()||(expectedPI&&current===target&&pi!==expectedPI&&now-joined<3500))return;
       close();hooks.probe({frequency:mhz(current),hz:current,pi,ps:typeof data.ps==='string'?data.ps.trim().slice(0,12):'',users,restricted});return
     }
     if(current!==target){
