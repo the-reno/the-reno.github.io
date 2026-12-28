@@ -14,6 +14,7 @@
 <link rel="preload" href="panel.jpg" as="image" media="(min-width:721px)">
 <link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
 <link rel="stylesheet" href="radio.css?v=74">
+<link rel="stylesheet" href="drive.css?v=81">
 <script defer src="atlas.js?v=56"></script>
 <script defer src="catalog.js?v=56"></script>
 <script defer src="openweb.js?v=56"></script>
@@ -22,10 +23,45 @@
 <script defer src="receiver.js?v=56"></script>
 <script defer src="map.js?v=74"></script>
 <script defer src="radio.js?v=74"></script>
+<script defer src="drive-audio.js?v=81"></script>
+<script defer src="road.js?v=81"></script>
+<script defer src="drive.js?v=81"></script>
 </head>
 <body>
 <main>
- <div class="interior" aria-hidden="true"></div>
+ <div id="road" hidden>
+  <canvas id="routeCanvas" role="img" aria-label="Simulated drive through the mountains at sunset"></canvas>
+ </div>
+ <div class="interior" aria-hidden="true"><div id="speedDial"></div></div>
+ <button id="driveStart" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 21M15 3l6 18M12 3v2m0 5v2m0 5v4"/></svg>
+  <span>Start drive</span>
+ </button>
+ <div id="driveTools" hidden role="group" aria-label="Drive controls">
+  <button id="driveExit" title="End drive (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>End drive</button>
+  <button id="cameraView" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V7.5q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Driver</span><i data-ic="next"></i></button>
+  <div id="driveBar">
+   <button id="drivePause" aria-label="Pause drive" title="Pause drive (Space)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zm7 0h3v14h-3z"/><path d="M7 4v16l13-8z"/></svg>
+   </button>
+   <div class="cruise">
+    <button id="slower" title="Slower" aria-label="Decrease cruising speed"><i data-ic="minus"></i></button>
+    <span id="speedDisplay"><strong id="tripSpeed">0</strong> km/h</span>
+    <button id="faster" title="Faster" aria-label="Increase cruising speed"><i data-ic="plus"></i></button>
+   </div>
+   <span id="tripDistance" title="Distance traveled">0.0 km</span>
+   <div class="mix">
+    <button id="roadMute" aria-label="Mute engine and road" title="Mute engine and road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 6 9H2v6h4l6 5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path d="m16 9 6 6m0-6-6 6"/></svg></button>
+    <input id="ambience" type="range" min="0" max="100" value="50" aria-label="Engine and road volume" title="Engine and road volume">
+   </div>
+  </div>
+  <div id="roadPlayer" hidden>
+   <button id="ridePower" aria-label="Power on radio"><i data-ic="power"></i></button>
+   <button id="ridePrev" aria-label="Previous frequency"><i data-ic="prev"></i></button>
+   <button id="rideStation" title="Return to dashboard"><span></span><small></small></button>
+   <button id="rideNext" aria-label="Next frequency"><i data-ic="next"></i></button>
+  </div>
+ </div>
  <section id="dashboard" aria-label="Ronu Radio">
   <div class="console">
    <div id="strip">

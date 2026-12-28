@@ -1,0 +1,128 @@
+/* The ignition switch sits on the padded dash above the tuner. */
+#driveStart svg,#driveTools svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+#driveStart{
+ position:absolute;left:71.4%;top:max(24px,calc(10.65vw - var(--rise)));transform:translate(-50%,-50%);
+ border-radius:7px;padding:0 18px;gap:11px;height:clamp(36px,3vw,46px);
+ font:700 clamp(11px,.89vw,15px)/1 DM,sans-serif;letter-spacing:.13em;text-transform:uppercase;
+ background:linear-gradient(#684536,#45241b 13%,#361912 84%,#190f0b);color:#fff1d8;
+ box-shadow:0 0 0 1px #16100b,0 0 0 2px #dbbf99,0 0 0 3px #4e4539,0 0 0 5px #100c09,0 -2px 3px 4px #000c,0 3px 1px 4px #d4b99b88,inset 0 1px 1px #ffdf9e4f;
+ text-shadow:0 1px 1px #110900;white-space:nowrap
+}
+#driveStart svg{color:#ffcb82}
+#driveStart:hover{filter:brightness(1.25)}
+#driveStart:active{background:#21110c}
+#driveStart:disabled{opacity:1}
+@media(max-width:720px){#driveStart{left:50%;top:calc(.195 * var(--height))}}
+.driving{overflow:hidden;overscroll-behavior:none}
+.driving main{
+ --pad:max(17px,env(safe-area-inset-bottom));--side:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
+ --seat:min(65dvh,calc(100dvh - 30vw - var(--pad) - 54px));
+ height:100dvh;min-height:0;padding:0;background:#0d0906
+}
+.driving .notebook,.driving #driveStart,
+.driving:not([data-camera=driver]) :is(.interior,#dashboard){display:none}
+#road{position:absolute;inset:0;background:linear-gradient(#718095,#f9ca91 49%,#614933 50%,#312c28);z-index:-2}
+#road:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 9vmin #20131159;pointer-events:none;background:linear-gradient(#30231740,transparent 22%,transparent 80%,#120d0b59)}
+#routeCanvas{display:block;width:100%;height:100%}
+.driving[data-camera=driver] #road{height:calc(var(--seat) + 8vw)}
+.driving .interior{
+ top:var(--seat);mask-image:none;
+ clip-path:polygon(0 8%,3% 6.3%,7% 4.8%,11% 4%,15% 4.1%,19% 5%,23% 6.9%,26.4% 10.6%,31% 10%,36% 8%,43% 7.3%,53% 7.6%,67.6% 8.5%,68% 9.3%,69% 9.5%,70% 10.2%,76% 10.5%,78% 10%,87% 9%,100% 7.5%,100% 100%,0 100%)
+}
+.driving #dashboard{top:calc(var(--seat) + 23.4vw)}
+.driving .interior:after{content:"";position:absolute;inset:0;opacity:var(--shade,0);background:linear-gradient(100deg,#000,#120b0580);transition:opacity .15s}
+.driving #toast{top:70px;padding:7px 11px;border-radius:6px;font-size:13px}
+.driving #speedDial{position:absolute;left:19.15%;top:37.15%;width:10.7%;height:1px}
+#speedDial:before,#speedDial:after{content:"";display:block;position:absolute;top:0;left:0;width:50%;transform-origin:0 50%}
+#speedDial:before{height:.6vw;background:linear-gradient(90deg,transparent 12%,#211d19 14%,#211d19 83%,#29231f 86%,#28231f);transform:translateY(-50%) rotate(139deg);filter:blur(1px)}
+#speedDial:after{height:.26vw;transform:translateY(-50%) rotate(var(--pointer,139deg));background:linear-gradient(90deg,transparent 12%,#d3411c 13%,#ef8d57);clip-path:polygon(10% 0,100% 35%,100% 65%,10% 100%)}
+#driveTools{color:#faedd8;font-size:14px;font-weight:550;position:absolute;inset:0;pointer-events:none;z-index:2;--glass:linear-gradient(160deg,#251e18ed,#16120ee0)}
+#driveTools>*,#driveTools button,#driveTools input{pointer-events:auto}
+#driveTools>*,#driveStart{touch-action:manipulation}
+#driveTools>*{position:absolute;display:flex;align-items:center;background:var(--glass);border:1px solid #e4cea052;box-shadow:inset 0 1px 0 #ffffff0e,0 2px 8px #0d0a082e;border-radius:9px}
+#driveTools button{min-height:40px;min-width:36px;border-radius:7px;color:inherit}
+#driveTools button:focus-visible,#driveStart:focus-visible,#driveTools input:focus-visible{outline-color:#ffc375}
+#driveTools button:hover{color:#ffd799;background-color:#4a3931}
+#driveTools button:active{color:#ffae56}
+#driveExit,#cameraView{padding:0 14px;gap:10px;top:max(16px,env(safe-area-inset-top))}
+#driveExit{left:var(--side)}
+#cameraView{right:var(--side)}
+#driveTools #cameraView i,#driveTools #cameraView i svg{width:11px;height:11px;fill:currentColor;color:#ecc18f}
+#driveBar{bottom:var(--pad);left:50%;transform:translateX(-50%);padding:3px 6px;white-space:nowrap;font-variant-numeric:tabular-nums;gap:6px}
+body[data-camera=driver] #driveBar{left:71.4%}
+#driveBar>div,#tripDistance{display:flex;align-items:center;position:relative;padding-left:6px}
+#driveBar>:not(:first-child):before{position:absolute;content:'';height:18px;width:1px;left:0;background:#f6dcb23b}
+#speedDisplay,#tripDistance{font-size:12px;color:#e2ceae}
+#tripDistance{padding-inline:13px 9px;min-width:75px;justify-content:center}
+#speedDisplay{width:76px;text-align:center}
+#tripSpeed{color:#ffdc9f;font-size:18px;font-weight:650;margin-right:1px}
+#driveTools #drivePause svg{fill:#ffda9d;stroke:none}
+.parked #drivePause path:first-child,body:not(.parked) #drivePause path:last-child,
+#roadMute[aria-pressed=true] path:nth-child(2),#roadMute[aria-pressed=false] path:last-child{display:none}
+#ambience{width:86px;cursor:pointer;height:30px;margin:0 9px 0 2px;accent-color:#e3b880}
+#roadPlayer{top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:0 4px}
+#rideStation{padding:0 10px;gap:11px;line-height:1.1}
+#rideStation span{max-width:14vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rideStation small{color:#ffd49a;white-space:nowrap}
+#driveTools #ridePower[aria-pressed=true]{color:#ffb756}
+@media(min-width:721px) and (max-width:880px){body[data-camera=driver] #driveBar{left:auto;right:3%;transform:none}}
+@media(min-width:721px) and (max-height:470px){
+ .driving main{--pad:6px;--seat:max(20dvh,calc(100dvh - 30.8vw - 53px))}
+ #driveExit,#cameraView,#roadPlayer{top:7px}
+ #driveTools button{min-height:34px}
+ #driveBar{padding-block:1px}
+}
+@media(min-width:721px) and (min-aspect-ratio:2/1){
+ .driving main{--seat:calc(100dvh - 31.6vw)}
+ body[data-camera=driver] #driveBar{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:max(7px,env(safe-area-inset-top))}
+}
+@media(min-width:721px) and (min-aspect-ratio:5/2){
+ .driving main{--seat:calc(100dvh - 58dvh)}
+ .driving .interior{aspect-ratio:auto;height:117dvh}
+ .driving #dashboard{top:calc(var(--seat) + 44dvh);width:min(51.4vw,99dvh)}
+ .driving[data-camera=driver] #road{height:calc(var(--seat) + 15dvh)}
+}
+@media(max-width:720px){
+ .driving main{--pad:max(12px,env(safe-area-inset-bottom));--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));--seat:calc(100dvh - .715 * var(--height) - var(--pad) - 56px)}
+ .driving[data-camera=driver] #road{height:calc(var(--seat) + .15 * var(--height))}
+ .driving .interior{clip-path:polygon(0 9.4%,12% 7.25%,16% 7.25%,19% 7.9%,33% 8%,58% 9.2%,58.6% 9.6%,64% 9.9%,66% 10.55%,76% 10.6%,100% 8.5%,100% 100%,0 100%)}
+ .driving #dashboard{top:calc(var(--seat) + .493 * var(--height))}
+ #speedDial,#tripDistance{display:none}
+ #driveTools{font-size:13px}
+ #driveExit,#cameraView{padding:0 11px;top:max(12px,env(safe-area-inset-top))}
+ #roadPlayer{top:auto;bottom:calc(var(--pad) + 55px)}
+ #rideStation{gap:7px}
+ #rideStation span{max-width:24vw}
+ body[data-camera=driver] #driveBar{left:50%}
+ #ambience{width:clamp(45px,calc(100vw - 285px),105px)}
+ #driveBar{gap:2px;padding-inline:3px}
+ #driveBar>div{padding-left:3px}
+ #speedDisplay{width:67px}
+}
+@media(max-width:720px) and (max-height:510px){
+ .driving main{--pad:4px;--height:280px;--seat:calc(100dvh - 240px)}
+ .driving #dashboard{height:121px;width:min(390px,85%);left:50%;transform:translate(-50%,-50%)}
+ .driving .knob{width:39px;top:39%}
+ .driving .switch{min-height:18px;font-size:9px}
+ .driving .glass{grid-template-rows:68% 32%;padding:2px 1.6cqw 4px}
+ .driving .readout{line-height:1}
+ .driving #pin{padding:1px 2px 1px 0}
+ .driving #read{font-size:18px}
+ .driving #scale{margin-top:0}
+ .driving #station{font-size:12px}
+ .driving .address,.driving #status{font-size:9px}
+ .driving .knob-block>span,.driving #tune+span{top:62%;font-size:8px}
+ .driving .key{font-size:12px;padding-top:6px}
+ #driveTools button{min-height:32px}
+ #driveExit,#cameraView{top:6px}
+ #driveBar{padding-block:1px}
+ #roadPlayer{top:6px;bottom:auto}
+ #driveTools #ridePrev,#driveTools #rideNext{display:none}
+}
+@media(max-width:520px) and (max-height:510px){
+ #roadPlayer{top:auto;bottom:47px}
+}
+@media(min-width:721px) and (max-width:980px) and (min-aspect-ratio:2/1){
+ #tripDistance{display:none}
+ #ambience{width:65px}
+}
