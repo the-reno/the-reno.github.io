@@ -1,6 +1,13 @@
 """Regression test of the dashboard with an isolated, cross-origin audio fixture."""
+import base64
+import io
+import json
+import math
 import shutil
+import subprocess
+import sys
 import time
+import wave
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -9,6 +16,7 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 
 root = Path('docs/radio').resolve()
+iphone = '--iphone' in sys.argv
 fixture = b'''<!doctype html><button>Start test</button><script>
 let ctx, meter;
 const states = [];
@@ -29,6 +37,27 @@ function sample(){
   return [ctx.currentTime,Math.max(...data),ctx.state,document.hidden,states];
 }
 </script>'''
+
+if iphone:
+    # A native HTMLAudioElement exercises the same media API as the web player.
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as wav:
+        wav.setparams((1,1,16000,0,'NONE','NONE'))
+        wav.writeframes(bytes(128+round(5*math.sin(2*math.pi*997*i/16000))
+                              for i in range(16000))*80)
+    fixture = b'''<!doctype html><meta name="viewport" content="width=device-width">
+    <button style="padding:20px">Start test</button><script>
+    const audio = new Audio('data:audio/wav;base64,''' + base64.b64encode(buf.getvalue()) + b"""');
+    const states=[],events=[];
+    document.onvisibilitychange = () => states.push(document.visibilityState);
+    for (const type of ['playing','waiting','pause','error','ended'])
+      audio.addEventListener(type,()=>events.push([type, audio.currentTime]));
+    document.querySelector('button').onclick=()=>audio.play().catch(e=>events.push(e.name));
+    function sample(){
+      return [audio.currentTime,audio.readyState,audio.paused?'paused':'running',
+              document.hidden,states,events];
+    }
+    </script>"""
 
 class Site(SimpleHTTPRequestHandler):
     def log_message(self,*args):
@@ -61,26 +90,60 @@ options=webdriver.ChromeOptions()
 for flag in ['--mute-audio','--disable-background-networking','--no-proxy-server',
              '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--window-size=1400,920']:
     options.add_argument(flag)
-with webdriver.Chrome(service=Service(shutil.which('chromedriver')),options=options) as driver:
+def launch():
+    if not iphone:
+        return webdriver.Chrome(service=Service(shutil.which('chromedriver')),options=options)
+    global device
+    devices=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices']
+    phones=[(os,d) for os in sorted(devices, reverse=True) if 'iOS-' in os
+            for d in devices[os] if d['name'].startswith('iPhone')]
+    os,phone=next(((o,d) for o,d in phones if d['name'] in ('iPhone 17','iPhone 16','iPhone 15')),phones[0])
+    device=phone['udid']
+    print('Testing',phone['name'],os)
+    subprocess.run(['xcrun','simctl','bootstatus',device,'-b'],check=True,timeout=210,stdout=subprocess.DEVNULL)
+    opts=webdriver.SafariOptions()
+    opts.set_capability('platformName','iOS')
+    opts.set_capability('safari:useSimulator',True)
+    opts.set_capability('safari:deviceUDID',device)
+    return webdriver.Safari(options=opts)
+
+with launch() as driver:
     driver.implicitly_wait(5)
     def el(name): return driver.find_element(By.ID,name)
     run=driver.execute_script
     driver.get(f'http://127.0.0.1:{site.server_port}/index.html#sao-paulo')
+    print('Browser',run('return [navigator.userAgent,innerWidth,innerHeight]'))
     app=driver.current_window_handle
     el('officialAlpha').click()
     assert len(driver.window_handles)==1
     frame=el('alphaFrame')
     driver.switch_to.frame(frame)
     driver.find_element(By.TAG_NAME,'button').click()
-    time.sleep(.5)
+    time.sleep(1)
     start=run('return sample()')
+    print('Start',start)
     driver.switch_to.default_content()
     el('alphaMinimize').click()
     time.sleep(1)
     driver.switch_to.frame(frame)
     folded=run('return sample()')
+    print('Minimized',folded)
     assert folded[0]-start[0]>.75 and folded[1]>.01 and not folded[3], folded
     driver.switch_to.default_content()
+    if iphone:
+        # Put Safari in the background by opening a different simulator app.
+        def activate(app_id):
+            subprocess.run(['xcrun','simctl','launch',device,app_id],check=True,timeout=20)
+        activate('com.apple.Preferences')
+        time.sleep(10)
+        activate('com.apple.mobilesafari')
+        time.sleep(1)
+        driver.switch_to.window(app)
+        driver.switch_to.frame(frame)
+        back=run('return sample()')
+        print('iOS app switch',folded,back)
+        driver.switch_to.default_content()
+        folded=back
     driver.switch_to.new_window('tab')
     time.sleep(10)
     driver.switch_to.window(app)
@@ -89,12 +152,14 @@ with webdriver.Chrome(service=Service(shutil.which('chromedriver')),options=opti
     driver.switch_to.frame(frame)
     end=run('return sample()')
     print('Fixture after minimize',folded,'after return',end)
-    assert end[2]=='running' and end[4][-2:]==['hidden','visible'], end
-    assert end[1]>.01 and end[0]-folded[0]>=9.75, end
+    assert end[4][len(folded[4]):][-2:]==['hidden','visible'], end
+    if not iphone:
+        assert end[2]=='running' and end[1]>.01 and end[0]-folded[0]>=9.75, end
+    print('Tab test playback advanced by',end[0]-folded[0])
     driver.switch_to.default_content()
     el('alphaMinimize').click()
     el('power').click()
     assert run("return !document.getElementById('alphaFrame')")
-    print('Background playback clock advanced, signal present, Stop removed the frame')
+    print('Stop removed the frame')
 site.shutdown()
 player.shutdown()

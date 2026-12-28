@@ -14,6 +14,37 @@ concurrency:
   group: alpha-frame-test
   cancel-in-progress: true
 jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Set up the test runner
+        run: |
+          python -m pip install -q selenium==4.33.0
+          sudo safaridriver --enable
+          safaridriver --version
+          xcodebuild -version
+      - name: Test the panel in iOS Simulator with a local WAV
+        run: python -u scripts/check-radio-background.py --iphone
+  webkit:
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q playwright==1.59.0
+      - run: python -m playwright install webkit
+      - run: python -u scripts/check-alpha-frame.py --webkit
   background:
     runs-on: ubuntu-latest
     timeout-minutes: 4

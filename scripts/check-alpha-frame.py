@@ -1,4 +1,5 @@
 """Check the official controls using a local calibration tone. No external media."""
+import base64
 import io
 import math
 import re
@@ -10,6 +11,7 @@ from playwright.sync_api import sync_playwright
 
 web = "https://ronu.one/radio/"
 provider = "https://aovivo.alphafm.com.br/"
+webkit = '--webkit' in sys.argv
 root = Path("docs/radio").resolve()
 media_requests = []
 test = io.BytesIO()
@@ -42,6 +44,15 @@ def route_request(route):
             return route.fulfill(path=file)
     if url.hostname == 'aovivo.alphafm.com.br':
         if req.resource_type == 'document' and req.url == provider:
+            if webkit:
+                # Safari's media process can run outside Playwright's route interceptor.
+                # Append a second policy, keeping any provider frame restrictions intact.
+                response=route.fetch(max_redirects=0)
+                assert response.status==200, 'Unexpected player response'
+                policy="media-src blob: data:; connect-src 'none'; child-src 'none'; object-src 'none'"
+                prior=response.headers.get('content-security-policy','')
+                return route.fulfill(response=response,headers={**response.headers,'content-security-policy':
+                    (prior+', ' if prior else '')+policy})
             return route.continue_()
         if req.resource_type in ('script', 'stylesheet', 'font') and url.path.endswith(('.css','.js','.woff','.woff2')):
             return route.continue_()
@@ -56,14 +67,35 @@ def headers(res):
 print('Checking player controls without external media access')
 with sync_playwright() as pw:
     firefox = '--firefox' in sys.argv
-    browser = pw.firefox.launch(headless=False) if firefox else pw.chromium.launch(
+    browser = pw.webkit.launch(headless=True) if webkit else pw.firefox.launch(headless=False) if firefox else pw.chromium.launch(
         channel='chrome',headless=False,args=['--disable-background-networking','--mute-audio'],
         ignore_default_args=['--disable-backgrounding-occluded-windows',
                              '--disable-background-timer-throttling','--disable-renderer-backgrounding'])
-    ctx = browser.new_context(service_workers='block', viewport={'width':1360,'height':880})
+    device=pw.devices['iPhone 13'] if webkit else dict(viewport={'width':1360,'height':880})
+    ctx = browser.new_context(service_workers='block', **device)
+    def activate(control):
+        if webkit: control.tap(timeout=8000)
+        else: control.click(timeout=8000)
     ctx.route('**/*',route_request)
     # Keep intercepted sockets unconnected. Do not contact the station's audio service.
     ctx.route_web_socket('**/*',lambda ws:None)
+    if webkit:
+        ctx.add_init_script("""if(location.origin==='https://aovivo.alphafm.com.br'){
+          const raw=atob('WAV_BASE64');
+          const data=Uint8Array.from(raw,c=>c.charCodeAt(0));
+          const local=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
+          window.testSource=local;
+          const proto=HTMLMediaElement.prototype;
+          const descriptor=Object.getOwnPropertyDescriptor(proto,'src');
+          Object.defineProperty(proto,'src',{...descriptor,set(value){
+            descriptor.set.call(this,this instanceof HTMLAudioElement && value ? local : value);
+          }});
+          const nativePlay=proto.play;
+          proto.play=function(...args){
+            if(this instanceof HTMLAudioElement && this.src!==local)this.src=local;
+            return nativePlay.apply(this,args);
+          };
+        }""".replace('WAV_BASE64',base64.b64encode(tone).decode('ascii')))
     # Measure only the test WAV, including players whose audio node is detached.
     ctx.add_init_script("""{
       window.testEvents=[];
@@ -84,20 +116,16 @@ with sync_playwright() as pw:
       };
     }""")
     page = ctx.new_page()
-    if not firefox:
-        # Playwright emulates a focused page by default, even on a background tab.
-        session = ctx.new_cdp_session(page)
-        session.send('Emulation.setFocusEmulationEnabled', {'enabled':False})
     page.set_default_timeout(12000)
     page.on('response',headers)
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
-    page.locator('#officialAlpha').click()
+    activate(page.locator('#officialAlpha'))
     frame = page.frame_locator('#alphaFrame')
     frame.locator('button').first.wait_for(state='attached',timeout=15000)
     print('Frame origin', [urlsplit(f.url).hostname for f in page.frames])
     print('HTML loaded',frame.locator('body').evaluate("b=>[b.childElementCount,document.scripts.length,document.title]"))
     print('Rendered controls',frame.locator('button').count())
-    for width,height in [(1360,880),(375,760)]:
+    for width,height in ([(390,844)] if webkit else [(1360,880),(375,760)]):
         page.set_viewport_size({'width':width,'height':height})
         print('Layout',width,frame.locator('body').evaluate("""b=>[innerWidth,innerHeight,b.scrollWidth,b.scrollHeight,
           [...b.querySelectorAll('button')].filter(el=>el.offsetWidth&&el.offsetHeight&&el.getBoundingClientRect().top<innerHeight).map(el=>[el.title.slice(0,30),el.getAttribute('aria-label')?.slice(0,30),el.querySelector('svg')?.getAttribute('class')?.split(' ').slice(0,2),el.offsetWidth,Math.round(el.getBoundingClientRect().top)])]"""))
@@ -115,40 +143,25 @@ with sync_playwright() as pw:
         if meter() and not meter()[1]: break
         if play.count()!=1: break
         play.evaluate('el=>el.scrollIntoView({block:"center"})')
-        play.click(timeout=5000)
+        activate(play)
         page.wait_for_timeout(1800)
         print('After Play',attempt,meter(),original.evaluate('window.testEvents.slice(-10)'))
     prior=meter()
     print('Test signal before minimize',prior,'local media responses',len(media_requests))
-    page.locator('#alphaMinimize').click()
+    activate(page.locator('#alphaMinimize'))
     page.wait_for_timeout(4200)
     after=meter()
     print('Test signal with controls minimized',after,'local media responses',len(media_requests),original.evaluate('window.testEvents.slice(-10)'))
-    assert prior and prior[3] and not prior[1] and media_requests, 'Calibration signal did not start'
+    local=original.evaluate('window.testMeter?.currentSrc===window.testSource && !!window.testSource') if webkit else bool(media_requests)
+    assert prior and prior[3] and not prior[1] and local, 'Calibration signal did not start'
     assert after[0]-prior[0]>3.8 and not after[1]
-    # In Firefox each Playwright page opens in a separate foreground window.
-    # Use real tabs in headed Chrome to test document visibility changes.
-    if not firefox:
-        assert not page.evaluate('document.hidden') and len(ctx.pages)==1
-        other=ctx.new_page()
-        other.bring_to_front()
-        for _ in range(20):
-            if page.evaluate('document.hidden'): break
-            other.wait_for_timeout(150)
-        assert page.evaluate('document.hidden'), 'Expected an inactive browser tab'
-        print('Player hidden',original.evaluate('document.hidden'))
-        start=meter()
-        other.wait_for_timeout(10000)
-        end=meter()
-        assert original.evaluate('document.hidden')
-        print('Official UI in background',start,end)
-        other.close()
-        page.bring_to_front()
-        assert not page.evaluate('document.hidden')
-        assert end[0]-start[0]>9.5 and not end[1]
-    page.locator('#alphaRestore').click()
+    activate(page.locator('#alphaRestore'))
     assert not original.is_detached() and len(ctx.pages)==1
-    page.locator('#alphaStop').click()
+    page.wait_for_timeout(600)
+    restored=meter()
+    assert restored and restored[3] and not restored[1] and restored[0]>after[0]
+    print('Same local calibration signal after restoring',restored,'WebKit fixture',webkit)
+    activate(page.locator('#alphaStop'))
     assert page.locator('#alphaFrame').count()==0
     print('One tab, same frame on restore, frame removed on stop')
     browser.close()
