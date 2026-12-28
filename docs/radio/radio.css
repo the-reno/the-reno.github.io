@@ -172,9 +172,40 @@ dialog::backdrop{background:#110c07a3;backdrop-filter:blur(4px)}
 #refreshSignals,#testAlpha{margin-left:auto;color:var(--rust);white-space:nowrap}
 #signalFoot{border-top:1px solid #90785557;background:#e6d8b75c;padding-block:6px;font-size:12px;justify-content:space-between}
 #signalDate{line-height:1.4}
-#officialAlpha{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--navy);padding:12px 20px;border-top:1px solid #90785557;font-size:13px;font-weight:650;text-decoration:none}
+#officialAlpha{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--navy);padding:12px 20px;border-top:1px solid #90785557;font-size:13px;font-weight:650;text-decoration:none;flex:none;width:100%}
 #officialAlpha small{color:#655947;font-size:12px;font-weight:400;white-space:nowrap}
 #officialAlpha:hover span{text-decoration:underline;text-underline-offset:3px}
+#alphaPanel,#alphaRestore{
+ --rim:0 0 0 1px #160e09,0 0 0 2px #c4ae8a,0 0 0 3px #443931,0 0 0 5px #180f0b,0 10px 30px #110a06a8;
+ position:fixed;z-index:6;right:max(19px,env(safe-area-inset-right));color:#fff2d7;
+ background:linear-gradient(103deg,#33251b,#1a1613 78%);box-shadow:var(--rim);
+}
+#alphaPanel{top:50%;transform:translateY(-50%);width:min(410px,calc(100vw - 38px));height:min(675px,calc(100dvh - 40px));border-radius:7px;display:flex;flex-direction:column;overflow:hidden}
+#alphaPanel.stowed{visibility:hidden;pointer-events:none}
+#alphaPanel header,#alphaPanel footer{display:flex;align-items:center;padding:0 6px 0 15px;flex:none}
+#alphaPanel header{background:linear-gradient(#41291d,#261a15);border-bottom:1px solid #947657;height:44px}
+#alphaPanel strong{margin-right:auto;font:italic 19px Georgia,serif}
+#alphaPanel strong span{font:14px var(--typed);margin-left:6px;color:#efbf86}
+#alphaPanel button{min-width:38px;min-height:36px;color:#ffe7c4;font-size:14px;border-radius:4px}
+#alphaPanel button:hover{background:#fff2d415}
+#alphaPanel button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;width:18px;height:18px}
+#alphaPanel #alphaStop{color:#f5ab80}
+#alphaSlot{flex:1;min-height:0;background:#171519}
+#alphaFrame{display:block;width:100%;height:100%;border:0}
+#alphaPanel footer{min-height:36px;justify-content:space-between;font-size:12px;line-height:1.2;color:#e9d7b9;border-top:1px solid #79624c}
+#alphaPanel #alphaReload{font-size:12px;font-weight:650;padding:0 9px}
+#alphaRestore{bottom:max(20px,env(safe-area-inset-bottom));gap:10px;padding:0 13px;min-height:38px;border-radius:6px;font:italic 16px Georgia,serif}
+#alphaRestore i{color:#f6b574;transform:rotate(180deg);width:14px;height:14px}
+.driving #alphaRestore{left:max(18px,env(safe-area-inset-left));right:auto;bottom:max(22px,env(safe-area-inset-bottom))}
+@media(max-width:900px),(max-height:520px){
+ .driving #alphaRestore{bottom:auto;top:max(62px,env(safe-area-inset-top));left:15px;min-height:31px;padding-inline:9px;font-size:14px}
+ body[data-camera=driver] #alphaRestore{left:50%;transform:translateX(-50%);top:15px}
+}
+@media(max-height:500px){
+ #alphaPanel{height:calc(100dvh - 20px)}
+ #alphaPanel header,#alphaPanel footer{height:34px;min-height:34px}
+ #alphaPanel button{min-height:32px}
+}
 @media(max-width:410px){#officialAlpha{padding-inline:14px;font-size:12px}}
 @media(max-height:480px){#officialAlpha{padding-block:8px}}
 #signalFoot button:disabled,#refreshSignals:disabled{opacity:.5;cursor:default}

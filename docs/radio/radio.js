@@ -70,6 +70,7 @@ const initial=location.hash==='#alpha-fm'?{id:paulista.id,hz:alphaHz}:localizePr
 let rx=findRx(initial.id)||paulista, hz=0, band, directFilter='all', vol=limit(+read('volume',55)||0,0,100);
 let client=null,output=null,live=false,activeProfile=false,meter=null,scanning=null,checking=false,antenna=null;
 const btns=[],form=$('drawer'),search=$('query');
+const official=createAlphaPanel();
 const map=createMap($('world'),r=>selectRx(r),items=>showReceivers(items,'Nearby receivers'),(area,n,z)=>{
   $('where').textContent=area;$('total').textContent=n+(n===1?' receiver':' receivers');
   $('minus').disabled=z<=1.001;$('plus').disabled=z>=89.9;
@@ -135,14 +136,14 @@ function configure(low,high,f,mode){
 }
 function state(label,light=''){
   $('state').textContent=label;$('lamp').className=light;
-  const connected=!!client;
+  const connected=!!client||official.active();
   $('power').classList.toggle('play',connected);
   $('power').innerHTML='<i>'+icon(rx.direct?'power':'external')+'</i><span>'+(connected?'Off':rx.direct?'On':'Open')+'</span>';
-  $('power').title=rx.direct?'Direct connection to '+(antenna||rx).name:'Open '+rx.name+' in a new tab';
+  $('power').title=official.active()?'Stop Alpha FM player':rx.direct?'Direct connection to '+(antenna||rx).name:'Open '+rx.name+' in a new tab';
   $('power').setAttribute('aria-label',rx.direct?(connected?'Power off':'Power on'):$('power').title);
   $('signal').textContent=live&&meter!==null?Math.round(meter)+(rx.dx?' dBf':rx.open?' dB':' dBm'):'';
 }
-function standby(){state(rx.direct?(activeProfile?'Band ready':'Off'):'Receiver site')}
+function standby(){if(official.active())state('Player','on');else state(rx.direct?(activeProfile?'Band ready':'Off'):'Receiver site')}
 function sameFreq(p){return !!p&&p.hz===hz&&(p.id===rx.id||!!p.station&&p.station===stationAt(rx,hz)?.key)}
 function renderFav(){
   const saved=fav.some(sameFreq);
@@ -164,7 +165,7 @@ function showAntenna(){
 function render(){
   showAntenna();
   $('bandText').textContent=band.name;$('band').textContent=band.name;
-  $('modeText').textContent=rx.dx?'FM-DX':'SDR';
+  $('modeText').textContent=official.active()?'WEB':rx.dx?'FM-DX':'SDR';
   $('station').hidden=rx!==paulista&&!stationAt(rx,hz);$('station').textContent=localLabel(rx,hz)||'Stations';
   $('alpha').setAttribute('aria-pressed',String(stationAt(rx,hz)===alphaFM));
   $('band').title=rx===paulista?'São Paulo stations':'Change band';
@@ -194,6 +195,7 @@ function selectRx(r,f=0,profile=null){
   remember()
 }
 function stop(){
+  official.destroy();
   cancelTest();
   stopSeek();client?.close();client=null;output?.close();output=null;
   if(antenna){antenna=null;showAntenna();pins()}
@@ -223,7 +225,7 @@ function fail(reason,attempts){
 }
 function start(probe=false){
   cancelTest();
-  if(client){stop();return}
+  if(client||official.active()){stop();return}
   if(!rx.direct){window.open(external(),'_blank','noopener,noreferrer');return}
   checking=probe;live=false;
   if(!probe){
@@ -286,6 +288,7 @@ function stopSeek(){
 function setFreq(f,seek=false){
   if(!seek)stopSeek();
   if(!Number.isFinite(f)||f<band.low||f>band.high)return false;
+  if(official.active()&&Math.round(f)!==alphaHz)stop();
   if(client&&!client.tune(f))return false;
   hz=Math.round(f);meter=null;output?.clear();$('signal').textContent='';
   render();if(!seek)remember();return true
@@ -370,13 +373,23 @@ function controls(el,kind){
       const n=Math.round((dx+dy)/6);if(n!==past){setFreq(limit(drag.hz+n*band.step,band.low,band.high));past=n}
     }
   }
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,vol,hz};past=0;motion(e)};
+  el.onpointerdown=e=>{
+    if(kind==='volume'&&official.active()){official.expand();return}
+    el.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,vol,hz};past=0;motion(e)
+  };
   el.onpointermove=motion;el.onlostpointercapture=()=>drag=null;
   el.onkeydown=e=>{
+    if(kind==='volume'&&official.active()){
+      if(['Enter',' '].includes(e.key)||e.key.startsWith('Arrow')){e.preventDefault();official.expand()}
+      return
+    }
     if(e.key.startsWith('Arrow')){e.preventDefault();adjust(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)}
     else if(e.key==='Enter'&&kind!=='volume')frequencyDialog();
   };
-  el.addEventListener('wheel',e=>{e.preventDefault();adjust(e.deltaY>0?-1:1)},{passive:false});
+  el.addEventListener('wheel',e=>{
+    if(kind==='volume'&&official.active())return;
+    e.preventDefault();adjust(e.deltaY>0?-1:1)
+  },{passive:false});
 }
 for(const k of ['volume','tune','scale'])controls($(k),k);
 
@@ -447,7 +460,7 @@ function stationMenu(){
       if(!list.length)results.append(element('p','signalEmpty',signals.busy?'Checking the latest report…':'No recent RDS confirmation. Try Alpha FM or open All 14 to tune manually.'));
       results.scrollTop=top;
     }
-    test.disabled=!!client;
+    test.disabled=!!client||official.active();
     test.textContent=testing?'Cancel test':'Test Alpha FM';
     $('refreshSignals').disabled=signals.busy||!!testing;
     date.textContent=message||signals.status();
@@ -457,7 +470,7 @@ function stationMenu(){
   $('refreshSignals').onclick=()=>{message='';signals.refresh(true)};
   test.onclick=()=>{
     if(testing){cancelTest();message='';paint();return}
-    if(client)return;
+    if(client||official.active())return;
     message='Testing 101.7 MHz…';
     testing=connectFM(paulista,alphaHz,{
       test(m){
@@ -649,6 +662,13 @@ function bandPicker(){
 }
 function about(){
   openDialog('About this receiver');
+  if(official.active()){
+    $('officialAlpha').hidden=false;
+    note('Alpha FM · São Paulo · Official web player');
+    note('Use the player for sound and volume. Minimize it to keep listening while you drive.');
+    tools([['Switch to antenna',()=>{form.close();stop();start()}]]);
+    return
+  }
   const site=antenna||rx,alpha=stationAt(rx,hz)===alphaFM;
   note(site.city+' · '+site.region+' · '+service(site)+' · '+site.name);
   if(alpha){
@@ -673,12 +693,7 @@ function about(){
   note('Map by Natural Earth · FM-DX, Receiverbook and KiwiSDR via AetherSDR. The list refreshes every six hours. Availability may change.');
   tools([['FM-DX','https://servers.fmdx.org/'],['OpenWebRX',rx.source||'https://www.openwebrx.de/'],['KiwiSDR','https://kiwisdr.com/'],['AetherSDR','https://github.com/aethersdr/AetherSDR/blob/main/docs/kiwisdr-public-directory.md']])
 }
-$('alpha').onclick=()=>selectPaulista(alphaHz);
-$('officialAlpha').addEventListener('click',()=>{
-  stop();
-  form.close();
-  notify('Use the Alpha FM tab for playback and volume.')
-});
+$('alpha').onclick=()=>official.active()?official.expand():selectPaulista(alphaHz);
 $('station').onclick=stationMenu;
 addEventListener('hashchange',()=>{
   if(location.hash==='#alpha-fm'){stop();selectPaulista(alphaHz)}

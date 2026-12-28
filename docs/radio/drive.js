@@ -24,7 +24,7 @@
     station.lastElementChild.textContent=format(hz).join(' ');
     station.title='Dashboard · '+$('state').textContent;
     const button=$('ridePower');
-    button.setAttribute('aria-pressed',String(!!client));
+    button.setAttribute('aria-pressed',String(!!client||official.active()));
     button.setAttribute('aria-label',$('power').getAttribute('aria-label'));
     button.title=$('state').textContent+' · '+button.getAttribute('aria-label');
   }
@@ -112,6 +112,7 @@
   }
   startButton.onclick=async()=>{
     if(active||startButton.disabled)return;
+    official.fold();
     window.scrollTo(0,0);
     startButton.disabled=true;
     startButton.querySelector('span').textContent='Starting…';
@@ -143,17 +144,8 @@
     }
   };
   $('driveExit').onclick=exit;
-  let officialUntil=0,returnToDrive=false;
-  $('officialAlpha').addEventListener('click',()=>{
-    if(active&&running)officialUntil=Date.now()+4000
-  });
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&running){
-      returnToDrive=Date.now()<officialUntil;officialUntil=0;
-      run(false)
-    }else if(!document.hidden&&returnToDrive){
-      returnToDrive=false;if(active&&!running)run(true)
-    }
+    if(document.hidden&&running)run(false)
   });
   addEventListener('pagehide',()=>{if(active||startButton.disabled)exit()});
   for(const id of ['pin','home']){

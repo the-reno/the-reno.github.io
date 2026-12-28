@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/alpha-frame.yml'
       - 'scripts/check-alpha-frame.py'
+      - 'scripts/check-radio-background.py'
       - 'docs/radio/alpha.js'
 permissions:
   contents: read
@@ -13,6 +14,15 @@ concurrency:
   group: alpha-frame-test
   cancel-in-progress: true
 jobs:
+  background:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -m pip install -q selenium==4.33.0
+      - run: timeout 70s xvfb-run -a python -u scripts/check-radio-background.py
   frame:
     runs-on: ubuntu-latest
     timeout-minutes: 4
