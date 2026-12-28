@@ -1,0 +1,43 @@
+name: Refresh radio directory
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/radio-directory.yml'
+      - 'scripts/refresh-radio.mjs'
+      - 'scripts/normalize-radio.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: radio-directory
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read last successful snapshot
+        run: |
+          if git ls-remote --exit-code --heads origin radio-directory; then
+            git fetch --no-tags --depth=1 origin refs/heads/radio-directory
+            git show FETCH_HEAD:receivers.json > receivers.json
+            git rev-parse FETCH_HEAD > "$RUNNER_TEMP/radio-parent"
+          fi
+      - name: Collect public receiver metadata
+        run: node scripts/refresh-radio.mjs
+      - name: Publish only the catalog on the data branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w receivers.json)
+          tree=$(printf '100644 blob %s\treceivers.json\n' "$blob" | git mktree)
+          parent=()
+          if test -s "$RUNNER_TEMP/radio-parent"; then
+            parent=(-p "$(cat "$RUNNER_TEMP/radio-parent")")
+          fi
+          revision=$(git commit-tree "$tree" "${parent[@]}" -m "Update public radio receiver directory")
+          git push origin "$revision:refs/heads/radio-directory"
