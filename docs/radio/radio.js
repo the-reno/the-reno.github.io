@@ -65,11 +65,19 @@ function filterPins(style){
   pins()
 }
 for(let key of ['all','direct','outside'])$(key+'Pins').onclick=()=>{filterPins(key);map.world()};
-$('home').onclick=()=>{filterPins('all');map.world()};
+function notebook(open){
+  const label=open?'Hide notebook':'Show map, favorites and notes';
+  $('fold').setAttribute('aria-expanded',String(open));
+  $('fold').setAttribute('aria-label',label);
+  $('fold').title=label;
+  $('book').hidden=!open;
+}
+$('fold').onclick=()=>notebook($('book').hidden);
+$('home').onclick=()=>{notebook(true);filterPins('all');map.world()};
 $('overview').onclick=$('fit').onclick=()=>map.world();
 $('plus').onclick=()=>map.zoom(2);$('minus').onclick=()=>map.zoom(.5);
 $('list').onclick=()=>showReceivers(map.visible(),'Receivers in view');
-$('pin').onclick=()=>{filterPins('all');map.focus(rx)};
+$('pin').onclick=()=>{notebook(true);filterPins('all');map.focus(rx)};
 $('choose').onclick=()=>showReceivers([rx,...directory.filter(r=>r!==rx).sort((a,b)=>dist(a)-dist(b))],'Switch receiver',false);
 function dist(r){return Math.hypot((r.lon-rx.lon)*Math.cos(rx.lat*Math.PI/180),r.lat-rx.lat)}
 function presetBand(type){
@@ -278,16 +286,17 @@ function drawDial(){
   const minor=major%10===0?major/10:major%5===0?major/5:major%2===0?major/2:1;
   const gap=(w-12)/count;
   const x0=band.low/band.step;
-  ctx.font='600 '+(w<320?11:13)+'px DM, sans-serif';ctx.textAlign='center';
-  ctx.shadowColor='#ff950a91';ctx.shadowBlur=4;
+  const size=Math.max(9,Math.min(Math.floor(h*.46),w<320?11:w<510?12:14));
+  ctx.font='650 '+size+'px DM, sans-serif';ctx.textAlign='center';
+  ctx.shadowColor='#d39a5860';ctx.shadowBlur=2;
   for(let a=Math.ceil(x0/minor)*minor;a<=x0+count;a+=minor){
     const x=6+(a-x0)*gap;
     const tall=a%major===0,mid=!tall&&a%(major/2)===0;
-    ctx.fillStyle=tall?'#ffdb95':mid?'#ffc77d':'#e99545';
-    ctx.fillRect(Math.round(x),h*.13,tall?1.9:1,h*(tall?.41:mid?.29:.18));
+    ctx.fillStyle=tall?'#f1dab5':mid?'#ddbc8d':'#b9976b';
+    ctx.fillRect(Math.round(x),h*.065,tall?1.6:1,h*(tall?.41:mid?.29:.18));
     if(tall){
-      const label=format(a*band.step)[0],lw=ctx.measureText(label).width;
-      if(x>lw/2&&x<w-lw/2)ctx.fillText(label,x,h*.86)
+      const label=format(a*band.step)[0].replace(/\.0$/,''),lw=ctx.measureText(label).width;
+      if(x>lw/2&&x<w-lw/2)ctx.fillText(label,x,h*.91)
     }
   }
 }
@@ -529,9 +538,6 @@ const today=new Date();
 $('today').textContent=today.toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'}).replace(',','').toUpperCase();
 $('notes').value=read('notes','');
 $('notes').oninput=()=>save('notes',$('notes').value);
-for(let i=0;i<16;i++)$('binding').append(element('b'));
-const leaf=document.querySelector('.atlas-page');
-new ResizeObserver(()=>{$('book').style.setProperty('--fold',leaf.offsetHeight+'px')}).observe(leaf);
 chooseBand(initial.hz,initial.profile);setVolume(vol);pins();render();standby();
 if(location.hash==='#favorites'||location.hash==='#favoritas')showFavorites();
 if(location.hash==='#alpha-fm')map.focus(rx);

@@ -9,28 +9,27 @@
 <title>Ronu Radio · Driver’s Notebook</title>
 <meta name="description" content="Tune local signals around the world with a vintage car radio. Explore the receiver map, save favorite frequencies and keep your own driving notes.">
 <link rel="icon" href="mark.svg">
-<link rel="preload" href="Caveat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fascia.jpg" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="radio.css?v=56">
+<link rel="preload" href="panel.jpg" as="image" media="(min-width:721px)">
+<link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
+<link rel="stylesheet" href="radio.css?v=74">
 <script defer src="atlas.js?v=56"></script>
 <script defer src="catalog.js?v=56"></script>
 <script defer src="openweb.js?v=56"></script>
 <script defer src="dxdata.js?v=56"></script>
 <script defer src="fmdx.js?v=56"></script>
 <script defer src="receiver.js?v=56"></script>
-<script defer src="map.js?v=56"></script>
-<script defer src="radio.js?v=56"></script>
+<script defer src="map.js?v=74"></script>
+<script defer src="radio.js?v=74"></script>
 </head>
 <body>
 <main>
+ <div class="interior" aria-hidden="true"></div>
  <section id="dashboard" aria-label="Ronu Radio">
   <div class="console">
-   <div class="screws" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
    <div id="strip">
     <button id="power" class="switch" aria-label="Power on"><i data-ic="power"></i><span>On</span></button>
-    <div class="grille"></div>
-    <button id="home" title="Return to the world map" aria-label="Ronu Radio, world map"><span>Ronu Radio</span></button>
-    <div class="grille"></div>
     <button id="love" class="switch" aria-label="Add to favorites"><i data-ic="heart"></i><span>Save</span></button>
    </div>
    <div class="face">
@@ -44,7 +43,10 @@
        </div>
       </div>
       <button id="read" aria-label="Enter frequency"><span id="bandText"></span><strong id="number"></strong><small id="unit">kHz</small></button>
-      <div id="status" role="status"><div><span id="lamp"></span><span id="state"></span></div><div><span id="signal"></span><span id="modeText"></span></div></div>
+      <div class="maker">
+       <button id="home" title="Return to the world map" aria-label="Ronu Radio, world map">Ronu <span>Radio</span></button>
+       <div id="status" role="status"><span id="modeText"></span><span id="lamp"></span><span id="state"></span><span id="signal"></span></div>
+      </div>
      </div>
      <div id="scale" tabindex="0" role="slider" aria-label="Tuning dial"><canvas id="dial"></canvas><div id="needle"></div></div>
     </div>
@@ -58,10 +60,13 @@
    </div>
   </div>
  </section>
- <section id="book" aria-label="Driver’s notebook">
+ <section class="notebook" aria-label="Driver’s notebook">
+  <button id="fold" aria-expanded="true" aria-label="Hide notebook" title="Hide notebook" aria-controls="book"><span>Radio Atlas</span><i data-ic="down"></i></button>
+  <div id="book">
   <article class="page atlas-page" aria-label="Radio atlas">
+   <div class="paper" aria-hidden="true"></div>
    <div class="atlas-head">
-    <h1><button id="overview" title="World map"><span class="scribble">Radio Atlas</span></button></h1>
+    <h1><button id="overview" title="World map">Radio Atlas</button></h1>
     <div id="viewTitle"><span id="where">World</span><span id="total"></span></div>
     <button id="search" aria-label="Search stations, frequencies or cities"><i data-ic="search"></i><span>Find a station</span><kbd>/</kbd></button>
     <button id="info" title="About reception" aria-label="About reception"><i data-ic="info"></i></button>
@@ -83,9 +88,9 @@
     <button id="list" aria-label="List receivers in this area"><i data-ic="list"></i>List</button>
    </div>
   </article>
-  <div id="binding" aria-hidden="true"></div>
   <article class="page log-page" aria-label="Favorites and notes">
-   <div class="log-head"><h2 class="scribble">Driver’s Notes</h2><time id="today"></time></div>
+   <div class="paper" aria-hidden="true"></div>
+   <div class="log-head"><h2>Driver’s Notes</h2><time id="today"></time></div>
    <div class="fav-head">
     <button id="favorites" aria-label="All favorites"><i data-ic="heart"></i>Favorites <span id="count" hidden></span><i data-ic="down"></i></button>
     <button id="alpha" aria-label="Tune Alpha FM 101.7, São Paulo" title="Tune Alpha FM in São Paulo">Alpha FM <span>101.7</span></button>
@@ -95,8 +100,8 @@
     <label for="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 1-5L18 2l4 4L8 20zM4 16l4 4m7-15 4 4"/></svg></label>
     <textarea id="notes" rows="2" maxlength="4000" aria-label="Driver’s notes, saved on this device" placeholder="Jot down a note…" spellcheck="true"></textarea>
    </div>
-   <div id="art"><img src="maverick.jpg" alt="A red 1974 Ford Maverick GT on a mountain road, sketched in pen." width="960" height="320"></div>
   </article>
+  </div>
  </section>
 </main>
 <dialog id="drawer" aria-labelledby="drawerTitle">

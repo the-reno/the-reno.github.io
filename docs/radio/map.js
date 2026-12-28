@@ -34,7 +34,13 @@ function createMap(canvas, pick, showList, describe) {
     [-107,62,'NORTH AMERICA'],[-60,-9,'SOUTH AMERICA'],[18,10,'AFRICA'],[23,59,'EUROPE'],[94,52,'ASIA'],[135,-22,'OCEANIA']
   ];
   const oceans=[[-147,-10,'Pacific Ocean'],[-24,-23,'Atlantic Ocean'],[76,-24,'Indian Ocean']];
-  const color='#ac3f26',muted='#385a60',paper='#f3e8cf';
+  const color='#853631',muted='#36595b',paper='#f4ecd9';
+  // Separate tints on the land plate keep borders legible at world scale.
+  const tints=['#e9dfc5','#e8dfca','#ebe3cc','#dfd9be','#e7ddc5','#efe5ce'];
+  for(const f of lands){
+    const key=f.cc||'XX';
+    f.tint=tints[(key.charCodeAt(0)*7+key.charCodeAt(1))%tints.length]||tints[0];
+  }
   let w,h,dpr,base=1,stretch,x=0,y=-14,z=1,frame,hover,groups=[],all=[],selected,visible=[],filter='all',hot=null;
   let sx=1,sy=1;
   const screen=([a,b])=>[w/2+(a-x)*sx,h/2+(b-y)*sy];
@@ -55,67 +61,80 @@ function createMap(canvas, pick, showList, describe) {
     if(fill){ctx.fillStyle=fill;ctx.fill()}
     if(line){ctx.strokeStyle=line;ctx.lineWidth=sw;ctx.stroke()}
   }
-  // Tile a few uneven pencil strokes at a fixed print size, even when zoomed.
-  let hatch;
-  function engraving(){
-    const tile=document.createElement('canvas'),g=tile.getContext('2d');
-    tile.width=tile.height=64*dpr;
-    g.scale(dpr,dpr);
-    g.fillStyle='#7e713f30';g.fillRect(0,0,64,64);
-    for(let j=-1;j<=16;j++){
-      const v=j*8;
-      g.strokeStyle=j%3?'#55492c2c':'#534a3422';g.lineWidth=j%4?.7:1;
-      g.beginPath();g.moveTo(0,v);
-      g.bezierCurveTo(22,v-22+Math.sin(j),44,v-44+Math.cos(j),64,v-64);
-      g.stroke();
+  // A locator printed over the geographic point. Keep it concentric at every scale.
+  function mark(a,b,r,c){
+    circle(a,b,r+3.5,paper,c,1.35);
+    ctx.beginPath();
+    for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
+      ctx.moveTo(a+(r+3)*dx,b+(r+3)*dy);
+      ctx.lineTo(a+(r+6.5)*dx,b+(r+6.5)*dy);
     }
-    return ctx.createPattern(tile,'repeat');
-  }
-  function mark(a,b,r){
-    // Two incomplete, slightly off-center passes of the driver's red pencil.
-    ctx.save();ctx.translate(a,b);ctx.rotate(-.26);ctx.lineCap='round';
-    ctx.beginPath();ctx.ellipse(0,0,r+6,r+4,.06,-2.64,3.92);
-    ctx.lineWidth=1.8;ctx.strokeStyle='#af3824';ctx.stroke();
-    ctx.beginPath();ctx.ellipse(.8,-.7,r+7,r+5,-.19,-.55,4.8);
-    ctx.lineWidth=1;ctx.strokeStyle='#ae3823ce';ctx.stroke();
-    ctx.restore();
+    ctx.lineWidth=1.1;ctx.strokeStyle=c;ctx.stroke();
   }
   const boxes=[];
   function fits(a,b,len,hh){
     return a>len/2+3&&b>hh/2+2&&a<w-len/2-3&&b<h-hh/2-2&&
       !boxes.some(([u,v,ww,hh2])=>Math.abs(a-u)<(ww+len)/2&&Math.abs(b-v)<(hh+hh2)/2);
   }
-  function label(a,b,str,font,fill){
+  function label(a,b,str,font,fill,halo=false){
     ctx.font=font;
     const len=ctx.measureText(str).width+10;
     if(!fits(a,b,len,17))return false;
     boxes.push([a,b,len,17]);
+    if(halo){
+      ctx.lineWidth=2.4;ctx.strokeStyle='#eee6d0ce';ctx.lineJoin='round';
+      ctx.strokeText(str,a,b);
+    }
     ctx.fillStyle=fill;ctx.fillText(str,a,b);
     return true;
   }
   function note(g,str){
-    ctx.font='600 21px Hand, Georgia, serif';
+    ctx.font='bold 13px Georgia, "Times New Roman", serif';
     const len=Math.min(w-14,ctx.measureText(str).width+16),l=len/2;
-    const a=between(g.a,l+6,w-6-l),gap=g.items.length>1?40:34;
-    const options=[[a,g.b-gap],[a,g.b+gap],[g.a+l+24,g.b],[g.a-l-24,g.b]];
-    const [u,v]=options.find(([p,q])=>fits(p,q,len,28))||options[+(g.b<gap+18)];
-    boxes.push([u,v,len,30]);
-    ctx.save();ctx.translate(u,v);ctx.rotate(-.052);ctx.lineCap='round';
-    ctx.fillStyle='#f6edd6ed';ctx.beginPath();ctx.moveTo(-l,-11);ctx.lineTo(l+1,-12);
-    ctx.lineTo(l-1,12);ctx.lineTo(-l-1,11);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#3c2a1b';ctx.fillText(str,0,-.5,len-10);
-    ctx.beginPath();ctx.moveTo(-l+3,12);ctx.quadraticCurveTo(-2,9,l-3,11.5);
-    ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
-    ctx.restore();
+    const a=between(g.a,l+6,w-6-l),gap=g.items.length>1?33:25;
+    const options=[[a,g.b-gap],[a,g.b+gap],[g.a+l+gap-10,g.b],[g.a-l-gap+10,g.b]];
+    const [u,v]=options.find(([p,q])=>fits(p,q,len,23))||options[+(g.b<gap+16)];
+    boxes.push([u,v,len+4,25]);
+    ctx.fillStyle='#f6efddf5';ctx.fillRect(u-l,v-10,len,20);
+    ctx.strokeStyle='#645745ac';ctx.lineWidth=.8;ctx.strokeRect(u-l,v-10,len,20);
+    ctx.fillStyle='#252522';ctx.fillText(str,u,v+.5,len-10);
   }
   function paint(){
-    if(w<=20||h<=12||!hatch)return;
+    if(!(w>20&&h>12))return;
     sx=base*z;sy=sx*stretch;clamp();
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,w,h);
+    const sea=ctx.createLinearGradient(0,0,0,h);
+    sea.addColorStop(0,'#c1cec7');sea.addColorStop(.5,'#d0d9ce');sea.addColorStop(1,'#c0cfc9');
+    ctx.fillStyle=sea;ctx.fillRect(0,0,w,h);
     ctx.save();ctx.translate(w/2-x*sx,h/2-y*sy);ctx.scale(sx,sy);
     let [left,top]=unproject(-2,-2),[right,bottom]=unproject(w+2,h+2);
     function near(f){return f.l<=right&&f.r>=left&&f.t<=bottom&&f.b>=top}
+    ctx.lineJoin='round';
+    const nearby=lands.filter(near);
+    // Print the broad and fine shoreline washes first. Opaque land masks the
+    // inland half, so borders do not acquire a false coastline.
+    for(const [weight,ink] of [[z<2?2:4,'#658b8d28'],[z<2?1.2:2,'#5278794a']]){
+      ctx.lineWidth=weight/sx;ctx.strokeStyle=ink;
+      for(const f of nearby)ctx.stroke(f.path);
+    }
+    for(const f of nearby){
+      ctx.fillStyle=f===hot?'#f6e8c8':f.tint;
+      ctx.fill(f.path,'evenodd');
+    }
+    ctx.lineWidth=(z<3?.65:.88)/sx;ctx.strokeStyle='#665d47bf';
+    for(const f of nearby)ctx.stroke(f.path);
+    if(z>2){
+      ctx.lineWidth=.75/sx;ctx.strokeStyle='#866c5194';
+      ctx.setLineDash([3/sx,2/sx]);
+      for(const f of divs)if(near(f))ctx.stroke(f.path);
+      ctx.setLineDash([]);
+    }
+    if(z>3){
+      ctx.lineWidth=1/sx;ctx.strokeStyle='#688d90cf';
+      for(const f of rivers)if(near(f))ctx.stroke(f.path);
+    }
+    ctx.fillStyle='#becfc7';ctx.strokeStyle='#63817cbd';ctx.lineWidth=.5/sx;
+    for(const f of lakes)if(near(f)){ctx.fill(f.path);ctx.stroke(f.path)}
     // The graticule follows the same projection as the pins and coastlines.
     const jump=[30,20,15,10,5,2,1,.5,.25].find(d=>d*sx<=86)||.25;
     const north=Math.min(90,-top),south=Math.max(-90,-bottom);
@@ -130,34 +149,10 @@ function createMap(canvas, pick, showList, describe) {
     for(let lat=Math.ceil(south/jump)*jump;lat<=north;lat+=jump){
       ctx.moveTo(...geo(-180,lat));ctx.lineTo(...geo(180,lat));
     }
-    ctx.lineWidth=.7/sx;ctx.strokeStyle='#6e64512e';ctx.stroke();
-    ctx.lineJoin='round';
-    const nearby=lands.filter(near);
-    // A faint second impression just outside the primary ink outline.
-    ctx.save();ctx.translate(1.1/sx,1.4/sy);
-    ctx.lineWidth=1/sx;ctx.strokeStyle='#70532e34';
-    for(const f of nearby)ctx.stroke(f.path);
+    ctx.lineWidth=.55/sx;ctx.strokeStyle='#4a64604f';ctx.stroke();
     ctx.restore();
-    hatch.setTransform(new DOMMatrix().scale(1/(sx*dpr),1/(sy*dpr)));
-    ctx.fillStyle=hatch;ctx.strokeStyle='#594b36ba';ctx.lineWidth=(z<3?.78:1.15)/sx;
-    for(const f of nearby){
-      ctx.fill(f.path,'evenodd');
-      if(f===hot){ctx.fillStyle='#a3713923';ctx.fill(f.path,'evenodd');ctx.fillStyle=hatch}
-      ctx.stroke(f.path);
-    }
-    if(z>2){
-      ctx.lineWidth=.75/sx;ctx.strokeStyle='#7464448f';
-      ctx.setLineDash([3/sx,2/sx]);
-      for(const f of divs)if(near(f))ctx.stroke(f.path);
-      ctx.setLineDash([]);
-    }
-    if(z>3){
-      ctx.lineWidth=1/sx;ctx.strokeStyle='#39646d9c';
-      for(const f of rivers)if(near(f))ctx.stroke(f.path);
-    }
-    ctx.fillStyle='#bcbba4';
-    for(const f of lakes)if(near(f))ctx.fill(f.path);
-    ctx.restore();
+    ctx.lineWidth=1;ctx.strokeStyle='#524a3bba';ctx.strokeRect(.5,.5,w-1,h-1);
+    ctx.lineWidth=.5;ctx.strokeStyle='#6459448f';ctx.strokeRect(3,3,w-6,h-6);
     visible=[];groups=[];
     for(const rx of all){
       if(filter!=='all'&&(filter==='direct')!==rx.direct)continue;
@@ -190,40 +185,53 @@ function createMap(canvas, pick, showList, describe) {
       let {a,b,items,direct}=g,active=chosen===g,ct=items.length,c=direct?color:muted;
       if(active)[a,b]=project(selected);
       g.a=a;g.b=b;
-      const r=ct>1?size(g):active||g===over?5.6:3.8;
+      const r=ct>1?(ct>=100?11.7:ct>=10?9.4:7.8):active||g===over?4.6:3.3;
       boxes.push([a,b,r*2+8,r*2+8]);
-      if(active)mark(a,b,r);
-      if(g===over&&!active)circle(a,b,r+4,'',c,1.2);
-      circle(a+.6,b+1.1,r+1,'#523b2440');
-      circle(a,b,r,c,paper,1.4);
+      if(active)mark(a,b,r,c);
+      if(g===over&&!active)circle(a,b,r+3,'',c,1.15);
+      circle(a,b,r,c,paper,1.05);
       if(ct>1){
-        ctx.fillStyle='#fff6df';ctx.font='700 11px DM, sans-serif';ctx.fillText(ct,a,b+.5);
-      }else if(active)circle(a,b,1.7,paper);
+        ctx.fillStyle='#fff8e7';ctx.font='650 10.5px DM, sans-serif';ctx.fillText(ct,a,b+.5,2*r-3);
+      }else if(active)circle(a,b,1.75,paper);
     }
     if(over){
       const q=over.items;
       note(over,q.length>1?q.length+' receivers':q[0].city+' · '+title(q[0].country));
     }else if(chosen)note(chosen,selected.city);
     if(z>1.45)for(const g of groups)if(g.items.length===1&&g!==over&&g!==chosen){
-      const city=g.items[0].city,font='12px Type, Georgia, serif';
-      if(!label(g.a,g.b+17,city,font,'#342d23'))label(g.a,g.b-17,city,font,'#342d23');
+      const city=g.items[0].city,font='bold 12px Georgia, "Times New Roman", serif';
+      if(!label(g.a,g.b+17,city,font,'#252922',true))label(g.a,g.b-17,city,font,'#252922',true);
     }
     if(z<1.9){
       if(w>540){
-        ctx.letterSpacing='1.2px';
-        for(const [a,b,k] of labelData)label(...screen(geo(a,b)),k,'10px Type, Georgia, serif','#5e503d');
-        for(const [a,b,k] of oceans)label(...screen(geo(a,b)),k,'italic 12px Georgia, serif','#456267');
+        ctx.letterSpacing='1.4px';
+        for(const [a,b,k] of labelData)label(...screen(geo(a,b)),k,'10px Georgia, serif','#534839',true);
+        for(const [a,b,k] of oceans)label(...screen(geo(a,b)),k,'italic 12px Georgia, serif','#3d6067');
         ctx.letterSpacing='0px';
       }
     }else for(const f of lands){
       if(!near(f)||!f.cc||(f.r-f.l)*sx<60||(f.b-f.t)*sy<40)continue;
-      label(...screen(f.xy),title(f.cc).toUpperCase(),'11px Type, Georgia, serif','#63553f');
+      ctx.letterSpacing='1.2px';
+      label(...screen(f.xy),title(f.cc).toUpperCase(),'11px Georgia, serif','#604930',true);
+      ctx.letterSpacing='0px';
     }
     if(z>4)for(const [name,lon,lat,pop] of places){
       if(z<8&&pop<750||z<14&&pop<150)continue;
       const [u,v]=screen(geo(lon,lat));
       if(u<0||v<0||u>w||v>h||visible.some(r=>r.city===name))continue;
-      label(u,v,name,'italic 12px Georgia, serif','#574732')
+      label(u,v,name,'italic 12px Georgia, serif','#4c473f',true)
+    }
+    // Degree ticks align with the projected parallels, wherever the atlas pans.
+    if(w>470){
+      ctx.strokeStyle='#574f40a8';ctx.lineWidth=.8;
+      for(let lat=Math.ceil(south/jump)*jump;lat<=north;lat+=jump){
+        const v=screen(geo(0,lat))[1];
+        if(v<8||v>h-8)continue;
+        ctx.beginPath();ctx.moveTo(3,v);ctx.lineTo(8,v);
+        ctx.moveTo(w-3,v);ctx.lineTo(w-8,v);ctx.stroke();
+        const str=Math.abs(lat)+'°'+(lat<0?'S':lat>0?'N':'');
+        label(jump<1?30:23,v,str,'9px Georgia, serif','#3d5451');
+      }
     }
     ctx.resetTransform();
     const zone=z<1.3?'World':(z>9&&chosen&&Math.hypot(chosen.a-w/2,chosen.b-h/2)<55)?selected.city:title(territory(x,y)?.cc)||'Region';
@@ -232,7 +240,6 @@ function createMap(canvas, pick, showList, describe) {
   function resize(){
     w=box.clientWidth;h=box.clientHeight;if(w<=20||h<=12)return;
     dpr=Math.min(2,devicePixelRatio||1);canvas.width=w*dpr;canvas.height=h*dpr;
-    hatch=engraving();
     stretch=between((h-54)*2.35/w,.97,1.52);
     base=Math.min((w-20)/360,(h-12)/145/stretch);paint();
   }
