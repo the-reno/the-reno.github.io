@@ -346,8 +346,39 @@ with sync_playwright() as pw:
     toggle_notebook(False)
     check_power(True)
     assert not original.is_detached()
+    # The embedded-player layout test above finishes at phone width.
+    # Restore desktop for Chrome and Firefox. WebKit keeps the iPhone view.
+    page.set_viewport_size(device['viewport'])
     activate(page.locator('#driveStart'))
     page.locator('#driveExit').wait_for()
+    def driver_displays():
+        # Compare the actual rendered pixels, independent of CSS cabin movement.
+        return page.evaluate("""()=>{
+            const sample=document.createElement('canvas');
+            sample.width=192; sample.height=96;
+            const ctx=sample.getContext('2d');
+            return ['rearGlass','sideGlass','instruments'].map(id=>{
+                const canvas=document.getElementById(id);
+                ctx.clearRect(0,0,192,96);
+                ctx.drawImage(canvas,0,0,192,96);
+                return sample.toDataURL();
+            });
+        }""")
+
+    def check_driver_layout():
+        for selector in ('.spokes','#rearGlass','#sideGlass','#instruments'):
+            assert page.locator(selector).evaluate("""el=>{
+                const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+                const x=r.x+r.width/2,y=r.y+r.height/2;
+                return r.width>20 && r.height>10 && s.visibility==='visible' && Number(s.opacity)>0 &&
+                       x>0 && x<innerWidth && y>0 && y<innerHeight;
+            }"""), ('Driver view off screen',selector,page.viewport_size)
+        for selector in ('#volume','#station','#power','#tune','#officialAlpha'):
+            assert page.locator(selector).evaluate("""b=>{
+                const r=b.getBoundingClientRect();
+                return !b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            }"""), ('Radio control obstructed',selector,page.viewport_size)
+
     def cabin_state():
         return page.evaluate("""()=>[
             document.querySelector('.cabin').style.transform,
@@ -356,13 +387,32 @@ with sync_playwright() as pw:
             document.querySelector('#speedDial').style.getPropertyValue('--pointer')
         ]""")
     page.wait_for_function("()=>Number(document.getElementById('tripSpeed').textContent)>11")
+    if not webkit:
+        check_driver_layout()
+        live=driver_displays()
     moving=cabin_state()
     page.wait_for_timeout(460)
     assert all(x!=y for x,y in zip(moving,cabin_state())), 'Cabin or instrument not following the road'
+    if not webkit:
+        for name,before,after in zip(('rear mirror','side mirror','gauges'),live,driver_displays()):
+            assert before!=after, ('Frozen driver display',name)
+        # Cabin movement can prevent a locator from settling. Hit the actual
+        # center of the station control just as a driver would.
+        r=page.locator('#station').bounding_box()
+        page.mouse.click(r['x']+r['width']/2,r['y']+r['height']/2)
+        page.locator('#alphaPanel').wait_for(state='visible')
+        activate(page.locator('#alphaMinimize'))
+        check_power(True)
+        assert not original.is_detached() and not meter()[1]
     activate(page.locator('#drivePause'))
     stopped=cabin_state()
+    if not webkit:
+        still=driver_displays()
     page.wait_for_timeout(290)
     assert stopped==cabin_state(), 'Cabin moving while paused'
+    if not webkit:
+        assert still==driver_displays(), 'Mirrors or gauges moving while paused'
+        print('Desktop mirrors and gauges advance and pause. Radio reachable from behind the wheel')
     activate(page.locator('#drivePause'))
     print('Steering, key, suspension and speedometer respond to driving and pause together')
     for view in ['chase','road','driver']:

@@ -41,6 +41,46 @@
   const fob=cabin.querySelector('.ignition'),light=cabin.querySelector('.sunlight');
   const journalCover=document.querySelector('.notebook'),key=startButton.querySelector('b');
   const dash=$('dashboard'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  // Keep the same powered radio element when entering the driver's seat.
+  const wide=matchMedia('(min-width:900px) and (aspect-ratio > 6/5)');
+  const rear=$('rearGlass'),wing=$('sideGlass');
+  let seating,cluster,full=false,elapsed=0,reflect=0;
+  async function loadSeat(){
+    if(!wide.matches)return;
+    if(!seating){
+      const assets=['seat.webp','gt-wheel.webp','rear-mirror.webp'];
+      seating=Promise.all(assets.map(src=>{
+        const im=new Image();im.src=src;return im.decode().then(()=>im)
+      })).then(images=>{
+        cluster=new MaverickGauges($('instruments'));
+        return images;
+      }).catch(()=>{seating=null});
+    }
+    return seating;
+  }
+  function positionSeat(){
+    full=view===0&&wide.matches&&!!cluster;
+    body.classList.toggle('pov',full);
+    reflect=0;
+  }
+  wide.addEventListener('change',async()=>{
+    if(!active)return;
+    if(wide.matches&&!cluster)await loadSeat();
+    if(active){positionSeat();resize()}
+  });
+  function updateDisplays(dt){
+    if(!full)return;
+    // Share the motor's current gear and rpm. The dials still work without audio.
+    const fallback=speed<32?speed*82+745*Math.exp(-speed*.124):
+      speed*(speed<57?52:speed<84?35:26);
+    cluster.paint(speed,distance,sound?.rpm||fallback,elapsed,dt,scene.lateralG);
+    reflect-=dt;
+    if(reflect<=0){
+      scene.rear(rear,distance,speed);
+      scene.rear(wing,distance,speed,true);
+      reflect=1/24;
+    }
+  }
   let lookUp,steer=0,lean=0,pitch=0,swing=0,rate=0,shade=0;
   function resetMotion(){
     lookUp?.cancel();lookUp=null;
@@ -50,9 +90,10 @@
   }
   function followRoad(dt,accel){
     speedDial.style.setProperty('--pointer',speedAngle(speed)+'deg');
-    if(reduceMotion.matches)return;
     const follow=(a,b,k)=>a+(b-a)*(-Math.expm1(-dt*k));
     steer=follow(steer,scene.steer*Math.min(1,speed/10),9);
+    if(!view)wheel.style.transform='rotate('+steer.toFixed(2)+'deg)';
+    if(reduceMotion.matches)return;
     lean=follow(lean,scene.lateralG,5.3);
     pitch=follow(pitch,accel/3.6,4.6);
     shade=follow(shade,scene.shade,14);
@@ -65,7 +106,6 @@
     if(view)return;
     const roll=-lean*.87, lift=pitch*.066-scene.heave*.28;
     cabin.style.transform='translate3d('+(lean*.55).toFixed(3)+'vmin,'+lift.toFixed(3)+'vmin,0) rotate('+roll.toFixed(3)+'deg) scale(1.014)';
-    wheel.style.transform='rotate('+steer.toFixed(2)+'deg)';
     key.style.transform=fob.style.transform='rotate('+limit(swing,-17,17).toFixed(2)+'deg)';
     light.style.opacity=(.4*(1-shade)).toFixed(2);
     light.style.transform='translate3d('+((scene.sun-.33)*85).toFixed(2)+'%,0,0)';
@@ -75,12 +115,14 @@
   }
   reduceMotion.addEventListener('change',resetMotion);
   function draw(dt=0,accel=0){
-    scene.draw(distance,views[view],speed);
+    elapsed+=dt;
+    scene.draw(distance,views[view],speed,full ? .4 : undefined);
     const n=String(Math.round(speed)), trip=(distance/1000).toFixed(1)+' km';
     if(speedText.textContent!==n)speedText.textContent=n;
     if(mileage.textContent!==trip)mileage.textContent=trip;
     followRoad(dt,accel);
     sound?.update(speed,views[view],official.active());
+    updateDisplays(dt);
   }
   function resize(){
     if(!active)return;
@@ -89,7 +131,7 @@
   const observer=new ResizeObserver(resize);
   function camera(i){
     lookUp?.cancel();lookUp=null;
-    view=i;
+    view=i;positionSeat();
     body.dataset.camera=views[view]; player.hidden=!view;
     cam.querySelector('span').textContent=names[view];
     cam.setAttribute('aria-label',names[view]+' view. Switch to '+names[(view+1)%views.length]+' camera');
@@ -126,7 +168,7 @@
     attempt++;active=running=false; cancelAnimationFrame(frameId);
     resetMotion();
     observer.disconnect();sound?.destroy();sound=null;
-    body.classList.remove('driving','parked');delete body.dataset.camera;
+    body.classList.remove('driving','parked','pov');delete body.dataset.camera;
     $('road').hidden=$('driveTools').hidden=true;
     journalCover.inert=startButton.inert=false;
     startButton.disabled=false;startButton.querySelector('span').textContent='Start';
@@ -150,10 +192,11 @@
         sound.start(official.active()).then(ok=>{if(!ok&&ticket===attempt&&volume)notify('Road audio unavailable in this browser.')});
       }
       loaded??=MountainRoad.create(canvas);
-      const [road]=await Promise.all([loaded,ignition]);
+      const [road]=await Promise.all([loaded,ignition,loadSeat()]);
       if(ticket!==attempt)return;
       scene=road;
-      distance=0;speed=0;
+      distance=0;speed=0;elapsed=0;
+      if(cluster)cluster.rpm=810;
       const restingY=dash.getBoundingClientRect().top;
       startButton.inert=true;
       $('road').hidden=$('driveTools').hidden=false;
@@ -163,7 +206,8 @@
       // keeps its own suspension transform underneath this one-off movement.
       if(!reduceMotion.matches){
         const dy=restingY-dash.getBoundingClientRect().top;
-        lookUp=cabin.animate([{translate:'0 '+dy+'px'},{translate:'0 0'}],
+        lookUp=full?cabin.animate([{scale:'1.095',opacity:.38},{scale:'1',opacity:1}],
+          {duration:600,easing:'cubic-bezier(.21,.66,.23,1)'}):cabin.animate([{translate:'0 '+dy+'px'},{translate:'0 0'}],
           {duration:1020,easing:'cubic-bezier(.34,.08,.2,1)'});
         swing=-5;rate=20;
       }

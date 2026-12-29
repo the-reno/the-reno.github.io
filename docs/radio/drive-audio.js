@@ -169,6 +169,7 @@
       const rpm=v*ratios[this.gear]+Math.exp(-v*.124)*(745+400*this.load)
         +uneven*(4+13*Math.exp(-v*.08));
       const target=(param,value,lag=.12)=>param.setTargetAtTime(value,now,first ? .01 : lag);
+      this.rpm=rpm;
       target(this.engine.rate,rpm/1200,.085);
       target(this.engine.cutoff,cutoff*(.81+.21*pace+.61*this.load));
       target(this.engine.gain,motor*(.082+.034*pace+.067*this.load)*(1-.48*lift),.056);

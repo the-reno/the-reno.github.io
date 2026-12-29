@@ -198,38 +198,56 @@ window.MountainRoad=(()=>{
       return this.sectors.get(k);
     }
 
-    draw(metres,view,kmh){
-      const ctx=this.ctx, W=this.canvas.width,H=this.canvas.height;
+    draw(metres,view,kmh,driverX){
+      this.render(this.ctx,metres,view,kmh,driverX);
+    }
+    rear(canvas,metres,kmh,side=false){
+      if(!canvas?.width||!canvas.height)return;
+      this.render(canvas.getContext('2d',{alpha:false}),metres,side?'wing':'rear',kmh);
+    }
+    render(ctx,metres,view,kmh,driverX){
+      const W=ctx.canvas.width,H=ctx.canvas.height;
       const inside=view==='driver',chase=view==='chase';
+      const wing=view==='wing',mirror=wing||view==='rear';
+      // Looking back reverses depth. Reflection cancels the horizontal
+      // reversal of a rear-facing camera, keeping the driver's left on screen left.
+      const direction=mirror?-1:1;
       const v=kmh/3.6,still=this.reduceMotion.matches;
       // A short preview represents steering into the bend. Cornering force is
       // measured under the car, not at the chase camera or the preview point.
-      const steer=Math.atan(wheelbase*curvature(metres+2+.28*v))*steeringRatio*180/Math.PI;
-      this.steer=max(-16,min(16,steer));
-      this.lateralG=v*v*curvature(metres)/9.81;
-      this.heave=suspension(metres,v);
+      if(!mirror){
+        const steer=Math.atan(wheelbase*curvature(metres+2+.28*v))*steeringRatio*180/Math.PI;
+        this.steer=max(-16,min(16,steer));
+        this.lateralG=v*v*curvature(metres)/9.81;
+        this.heave=suspension(metres,v);
+      }
       // The follow camera moves further back in portrait to keep the car in frame.
       const gap=chase?max(6.2,4.2*H/W,2.54*.74*W/(H*(H<550?.402:.48))):0;
       const s=metres-gap, x0=lateral(s), y0=height(s);
-      const heading=derivative(track,s+8), grade=derivative(height,s+7);
-      const bounce=still?0:this.heave*(chase?.005:.021);
-      const eye=(chase?2.54:inside?1.39:.72)+bounce;
-      const f=inside?min(H*1.96,max(W*.68,H*.868)):max(W*(chase?.74:.79),H*.88);
-      const horizon=H*(inside?.535:chase?.405:.454)+f*(grade*.42+bounce*.07);
-      const centre=W*(inside&&W/H>1.32?.432:.5);
-      const lane=offset(s)-(inside?.34:0);
+      const heading=direction*derivative(track,mirror?s:s+8);
+      const grade=direction*derivative(height,mirror?s:s+7);
+      const bounce=still?0:mirror?suspension(metres,v)*.011:this.heave*(chase?.005:.021);
+      const eye=(wing?1.08:mirror?1.43:chase?2.54:inside?1.39:.72)+bounce;
+      const f=mirror?W*(wing?1.06:.83):inside?min(H*1.96,max(W*.68,H*.868)):max(W*(chase?.74:.79),H*.88);
+      const horizon=H*(mirror?.445:inside?(driverX==null?.535:.395):chase?.405:.454)+f*(grade*.42+bounce*.07);
+      const centre=W*(wing?.81:inside?(driverX??(W/H>1.32?.432:.5)):.5);
+      const lane=offset(s)-(wing?1.04:inside?.34:0);
       const project=d=>{
-        const scale=f/d,at=d+s;
+        const scale=f/d,at=s+direction*d;
         const x=centre+scale*(lateral(at)-x0-lane-heading*d);
         const y=horizon+scale*(eye+y0-height(at)+grade*d);
         return {x,y,scale};
       };
-      const skyH=max(horizon/.842,W*.435),skyW=skyH*3;
-      const skyX=max(W-skyW,min(0,W*.328-skyW*.242-heading*min(f*.63,W*.39))),skyY=horizon-skyH*.86;
+      // The opposite mountain ridge is on the cool side of the panorama.
+      const skyH=max(horizon/.842,W*(mirror?.64:driverX!=null?.345:.435)),skyW=skyH*3;
+      const skyX=mirror?max(W-skyW,min(-skyW*.345,W*.5-skyW*.678-heading*W*.24)):
+        max(W-skyW,min(0,W*.328-skyW*.242-heading*min(f*.63,W*.39)));
+      const skyY=mirror?horizon-skyH*.65-H*.23:horizon-skyH*.86;
       const sunX=skyX+skyW*.242,sunY=skyY+skyH*.562;
-      this.sun=clamp01(sunX/W);
+      if(!mirror)this.sun=clamp01(sunX/W);
       ctx.drawImage(this.sky,skyX,skyY,skyW,skyH);
-      const start=project(420);
+      const terrain=mirror?195:420,range=mirror?145:330;
+      const start=project(terrain);
       // Distant earth and shoulder. Use perspective-correct strips over the
       // curved road profile. Grade changes naturally hide the far side of a crest.
       const ground=ctx.createLinearGradient(0,start.y-2,0,H);
@@ -238,11 +256,11 @@ window.MountainRoad=(()=>{
       let far=start;
       const edges=[];
       const tile=this.tile;
-      for(let z=420;z>.2;){
-        const step=min(5,max(.0005,z*z*1.35/(eye*f)));
+      for(let z=terrain;z>.2;){
+        const step=min(5,max(.0005,z*z*(mirror?1.9:1.35)/(eye*f)));
         const nearD=max(.18,z-step),near=project(nearD);
         if(near.y>far.y){
-          const t=frac(-(s+z)/24)*tile.height;
+          const t=frac(-(mirror?s-nearD:s+z)/24)*tile.height;
           const sh=min(tile.height-t,max(.45,step*tile.height/24));
           const dy=near.y-far.y;
           const scale=(near.scale+far.scale)*.5, w=48*scale;
@@ -279,14 +297,17 @@ window.MountainRoad=(()=>{
       let shade=0;
       const carX=offset(metres);
       ctx.save();
-      for(let k=floor((s+330)/100);k>=floor(s/100);k--){
+      const lastSector=floor((s+(mirror?20:0))/100);
+      for(let k=floor((s+direction*range)/100);direction*(k-lastSector)>=0;k-=direction){
         const {items,shadows}=this.sector(k);
         for(const mark of shadows){
-          const d=mark.s-s;
+          const d=direction*(mark.s-s);
           if(d>110||d< -mark.rz)continue;
           // Blend overlapping penumbrae instead of switching sunlight on/off.
-          const q=clamp01(1-((mark.x-carX)/mark.rx)**2-((mark.s-metres)/mark.rz)**2);
-          shade+=q*(1-shade);
+          if(!mirror){
+            const q=clamp01(1-((mark.x-carX)/mark.rx)**2-((mark.s-metres)/mark.rz)**2);
+            shade+=q*(1-shade);
+          }
           if(d+mark.rz<.8)continue;
           const near=project(max(.8,d-mark.rz)),far=project(d+mark.rz);
           if(far.y>H||near.y<=far.y)continue;
@@ -294,9 +315,10 @@ window.MountainRoad=(()=>{
           ctx.globalAlpha=.32*clamp01((110-d)/25);
           imageAt(this.shadow,p.x+p.scale*mark.x,near.y,2*mark.rx*p.scale,near.y-far.y);
         }
-        for(const it of items){
-          const d=it.s-s;
-          if(d<=.55||d>=330||(it.type>=4&&it.type<=5&&d>90))continue;
+        // Walk the sorted sector backwards in mirrors, still far to near.
+        for(let i=mirror?items.length-1:0;i>=0&&i<items.length;i+=direction){
+          const it=items[i],d=direction*(it.s-s);
+          if(d<=.55||d>=range||(it.type>=4&&it.type<=5&&d>(mirror?42:90)))continue;
           const p=project(d), x=p.x+p.scale*it.x;
           if((x<0||x>W)&&it.type!==7&&it.type!==8&&
              (it.type>=6||x+p.scale*it.h<0||x-p.scale*it.h>W))continue;
@@ -304,21 +326,23 @@ window.MountainRoad=(()=>{
         }
       }
       ctx.restore();
-      this.shade=shade;
-      const shine=ctx.createRadialGradient(sunX,horizon,0,sunX,horizon,W*.47);
-      shine.addColorStop(0,'#ffd5a155');shine.addColorStop(1,'#fcab5d00');
-      ctx.fillStyle=shine;ctx.fillRect(0,0,W,H);
+      if(!mirror){
+        this.shade=shade;
+        const shine=ctx.createRadialGradient(sunX,horizon,0,sunX,horizon,W*.47);
+        shine.addColorStop(0,'#ffd5a155');shine.addColorStop(1,'#fcab5d00');
+        ctx.fillStyle=shine;ctx.fillRect(0,0,W,H);
+      }
       const veil=ctx.createLinearGradient(0,horizon-14,0,horizon+f*.073);
       veil.addColorStop(0,'#ebc89800');veil.addColorStop(.18,'#f5d3a970');veil.addColorStop(1,'#fcbd6b00');
       ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
       // Reflectors, split-rail fencing, utility poles and roadside signs.
       for(const {it,d,p,x} of list){
         const a=p.scale,h=it.h*a,y=p.y;
-        ctx.globalAlpha=min(1,(330-d)/67)*max(.29,1-d/346);
+        ctx.globalAlpha=min(1,(range-d)/(mirror?37:67))*max(.29,1-d/(range+16));
         if(it.type<=5){
           const chain=this.plants[it.type], source=pick(chain,h);
           const w=h*(source.width/source.height)*(.94+random(it.s)*.25);
-          if(it.type>=4)ctx.globalAlpha*=min(1,(90-d)*.055);
+          if(it.type>=4)ctx.globalAlpha*=min(1,((mirror?42:90)-d)*.055);
           if(d<64&&it.type<5){
             ctx.globalAlpha*=.48;
             imageAt(this.shadow,x,y+h*.021,w*.96,h*.05);ctx.globalAlpha/=.48;
@@ -328,7 +352,7 @@ window.MountainRoad=(()=>{
           const w=max(1,.11*a);
           ctx.fillStyle='#372b21';ctx.fillRect(x-w*.5,y-h,w,h);
           ctx.fillStyle='#e4d6b8';ctx.fillRect(x-w*.5,y-h*.65,w*.78,h*.65);
-          ctx.fillStyle=it.x>0?'#ffba67':'#ebebcb';ctx.fillRect(x-w*.38,y-h*.93,w*.72,h*.145);
+          ctx.fillStyle=direction*it.x>0?'#ffba67':'#ebebcb';ctx.fillRect(x-w*.38,y-h*.93,w*.72,h*.145);
         }else if(it.type===7||it.type===8){
           const pole=it.type===7;
           const other=project(d+(pole?40:10)),x2=other.x+other.scale*it.x;
@@ -341,7 +365,7 @@ window.MountainRoad=(()=>{
             for(const off of [-.76,.76]){
               ctx.fillRect(x+a*(off-.05),y-h+.08*a,.1*a,.2*a);
               const coords=[];
-              for(let u=0;u<=1.001;u+=.1){
+              for(let u=0;u<=1.001;u+=mirror?.25:.1){
                 const e=project(d+40*u);
                 coords.push(e.x+(it.x+off)*e.scale,e.y-e.scale*(it.h-.1-2.9*u*(1-u)));
               }
@@ -352,6 +376,15 @@ window.MountainRoad=(()=>{
           }
         }else{
           const big=it.type===9,km=it.type===10;
+          const sh=(big?1.16:km?.65:.75)*a;
+          if(mirror){
+            // The sign just passed presents its dull aluminium back.
+            const sw=sh*(big?620/228:km?158/206:150/190);
+            ctx.fillStyle='#473d32';
+            for(const off of big?[-.35,.35]:[0])ctx.fillRect(x+sw*off-.05*a,y-h+sh*.8,.1*a,h-.8*sh);
+            ctx.fillStyle='#706e63';ctx.fillRect(x-sw*.5,y-h,sw,sh);
+            continue;
+          }
           let sign;
           if(big)sign=this.destinations[abs(round((it.s-70)/800))%this.destinations.length];
           else if(km){
@@ -359,7 +392,6 @@ window.MountainRoad=(()=>{
             if(!this.kmPosts.has(n))this.kmPosts.set(n,makeSign('km',String(n),true));
             sign=this.kmPosts.get(n);
           }else sign=this.chevron;
-          const sh=(big?1.16:km?.65:.75)*a;
           if(big||km)sign=pick(sign,sh);
           const sw=sh*sign.width/sign.height;
           ctx.fillStyle='#51473f';
@@ -371,6 +403,27 @@ window.MountainRoad=(()=>{
         }
       }
       ctx.globalAlpha=1;
+      if(mirror){
+        if(wing){
+          // The outer mirror sees the painted shoulder of the left rear
+          // quarter panel on its inside edge, below the chrome window trim.
+          const trim=ctx.createLinearGradient(0,H*.52,0,H);
+          trim.addColorStop(0,'#69251c');trim.addColorStop(.24,'#ac3725');
+          trim.addColorStop(.42,'#772116');trim.addColorStop(1,'#260e0c');
+          const y=H*.545;
+          ctx.beginPath();ctx.moveTo(W*.894,y);
+          ctx.quadraticCurveTo(W*.883,H*.63,W*.923,H);
+          ctx.lineTo(W,H);ctx.lineTo(W,H*.54);ctx.closePath();
+          ctx.fillStyle=trim;ctx.fill();
+          // Retain the reflected sky, dimmed by the rear quarter glass.
+          path('#17212ace',[W*.907,y,W,H*.07,W,H*.7,W*.895,H*.57],true);
+          path('#211916',[W*.893,y,W*.9,H*.516,W,H*.07],false,max(1.8,W*.02));
+          path('#cbbd9c',[W*.895,y,W*.898,H*.515,W,H*.05],false,max(.8,W*.006));
+          path('#e7c197',[W*.894,H*.566,W*.926,H*.61,W,H*.707],false,max(.9,W*.008));
+          path('#ec795a',[W*.902,H*.60,W,H*.757],false,max(.55,W*.004));
+        }
+        return;
+      }
       // The follow camera is locked to the rear axle. Body height and roll
       // respond to the road while a separate contact shadow stays on the tyres.
       if(chase){
