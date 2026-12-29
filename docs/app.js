@@ -57,7 +57,7 @@ function navigate() {
       window.scrollTo({top: 0, behavior: 'instant'});
       $('#reader-title').focus({preventScroll: true});
     }
-    if (anchor && /^(part-\d+|article-start|article-opening)$/.test(anchor)) goAnchor(anchor);
+    if (anchor && /^(part-\d+|article-start|article-opening|setup-[a-z][a-z0-9-]*)$/.test(anchor)) goAnchor(anchor);
   } else if (changed) {
     renderBrowse(pageId);
     window.scrollTo({top: 0, behavior: 'instant'});

@@ -232,6 +232,9 @@
 .nest-instructions {padding:0 0 18px 36px; font-size:15px; text-wrap:pretty}
 .nest-instructions p {margin:0}
 .nest-instructions p + p {margin-top:10px}
+.nest-instructions .nest-check {border-left:2px solid var(--accent-border); padding-left:12px; font-size:14px}
+.nest-check strong {color:var(--text); margin-right:4px}
+.nest-steps details {scroll-margin-top:18px}
 .nest-resources {display:flex; flex-wrap:wrap; gap:0 20px; margin-top:6px}
 .nest-resources a {display:inline-flex; gap:5px; align-items:center; min-height:40px; color:var(--accent); font-size:14px}
 .nest-resources a:hover,.nest-steps .project-step-tools button:hover {text-decoration:underline; text-underline-offset:4px}

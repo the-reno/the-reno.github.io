@@ -22,8 +22,10 @@ function validateProjectBlock(block) {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 30 || !block.items.every(item => projectText(item.title) && projectText(item.summary) && strings(item.actions) && projectText(item.check) && picture(item) && projectText(item.manual) && Number.isInteger(item.manualPage) && item.manualPage >= 1 && item.manualPage <= 27 && (item.cuts === undefined || strings(item.cuts)))) throw new Error('Invalid project steps');
   } else if (block.type === 'nest-setup') {
     if (!projectText(block.intro) || !Array.isArray(block.items) || !block.items.length || block.items.length > 20 ||
-        !block.items.every(item => item && projectText(item.title) && strings(item.actions) &&
-          (item.links === undefined || links(item.links)))) throw new Error('Invalid Nest setup guide');
+        !block.items.every(item => item && projectText(item.id) && /^[a-z][a-z0-9-]*$/.test(item.id) &&
+          projectText(item.title) && strings(item.actions) && projectText(item.check) &&
+          (item.links === undefined || links(item.links))) ||
+        new Set(block.items.map(item => item.id)).size !== block.items.length) throw new Error('Invalid Nest setup guide');
   } else if (block.type === 'project-gallery') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 8 || !block.items.every(item => picture(item) && projectText(item.title))) throw new Error('Invalid project drawings');
   } else if (block.type === 'project-links') {
@@ -128,10 +130,13 @@ function nestSetupMarkup(block) {
   const steps = block.items.map((item, index) => {
     const links = (item.links || []).map(link =>
       `<a href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ${arrow}</a>`).join('');
-    return `<details class="project-step"${index ? '' : ' open'}>
+    return `<details class="project-step" id="setup-${esc(item.id)}"${index ? '' : ' open'}>
       <summary><span class="project-step-number">${String(index + 1).padStart(2, '0')}</span>
         <strong>${esc(item.title)}</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions">${item.actions.map(text => `<p>${esc(text)}</p>`).join('')}${links ? `<div class="nest-resources">${links}</div>` : ''}</div>
+      <div class="nest-instructions">
+        ${item.actions.map(text => `<p>${esc(text)}</p>`).join('')}
+        <p class="nest-check"><strong>Check</strong> ${esc(item.check)}</p>${links ? `<div class="nest-resources">${links}</div>` : ''}
+      </div>
     </details>`;
   }).join('');
   return `<div class="nest-intro">

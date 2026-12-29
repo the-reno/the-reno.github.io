@@ -50,83 +50,156 @@
       "blocks": [
         {
           "type": "nest-setup",
-          "intro": "I used my Ring cameras, a Google account and a domain I manage. The recorder runs on Google Cloud. I keep its code and installer private.",
+          "intro": "I use Google to sign in to my dashboard and Ring to connect my cameras. The recorder runs on Google Cloud. I keep its code and installer private.",
           "items": [
             {
-              "title": "Set up a Google Cloud account",
+              "id": "google-account",
+              "title": "Create or choose a Google Account",
               "actions": [
-                "Open the Cloud Console and sign in with your Google account. If you use Gmail, you already have one.",
-                "On your first visit, select your country and review the terms. Google may ask you to verify your identity and add a payment method."
+                "Already use Gmail or Google Workspace? Sign in with the account you want to own the dashboard.",
+                "For a new account, choose Create a Google Account and select personal use. Enter your name and birthday, choose a Gmail address and set a password. Complete any verification Google requests.",
+                "Add a recovery email or phone number. Under Security, turn on 2-Step Verification."
               ],
+              "check": "Open your Google profile and confirm the primary email address. You’ll use it again when you set up the owner.",
               "links": [
                 {"label": "Create a Google Account", "href": "https://accounts.google.com/signup"},
-                {"label": "Open Cloud Console", "href": "https://console.cloud.google.com/"}
+                {"label": "Google profile", "href": "https://myaccount.google.com/personal-info"},
+                {"label": "2-Step Verification", "href": "https://myaccount.google.com/signinoptions/two-step-verification"}
               ]
             },
             {
+              "id": "ring-camera",
+              "title": "Connect the camera to the Ring app",
+              "actions": [
+                "If Live View already works in the Ring app, skip pairing. For a new camera, charge the battery or connect power. On your phone, open the Ring app and create a Ring account or sign in.",
+                "Tap Set Up a Device and scan the camera’s QR code. Choose a location and name the camera. Press the setup button when the app asks.",
+                "Keep your phone near the camera. Join the temporary Ring network if prompted, then choose your home Wi-Fi and enter its password."
+              ],
+              "check": "Tap the camera in the Ring app. Open Live View, confirm the picture, then close the stream.",
+              "links": [
+                {"label": "Get the Ring app", "href": "https://ring.com/app"},
+                {"label": "Ring camera setup guide", "href": "https://ring.com/support/articles/8wx60/security-camera-setup-guide"}
+              ]
+            },
+            {
+              "id": "cloud-billing",
+              "title": "Set up Google Cloud billing",
+              "actions": [
+                "Sign in to the Google Cloud Console with the account from step 1. On your first visit, select your country and review the terms.",
+                "Open Billing → Manage billing accounts. Choose an existing account or create one. If Google asks for a payments profile, select the correct country and account type, enter your billing details and verify your payment method.",
+                "Check the credits available to your billing account. The credits I use depend on my plan."
+              ],
+              "check": "The billing account is active and you can see it in the console.",
+              "links": [
+                {"label": "Open Cloud Console", "href": "https://console.cloud.google.com/"},
+                {"label": "Billing accounts", "href": "https://console.cloud.google.com/billing"}
+              ]
+            },
+            {
+              "id": "project",
               "title": "Create a project and set a budget",
               "actions": [
-                "Open the project selector at the top of the console. Choose New project, give it a name and save the project ID. In Billing, link a billing account and check which credits apply.",
-                "Under Budgets & alerts, select the new project and set a monthly alert. The alert warns you about spending. It won’t stop charges."
+                "Open the project selector, choose New project, give the project a name and select Create. Save the project ID.",
+                "In Billing, link the project to your billing account. Under Budgets & alerts, select this project and set a monthly alert. A budget warning won’t stop charges."
               ],
+              "check": "The project ID matches the one you selected for billing and the budget.",
               "links": [
                 {"label": "New project", "href": "https://console.cloud.google.com/projectcreate"},
-                {"label": "Billing", "href": "https://console.cloud.google.com/billing"}
+                {"label": "Budgets & alerts", "href": "https://console.cloud.google.com/billing/budgets"}
               ]
             },
             {
+              "id": "server",
               "title": "Create the server",
               "actions": [
-                "In the new project, open Compute Engine → VM instances. Enable the API if prompted and choose Create instance.",
-                "I used an e2-micro virtual machine in Oregon with Ubuntu 24.04 LTS, a 30 GB standard disk and an external IPv4 address. Review the estimate before clicking Create. The disk, IP address, server and network traffic can all incur charges.",
-                "Allow public web traffic only on ports 80 and 443. I used Google’s Identity-Aware Proxy for private admin access. Once the server is running, copy its external IP address."
+                "Open Compute Engine → VM instances in the new project. Enable the API if prompted and choose Create instance.",
+                "I used an e2-micro virtual machine in Oregon with Ubuntu 24.04 LTS, a 30 GB standard disk and an external IPv4 address. Review the estimate before clicking Create. The server, disk, IP address and network traffic can all incur charges.",
+                "Allow public web traffic only on ports 80 and 443. I used Google’s Identity-Aware Proxy for private admin access."
               ],
+              "check": "The instance shows Running. Copy its external IPv4 address for the next step.",
               "links": [
                 {"label": "VM instances", "href": "https://console.cloud.google.com/compute/instances"},
                 {"label": "Free Tier limits", "href": "https://docs.cloud.google.com/free/docs/free-cloud-features#compute"}
               ]
             },
             {
+              "id": "domain",
               "title": "Give the dashboard a web address",
               "actions": [
-                "Open DNS settings at your domain provider and add an A record. For Host, enter an unused subdomain. For Value, paste the server’s external IPv4 address. Save the record and leave the others alone.",
-                "Wait for the new name to resolve to that address. I used an ephemeral IP, so I check it again if I stop and restart the server."
-              ]
-            },
-            {
-              "title": "Set up Google sign-in",
-              "actions": [
-                "In Google Auth Platform, select the same project. Set up the consent screen and choose External for personal Gmail accounts. Add any required test users under Audience.",
-                "Under Clients, create a Web application. Add the dashboard’s HTTPS address to Authorized JavaScript origins, with no path or trailing slash. Copy the public client ID. Keep the client secret private."
+                "At your domain provider, open DNS settings and add an A record. For Host, choose an unused subdomain. For Value, paste the server’s external IPv4 address. Leave the other records alone.",
+                "I used an ephemeral IP, so I check the address again after stopping and restarting the server."
               ],
+              "check": "Look up the new address in Google Public DNS. Its A record should match your server’s IPv4 address.",
               "links": [
-                {"label": "Google Auth Platform", "href": "https://console.cloud.google.com/auth/overview"}
+                {"label": "Google Public DNS", "href": "https://dns.google/"}
               ]
             },
             {
-              "title": "Install the recorder and check access",
+              "id": "google-sign-in",
+              "title": "Set up Google sign-in for the dashboard",
               "actions": [
-                "I used Cloud Shell to install my Python recorder on the server. I entered the public client ID and my Google email as the owner, then set the recorder to start whenever the server boots.",
-                "I used Caddy to manage HTTPS and kept the app’s own port private. Before linking Ring, I checked that a private browser window showed only the sign-in screen and that requests for clips required a login."
+                "Select the same project in Google Auth Platform. Set the app name and contact email. Choose External for personal Gmail accounts. If the app is in testing, add the owner and any required test users under Audience.",
+                "Open Clients → Create client and select Web application. Under Authorized JavaScript origins, enter the dashboard’s HTTPS address without a path or trailing slash.",
+                "Save the client and copy only its public client ID. Keep the client secret private."
               ],
+              "check": "The saved origin matches your dashboard address and the client ID ends in .apps.googleusercontent.com.",
+              "links": [
+                {"label": "Google Auth Platform", "href": "https://console.cloud.google.com/auth/overview"},
+                {"label": "OAuth clients", "href": "https://console.cloud.google.com/auth/clients"}
+              ]
+            },
+            {
+              "id": "recorder",
+              "title": "Install the recorder and sign in as owner",
+              "actions": [
+                "I used Cloud Shell and my private installer to put the Python recorder on the server. I supplied the public client ID and the primary Google email from step 1, then configured the recorder to start whenever the server boots.",
+                "I used Caddy for HTTPS and kept the recorder’s own port private. Before linking Ring, I opened the dashboard in a private browser window and checked that visitors could only see the sign-in page."
+              ],
+              "check": "On your own HTTPS dashboard, choose Sign in with Google. The owner account should reach Connect to Ring on first use.",
               "links": [
                 {"label": "Cloud Shell", "href": "https://shell.cloud.google.com/"}
               ]
             },
             {
-              "title": "Connect Ring and set up recording",
+              "id": "connect-ring",
+              "title": "Connect Ring to Ronu Nest",
               "actions": [
-                "Check Live View in the Ring app first. In Ronu Nest, sign in as the owner, select Connect to Ring and complete Ring verification privately.",
-                "For automatic clips without the camera’s motion sensor, turn on Motion recording. Open Settings → Recordings and snapshots, choose a snapshot interval and sensitivity, then save. Ronu Nest compares consecutive images. Shorter intervals use more battery and longer ones can miss brief movements.",
-                "Ring alerts and the Record now button can also start a clip. Under Settings → Storage, I set the server to keep clips for seven days."
-              ]
+                "Use only your own trusted dashboard. This unofficial integration sends your Ring login to your server, which stores a token to keep recording while you’re away.",
+                "On Connect to Ring, enter the email and password for the Ring account that shows your cameras. Tap Continue.",
+                "If prompted, enter the latest code from your text messages or authenticator app and tap Verify code. If you can’t find it, open Control Center → Account Verification in the Ring app and look for the option to generate a code.",
+                "Motion recording starts when the cameras connect. Pause it on any camera you don’t want to record."
+              ],
+              "check": "After Ring connected appears, match the camera names with the Ring app. Select one camera and tap Live view."
             },
             {
-              "title": "Test recording and share access",
+              "id": "recording",
+              "title": "Choose when to record",
               "actions": [
-                "Tap Record now and play the saved clip in Timeline. Then shut down the computer. To test visual detection, wait for a reference image and leave a large object in view for two snapshot intervals.",
-                "On your phone, check Motion test for the trigger and play the new clip. Under Settings → Users and permissions, grant each guest only the access they need. A Viewer can watch live. An Operator with history can also record and review clips."
-              ]
+                "Close Live view. Tap Record now for a manual clip. For automatic clips, turn on Motion recording for the camera and check Settings → Recording schedules.",
+                "To detect changes without the camera’s motion sensor, open Settings → Recordings and snapshots. Choose a snapshot frequency and sensitivity, then tap Save settings. Short intervals use more battery. Long intervals can miss brief movements.",
+                "To use Ring alerts alone, leave scheduled snapshots off. Under Settings → Storage, I keep clips on the server disk for seven days."
+              ],
+              "check": "Reopen the settings for that camera and confirm the clip length, snapshot interval and schedule."
+            },
+            {
+              "id": "test",
+              "title": "Test with the computer off",
+              "actions": [
+                "Play the manual clip in Timeline. Shut down the computer and keep the camera, router and cloud server on.",
+                "For visual detection, wait for a reference snapshot, then leave a large object in view for two snapshot intervals. If you chose Ring alerts, walk past the camera instead.",
+                "On your phone, open Motion test and look for Nest sensor or Ring alert. Play the new clip in Timeline → Motion."
+              ],
+              "check": "The video shows the change you made, with the correct camera name and time."
+            },
+            {
+              "id": "family",
+              "title": "Give family members their own access",
+              "actions": [
+                "Open Settings → Users and permissions → Grant access. Enter the guest’s primary Gmail or Google Workspace address and choose Google under Sign in with.",
+                "All roles cover every camera. Viewer allows live viewing. Operator adds manual recording. Operator with history also allows playback of saved clips.",
+                "Choose a role, tap Save permission and send only the dashboard address. Each person signs in with their own Google account."
+              ],
+              "check": "Ask the guest to sign in and confirm that only the controls for their role appear."
             }
           ]
         }

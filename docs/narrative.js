@@ -11,6 +11,7 @@ function stopArticle() {
 function goAnchor(id) {
   const target = document.getElementById(id);
   if (target && !target.closest('[hidden]')) {
+    if (target.matches('.nest-steps details')) target.open = true;
     target.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
     pendingAnchor = '';
   } else pendingAnchor = id;

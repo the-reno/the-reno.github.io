@@ -12,7 +12,7 @@
 <meta content="How I built a home monitoring dashboard for three Ring cameras with motion recording, family access and a server on Google Cloud." name="description"/>
 <title>Ronu Nest — Ronu.one</title>
 
-<meta content="index, follow" name="robots"/><link rel="canonical" href="https://ronu.one/topic/ronu-nest/"/><meta content="no-referrer" name="referrer"/><meta content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://ronu-records.rafatreno.workers.dev https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/><link href="/styles.css?v=20260924-live1" rel="stylesheet"/><link href="/main-pages.css?v=20261229-nest1" rel="stylesheet"/><link href="/components.css?v=20261020-directional1" rel="stylesheet"/><link href="/narrative.css?v=20261126-cash-article1" rel="stylesheet"/><link href="/feedback.css?v=20260926-feedback-top1" rel="stylesheet"/><link href="/project.css?v=20261229-nest4" rel="stylesheet"/></head>
+<meta content="index, follow" name="robots"/><link rel="canonical" href="https://ronu.one/topic/ronu-nest/"/><meta content="no-referrer" name="referrer"/><meta content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://ronu-records.rafatreno.workers.dev https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/><link href="/styles.css?v=20260924-live1" rel="stylesheet"/><link href="/main-pages.css?v=20261229-nest1" rel="stylesheet"/><link href="/components.css?v=20261020-directional1" rel="stylesheet"/><link href="/narrative.css?v=20261126-cash-article1" rel="stylesheet"/><link href="/feedback.css?v=20260926-feedback-top1" rel="stylesheet"/><link href="/project.css?v=20261229-nest5" rel="stylesheet"/></head>
 <body data-page-mode="landing">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -29,7 +29,7 @@
 <div class="reading-progress"  id="reading-progress"><span></span></div>
 <main id="main" tabindex="-1">
 <div class="wrap" hidden id="browse-page"><section class="index-hero" id="page-intro" aria-labelledby="page-title"></section><section class="page-collection" id="page-collection" aria-labelledby="collection-title"></section></div>
-<div class="wrap story-reader" data-topic-id="ronu-nest" data-article-version="20261229-2" id="reader-page"><div class="reader-top story-top"><a class="quiet-link" href="/section/maker/"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to Maker</a></div>
+<div class="wrap story-reader" data-topic-id="ronu-nest" data-article-version="20261229-3" id="reader-page"><div class="reader-top story-top"><a class="quiet-link" href="/section/maker/"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to Maker</a></div>
     <article class="story-article project-article" id="article-start" aria-labelledby="reader-title">
       <header class="story-header">
         <p class="story-kicker">Maker / Project</p>
@@ -67,7 +67,7 @@
       </div>
     </div>
   </aside><div class="story-body" id="narrative-content" aria-busy="false"><section class="story-section" id="article-opening" aria-label="Article opening"><p>I built my own home monitoring system as an alternative to a paid Ring subscription.</p><p>From one dashboard, I can watch live video, set up motion-triggered recording, review clips and share access with my family.</p><p>I wanted to use services I already had and avoid another monthly bill.</p><p>I tried Oracle’s free tier first. There was no server capacity in my region, so I moved the project to Google Cloud.</p><p>The system now runs around the clock and stores recordings on the server. I sign in on my phone with my Google account.</p><p class="story-highlight">With three cameras and moderate use of motion recording, the <strong>US$10 in monthly Google AI Pro credits</strong> cover my operating costs.</p></section><section class="story-section" id="part-1" aria-labelledby="story-heading-1"><header class="story-section-head"><h2 id="story-heading-1">How I set it up</h2></header><div class="nest-intro">
-    <p>I used my Ring cameras, a Google account and a domain I manage. The recorder runs on Google Cloud. I keep its code and installer private.</p>
+    <p>I use Google to sign in to my dashboard and Ring to connect my cameras. The recorder runs on Google Cloud. I keep its code and installer private.</p>
     <figure class="project-figure nest-workflow">
       <a href="/assets/ronu-nest/workflow.webp?v=2" target="_blank" rel="noopener">
         <img src="/assets/ronu-nest/workflow.webp?v=2" width="2172" height="724" loading="lazy" decoding="async" alt="Images from the Ring camera reach Ronu Nest through the Ring service.">
@@ -75,39 +75,91 @@
     </figure>
   </div>
   <div class="project-steps nest-steps">
-    <div class="project-step-tools"><span>8 steps</span><button type="button" data-project-expand hidden>Expand all steps</button></div>
-    <details class="project-step" open>
+    <div class="project-step-tools"><span>12 steps</span><button type="button" data-project-expand hidden>Expand all steps</button></div>
+    <details class="project-step" id="setup-google-account" open>
       <summary><span class="project-step-number">01</span>
-        <strong>Set up a Google Cloud account</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>Open the Cloud Console and sign in with your Google account. If you use Gmail, you already have one.</p><p>On your first visit, select your country and review the terms. Google may ask you to verify your identity and add a payment method.</p><div class="nest-resources"><a href="https://accounts.google.com/signup" target="_blank" rel="noopener noreferrer">Create a Google Account <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Open Cloud Console <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div>
-    </details><details class="project-step">
+        <strong>Create or choose a Google Account</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Already use Gmail or Google Workspace? Sign in with the account you want to own the dashboard.</p><p>For a new account, choose Create a Google Account and select personal use. Enter your name and birthday, choose a Gmail address and set a password. Complete any verification Google requests.</p><p>Add a recovery email or phone number. Under Security, turn on 2-Step Verification.</p>
+        <p class="nest-check"><strong>Check</strong> Open your Google profile and confirm the primary email address. You’ll use it again when you set up the owner.</p><div class="nest-resources"><a href="https://accounts.google.com/signup" target="_blank" rel="noopener noreferrer">Create a Google Account <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">Google profile <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://myaccount.google.com/signinoptions/two-step-verification" target="_blank" rel="noopener noreferrer">2-Step Verification <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-ring-camera">
       <summary><span class="project-step-number">02</span>
-        <strong>Create a project and set a budget</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>Open the project selector at the top of the console. Choose New project, give it a name and save the project ID. In Billing, link a billing account and check which credits apply.</p><p>Under Budgets &amp; alerts, select the new project and set a monthly alert. The alert warns you about spending. It won’t stop charges.</p><div class="nest-resources"><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">New project <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener noreferrer">Billing <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div>
-    </details><details class="project-step">
+        <strong>Connect the camera to the Ring app</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>If Live View already works in the Ring app, skip pairing. For a new camera, charge the battery or connect power. On your phone, open the Ring app and create a Ring account or sign in.</p><p>Tap Set Up a Device and scan the camera’s QR code. Choose a location and name the camera. Press the setup button when the app asks.</p><p>Keep your phone near the camera. Join the temporary Ring network if prompted, then choose your home Wi-Fi and enter its password.</p>
+        <p class="nest-check"><strong>Check</strong> Tap the camera in the Ring app. Open Live View, confirm the picture, then close the stream.</p><div class="nest-resources"><a href="https://ring.com/app" target="_blank" rel="noopener noreferrer">Get the Ring app <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://ring.com/support/articles/8wx60/security-camera-setup-guide" target="_blank" rel="noopener noreferrer">Ring camera setup guide <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-cloud-billing">
       <summary><span class="project-step-number">03</span>
-        <strong>Create the server</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>In the new project, open Compute Engine → VM instances. Enable the API if prompted and choose Create instance.</p><p>I used an e2-micro virtual machine in Oregon with Ubuntu 24.04 LTS, a 30 GB standard disk and an external IPv4 address. Review the estimate before clicking Create. The disk, IP address, server and network traffic can all incur charges.</p><p>Allow public web traffic only on ports 80 and 443. I used Google’s Identity-Aware Proxy for private admin access. Once the server is running, copy its external IP address.</p><div class="nest-resources"><a href="https://console.cloud.google.com/compute/instances" target="_blank" rel="noopener noreferrer">VM instances <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://docs.cloud.google.com/free/docs/free-cloud-features#compute" target="_blank" rel="noopener noreferrer">Free Tier limits <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div>
-    </details><details class="project-step">
+        <strong>Set up Google Cloud billing</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Sign in to the Google Cloud Console with the account from step 1. On your first visit, select your country and review the terms.</p><p>Open Billing → Manage billing accounts. Choose an existing account or create one. If Google asks for a payments profile, select the correct country and account type, enter your billing details and verify your payment method.</p><p>Check the credits available to your billing account. The credits I use depend on my plan.</p>
+        <p class="nest-check"><strong>Check</strong> The billing account is active and you can see it in the console.</p><div class="nest-resources"><a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Open Cloud Console <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener noreferrer">Billing accounts <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-project">
       <summary><span class="project-step-number">04</span>
-        <strong>Give the dashboard a web address</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>Open DNS settings at your domain provider and add an A record. For Host, enter an unused subdomain. For Value, paste the server’s external IPv4 address. Save the record and leave the others alone.</p><p>Wait for the new name to resolve to that address. I used an ephemeral IP, so I check it again if I stop and restart the server.</p></div>
-    </details><details class="project-step">
+        <strong>Create a project and set a budget</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Open the project selector, choose New project, give the project a name and select Create. Save the project ID.</p><p>In Billing, link the project to your billing account. Under Budgets &amp; alerts, select this project and set a monthly alert. A budget warning won’t stop charges.</p>
+        <p class="nest-check"><strong>Check</strong> The project ID matches the one you selected for billing and the budget.</p><div class="nest-resources"><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">New project <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://console.cloud.google.com/billing/budgets" target="_blank" rel="noopener noreferrer">Budgets &amp; alerts <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-server">
       <summary><span class="project-step-number">05</span>
-        <strong>Set up Google sign-in</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>In Google Auth Platform, select the same project. Set up the consent screen and choose External for personal Gmail accounts. Add any required test users under Audience.</p><p>Under Clients, create a Web application. Add the dashboard’s HTTPS address to Authorized JavaScript origins, with no path or trailing slash. Copy the public client ID. Keep the client secret private.</p><div class="nest-resources"><a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div>
-    </details><details class="project-step">
+        <strong>Create the server</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Open Compute Engine → VM instances in the new project. Enable the API if prompted and choose Create instance.</p><p>I used an e2-micro virtual machine in Oregon with Ubuntu 24.04 LTS, a 30 GB standard disk and an external IPv4 address. Review the estimate before clicking Create. The server, disk, IP address and network traffic can all incur charges.</p><p>Allow public web traffic only on ports 80 and 443. I used Google’s Identity-Aware Proxy for private admin access.</p>
+        <p class="nest-check"><strong>Check</strong> The instance shows Running. Copy its external IPv4 address for the next step.</p><div class="nest-resources"><a href="https://console.cloud.google.com/compute/instances" target="_blank" rel="noopener noreferrer">VM instances <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://docs.cloud.google.com/free/docs/free-cloud-features#compute" target="_blank" rel="noopener noreferrer">Free Tier limits <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-domain">
       <summary><span class="project-step-number">06</span>
-        <strong>Install the recorder and check access</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>I used Cloud Shell to install my Python recorder on the server. I entered the public client ID and my Google email as the owner, then set the recorder to start whenever the server boots.</p><p>I used Caddy to manage HTTPS and kept the app’s own port private. Before linking Ring, I checked that a private browser window showed only the sign-in screen and that requests for clips required a login.</p><div class="nest-resources"><a href="https://shell.cloud.google.com/" target="_blank" rel="noopener noreferrer">Cloud Shell <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div>
-    </details><details class="project-step">
+        <strong>Give the dashboard a web address</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>At your domain provider, open DNS settings and add an A record. For Host, choose an unused subdomain. For Value, paste the server’s external IPv4 address. Leave the other records alone.</p><p>I used an ephemeral IP, so I check the address again after stopping and restarting the server.</p>
+        <p class="nest-check"><strong>Check</strong> Look up the new address in Google Public DNS. Its A record should match your server’s IPv4 address.</p><div class="nest-resources"><a href="https://dns.google/" target="_blank" rel="noopener noreferrer">Google Public DNS <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-google-sign-in">
       <summary><span class="project-step-number">07</span>
-        <strong>Connect Ring and set up recording</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>Check Live View in the Ring app first. In Ronu Nest, sign in as the owner, select Connect to Ring and complete Ring verification privately.</p><p>For automatic clips without the camera’s motion sensor, turn on Motion recording. Open Settings → Recordings and snapshots, choose a snapshot interval and sensitivity, then save. Ronu Nest compares consecutive images. Shorter intervals use more battery and longer ones can miss brief movements.</p><p>Ring alerts and the Record now button can also start a clip. Under Settings → Storage, I set the server to keep clips for seven days.</p></div>
-    </details><details class="project-step">
+        <strong>Set up Google sign-in for the dashboard</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Select the same project in Google Auth Platform. Set the app name and contact email. Choose External for personal Gmail accounts. If the app is in testing, add the owner and any required test users under Audience.</p><p>Open Clients → Create client and select Web application. Under Authorized JavaScript origins, enter the dashboard’s HTTPS address without a path or trailing slash.</p><p>Save the client and copy only its public client ID. Keep the client secret private.</p>
+        <p class="nest-check"><strong>Check</strong> The saved origin matches your dashboard address and the client ID ends in .apps.googleusercontent.com.</p><div class="nest-resources"><a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">OAuth clients <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-recorder">
       <summary><span class="project-step-number">08</span>
-        <strong>Test recording and share access</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions"><p>Tap Record now and play the saved clip in Timeline. Then shut down the computer. To test visual detection, wait for a reference image and leave a large object in view for two snapshot intervals.</p><p>On your phone, check Motion test for the trigger and play the new clip. Under Settings → Users and permissions, grant each guest only the access they need. A Viewer can watch live. An Operator with history can also record and review clips.</p></div>
+        <strong>Install the recorder and sign in as owner</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>I used Cloud Shell and my private installer to put the Python recorder on the server. I supplied the public client ID and the primary Google email from step 1, then configured the recorder to start whenever the server boots.</p><p>I used Caddy for HTTPS and kept the recorder’s own port private. Before linking Ring, I opened the dashboard in a private browser window and checked that visitors could only see the sign-in page.</p>
+        <p class="nest-check"><strong>Check</strong> On your own HTTPS dashboard, choose Sign in with Google. The owner account should reach Connect to Ring on first use.</p><div class="nest-resources"><a href="https://shell.cloud.google.com/" target="_blank" rel="noopener noreferrer">Cloud Shell <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </div>
+    </details><details class="project-step" id="setup-connect-ring">
+      <summary><span class="project-step-number">09</span>
+        <strong>Connect Ring to Ronu Nest</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Use only your own trusted dashboard. This unofficial integration sends your Ring login to your server, which stores a token to keep recording while you’re away.</p><p>On Connect to Ring, enter the email and password for the Ring account that shows your cameras. Tap Continue.</p><p>If prompted, enter the latest code from your text messages or authenticator app and tap Verify code. If you can’t find it, open Control Center → Account Verification in the Ring app and look for the option to generate a code.</p><p>Motion recording starts when the cameras connect. Pause it on any camera you don’t want to record.</p>
+        <p class="nest-check"><strong>Check</strong> After Ring connected appears, match the camera names with the Ring app. Select one camera and tap Live view.</p>
+      </div>
+    </details><details class="project-step" id="setup-recording">
+      <summary><span class="project-step-number">10</span>
+        <strong>Choose when to record</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Close Live view. Tap Record now for a manual clip. For automatic clips, turn on Motion recording for the camera and check Settings → Recording schedules.</p><p>To detect changes without the camera’s motion sensor, open Settings → Recordings and snapshots. Choose a snapshot frequency and sensitivity, then tap Save settings. Short intervals use more battery. Long intervals can miss brief movements.</p><p>To use Ring alerts alone, leave scheduled snapshots off. Under Settings → Storage, I keep clips on the server disk for seven days.</p>
+        <p class="nest-check"><strong>Check</strong> Reopen the settings for that camera and confirm the clip length, snapshot interval and schedule.</p>
+      </div>
+    </details><details class="project-step" id="setup-test">
+      <summary><span class="project-step-number">11</span>
+        <strong>Test with the computer off</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Play the manual clip in Timeline. Shut down the computer and keep the camera, router and cloud server on.</p><p>For visual detection, wait for a reference snapshot, then leave a large object in view for two snapshot intervals. If you chose Ring alerts, walk past the camera instead.</p><p>On your phone, open Motion test and look for Nest sensor or Ring alert. Play the new clip in Timeline → Motion.</p>
+        <p class="nest-check"><strong>Check</strong> The video shows the change you made, with the correct camera name and time.</p>
+      </div>
+    </details><details class="project-step" id="setup-family">
+      <summary><span class="project-step-number">12</span>
+        <strong>Give family members their own access</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">
+        <p>Open Settings → Users and permissions → Grant access. Enter the guest’s primary Gmail or Google Workspace address and choose Google under Sign in with.</p><p>All roles cover every camera. Viewer allows live viewing. Operator adds manual recording. Operator with history also allows playback of saved clips.</p><p>Choose a role, tap Save permission and send only the dashboard address. Each person signs in with their own Google account.</p>
+        <p class="nest-check"><strong>Check</strong> Ask the guest to sign in and confirm that only the controls for their role appear.</p>
+      </div>
     </details>
   </div></section></div>
       <nav class="story-bottom" aria-label="Article navigation">
@@ -135,13 +187,13 @@
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.5"></path></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"></path></symbol></defs></svg>
 
 <script defer src="/page-content.js?v=20261229-nest1"></script>
-<script defer src="/content.js?v=20261229-nest4"></script>
+<script defer src="/content.js?v=20261229-nest5"></script>
 <script defer src="/routes.js?v=20260930-paths1"></script>
-<script defer src="/project.js?v=20261229-nest4"></script>
-<script defer src="/narrative.js?v=20261229-nest4"></script>
+<script defer src="/project.js?v=20261229-nest5"></script>
+<script defer src="/narrative.js?v=20261229-nest5"></script>
 <script defer src="/main-pages.js?v=20261229-nest1"></script>
 <script defer src="/carousel.js?v=20261020-images1"></script>
-<script defer src="/app.js?v=20261009-maker1"></script>
+<script defer src="/app.js?v=20261229-nest5"></script>
 <script defer src="/records-config.js?v=20260925-records4"></script>
 <script defer src="/analytics-config.js?v=20260930-ga1"></script>
 <script defer src="/privacy-controls.js?v=20260930-always1"></script>
