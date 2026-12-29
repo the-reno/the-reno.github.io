@@ -11,17 +11,15 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="fascia.jpg" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="panel.jpg" as="image" media="(min-width:721px)">
+<link rel="preload" href="panel.jpg" as="image">
 <link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
-<link rel="stylesheet" href="radio.css?v=91">
-<link rel="stylesheet" href="drive.css?v=81">
-<script defer src="atlas.js?v=56"></script>
-<script defer src="map.js?v=74"></script>
-<script defer src="alpha.js?v=91"></script>
-<script defer src="radio.js?v=91"></script>
-<script defer src="drive-audio.js?v=81"></script>
+<link rel="stylesheet" href="radio.css?v=92">
+<link rel="stylesheet" href="drive.css?v=92">
+<script defer src="alpha.js?v=92"></script>
+<script defer src="radio.js?v=92"></script>
+<script defer src="drive-audio.js?v=92"></script>
 <script defer src="road.js?v=81"></script>
-<script defer src="drive.js?v=91"></script>
+<script defer src="drive.js?v=92"></script>
 </head>
 <body>
 <main>
@@ -29,12 +27,13 @@
   <canvas id="routeCanvas" role="img" aria-label="Simulated drive through the mountains at sunset"></canvas>
  </div>
  <div class="interior" aria-hidden="true"><div id="speedDial"></div></div>
- <button id="driveStart" hidden>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 21M15 3l6 18M12 3v2m0 5v2m0 5v4"/></svg>
-  <span>Start drive</span>
+ <button id="driveStart" title="Turn the key to start the engine" aria-label="Turn the key to start the engine" hidden>
+  <span>Start</span>
+  <b aria-hidden="true"></b>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8A22 22 0 0 1 45 21M40 18l5 4 2-6"/></svg>
  </button>
  <div id="driveTools" hidden role="group" aria-label="Drive controls">
-  <button id="driveExit" title="End drive (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>End drive</button>
+  <button id="driveExit" title="Turn off the engine (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="5"/><path d="M12 12h10v4m-4-4v3"/></svg>Engine off</button>
   <button id="cameraView" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V7.5q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Driver</span><i data-ic="next"></i></button>
   <div id="driveBar">
    <button id="drivePause" aria-label="Pause drive" title="Pause drive (Space)">
@@ -59,26 +58,26 @@
  <section id="dashboard" aria-label="Ronu Radio">
   <div class="console">
    <div id="strip">
-    <button id="power" class="switch" aria-label="Power on"><i data-ic="power"></i><span>On</span></button>
+    <button id="power" class="switch" aria-pressed="false" aria-label="Radio power"><i data-ic="power"></i><span>On / Off</span></button>
     <button id="love" class="switch" aria-label="Add to favorites"><i data-ic="heart"></i><span>Save</span></button>
    </div>
    <div class="face">
-    <div class="knob-block"><button class="knob" id="volume" aria-label="Open Alpha FM player and volume controls" title="Player and volume"><b></b></button><span>Player</span></div>
+    <div class="knob-block"><button class="knob" id="volume" aria-label="Radio power" aria-pressed="false" title="Turn on the radio"><b></b></button><span>Power</span></div>
     <div class="glass">
      <div class="readout">
       <div class="location">
        <button id="station" aria-label="Open Alpha FM player">Alpha FM</button>
-       <div class="address"><button id="pin" title="Locate São Paulo" aria-label="Locate São Paulo on the map"><i data-ic="pin"></i><strong id="city">São Paulo</strong></button></div>
+       <div class="address"><span id="pin"><i data-ic="pin"></i><strong id="city">São Paulo</strong></span></div>
       </div>
       <button id="read" aria-label="Open Alpha FM 101.7"><span id="bandText">FM</span><strong id="number">101.7</strong><small id="unit">MHz</small></button>
       <div class="maker">
-       <button id="home" title="Return to the world map" aria-label="Ronu Radio, world map">Ronu <span>Radio</span></button>
+       <span id="home">Ronu <span>Radio</span></span>
        <div id="status" role="status"><span id="lamp"></span><span id="state">Off</span></div>
       </div>
      </div>
      <div id="scale" aria-hidden="true"><canvas id="dial"></canvas><div id="needle"></div></div>
     </div>
-    <div class="knob-block"><button class="knob" id="tune" aria-label="Reconnect to Alpha FM" title="Reconnect"><b></b></button><span>Reload</span></div>
+    <div class="knob-block"><button class="knob" id="tune" aria-label="Show Alpha FM player and volume controls" title="Show player"><b></b></button><span>Player</span></div>
     <div class="keys">
      <button id="officialAlpha" aria-label="Listen to Alpha FM 101.7" title="Listen to Alpha FM" aria-controls="alphaPanel">
       <span class="key active"><i data-ic="play"></i></span>
@@ -90,30 +89,19 @@
   </div>
  </section>
  <section class="notebook" aria-label="Driver’s notebook">
-  <button id="fold" aria-expanded="true" aria-label="Hide notebook" title="Hide notebook" aria-controls="book"><span>Station map</span><i data-ic="down"></i></button>
+  <button id="fold" aria-expanded="true" aria-label="Hide notebook" title="Hide notebook" aria-controls="book"><span>Driver’s Notes</span><i data-ic="down"></i></button>
   <div id="book">
-  <article class="page atlas-page" aria-label="Station map">
+  <article class="page album" aria-label="São Paulo snapshots, 1976">
    <div class="paper" aria-hidden="true"></div>
-   <div class="atlas-head">
-    <h1><button id="overview" title="World map">Station map</button></h1>
-    <button id="locate" title="Locate São Paulo"><i data-ic="pin"></i>São Paulo</button>
-   </div>
-   <section id="globe" aria-label="Alpha FM in São Paulo, Brazil">
-    <canvas id="world" tabindex="0" aria-label="Interactive map. Use arrow keys to pan, plus and minus to zoom, or select the São Paulo pin."></canvas>
-    <div id="zoom"><button id="plus" aria-label="Zoom in"><i data-ic="plus"></i></button><button id="minus" aria-label="Zoom out"><i data-ic="minus"></i></button><button id="fit" aria-label="World view"><i data-ic="fit"></i></button></div>
-    <svg class="compass" aria-hidden="true" viewBox="0 0 80 88">
-     <g stroke="currentColor" fill="none"><circle cx="40" cy="46" r="23"/><circle cx="40" cy="46" r="20" stroke-dasharray="1 3"/>
-     <path d="m21 27 19 12 19-12-12 19 12 19-19-12-19 12 12-19Z"/>
-     <path fill="#ece1c3" d="m40 14 5 27 26 5-26 5-5 27-5-27-26-5 26-5Z"/>
-     <path fill="currentColor" d="m40 46 5-5 26 5Zm0 0-5 5-26-5Zm0 0 0 32 5-27Z"/>
-     <path fill="#a6371e" d="m40 14-5 27 5 5Z"/></g>
-     <g text-anchor="middle" fill="currentColor" font-size="11" font-family="Type,serif"><text x="40" y="11">N</text><text x="75" y="50">E</text><text x="40" y="87">S</text><text x="4" y="50">W</text></g>
-    </svg>
-   </section>
-   <div class="atlas-foot">
-    <button id="mapStation"><i data-ic="play"></i>Alpha FM · 101.7</button>
-    <span id="coordinates">23°33′ S &nbsp; 46°38′ W</span>
-   </div>
+   <span class="place">São Paulo<br>1976</span>
+   <button class="print" id="rubaiyat" aria-haspopup="dialog" aria-label="Enlarge photo outside Rubaiyat">
+    <img alt="Four friends on the sidewalk outside Rubaiyat in São Paulo" src="rubaiyat.webp" width="1536" height="1024" decoding="async">
+    <span>Rubaiyat</span>
+   </button>
+   <button class="print" id="dinhos" aria-haspopup="dialog" aria-label="Enlarge photo of lunch at Dinho’s">
+    <img alt="The same four friends sharing feijoada at Dinho’s" src="dinhos.webp" width="1536" height="1024" decoding="async">
+    <span>Dinho’s · Feijoada</span>
+   </button>
   </article>
   <article class="page log-page" aria-label="Favorites and notes">
    <div class="paper" aria-hidden="true"></div>
@@ -133,11 +121,19 @@
   </div>
  </section>
 </main>
+<dialog id="snapshot" aria-labelledby="caption">
+ <img id="enlargement" alt="">
+ <div class="print-bottom">
+  <button id="otherPhoto" aria-label="Show the other photo"><i data-ic="next"></i></button>
+  <span id="caption"></span>
+  <button id="closePhoto" aria-label="Close photo" autofocus>×</button>
+ </div>
+</dialog>
 <aside id="alphaPanel" hidden aria-label="Alpha FM player">
  <header>
-  <strong>Alpha FM <span>101.7</span></strong>
+  <strong>Alpha FM <span>101.7 · São Paulo</span></strong>
   <button id="alphaMinimize" title="Minimize player" aria-label="Minimize player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17H20"/></svg></button>
-  <button id="alphaStop" title="Stop and close player" aria-label="Stop and close player"><i data-ic="power"></i></button>
+  <button id="alphaStop" title="Turn off the radio" aria-label="Turn off the radio"><i data-ic="power"></i>Off</button>
  </header>
  <div id="alphaSlot"></div>
  <footer><label><input type="checkbox" id="alphaAuto" checked>Auto reconnect</label><span id="alphaHint" role="status"></span><button id="alphaReload">Reload</button></footer>

@@ -6,7 +6,7 @@
   let scene, sound, running=false, active=false, view=0, speed=0, distance=0, lastTime=0, frameId;
   let desired=2, volume=limit(Number(read('ambience',50)),0,100), previous=volume||50;
   const level=$('ambience'), speedText=$('tripSpeed'), mileage=$('tripDistance');
-  const player=$('roadPlayer'), station=$('rideStation'), cam=$('cameraView');
+  const player=$('roadPlayer'), cam=$('cameraView');
   const speedDial=$('speedDial'), interior=document.querySelector('.interior');
   // Angles at each 20 km/h mark on the photographed instrument.
   const needleDegrees=[139,162,188,214,241,267,295];
@@ -16,15 +16,6 @@
     return needleDegrees[left]+(tick-left)*(needleDegrees[left+1]-needleDegrees[left]);
   }
   let loaded,attempt=0;
-  // All three cameras share the same official player.
-  function syncRadio(){
-    if(!active||!view)return;
-    const button=$('ridePower');
-    button.setAttribute('aria-pressed',String(official.active()));
-    button.setAttribute('aria-label',$('power').getAttribute('aria-label'));
-    button.title=$('state').textContent+' · '+button.getAttribute('aria-label');
-  }
-  const changes=new MutationObserver(syncRadio);
   function setLevel(v){
     volume=v; level.value=v; if(v)previous=v;
     const b=$('roadMute');
@@ -44,8 +35,6 @@
   }
   $('slower').onclick=()=>cruise(desired-1);
   $('faster').onclick=()=>cruise(desired+1);
-  $('ridePower').onclick=()=>$('power').click();
-  station.onclick=official.open;
   function draw(){
     scene.draw(distance,views[view],speed);
     const n=String(Math.round(speed)), trip=(distance/1000).toFixed(1)+' km';
@@ -68,7 +57,7 @@
     cam.querySelector('span').textContent=names[view];
     cam.setAttribute('aria-label',names[view]+' view. Switch to '+names[(view+1)%views.length]+' camera');
     cam.title='Switch to '+names[(view+1)%views.length]+' view (C)';
-    syncRadio();resize();
+    resize();
   }
   cam.onclick=()=>camera((view+1)%views.length);
   function step(t){
@@ -90,17 +79,17 @@
     lastTime=0;
     cancelAnimationFrame(frameId);
     if(on){
-      sound?.start().then(ok=>{if(!ok&&running&&active&&volume)notify('Road audio unavailable in this browser.')});
+      sound?.start(official.active()).then(ok=>{if(!ok&&running&&active&&volume)notify('Road audio unavailable in this browser.')});
       frameId=requestAnimationFrame(step);
     }else sound?.pause();
   }
   pauseButton.onclick=()=>run(!running);
   function exit(){
     attempt++;active=running=false; cancelAnimationFrame(frameId);
-    observer.disconnect();changes.disconnect();sound?.destroy();sound=null;
+    observer.disconnect();sound?.destroy();sound=null;
     body.classList.remove('driving','parked');delete body.dataset.camera;
     $('road').hidden=$('driveTools').hidden=true;
-    startButton.disabled=false;startButton.querySelector('span').textContent='Start drive';
+    startButton.disabled=false;startButton.querySelector('span').textContent='Start';
     clearTimeout(alertTimer);$('toast').hidden=true;
     startButton.focus({preventScroll:true});
   }
@@ -111,28 +100,30 @@
     startButton.disabled=true;
     startButton.querySelector('span').textContent='Starting…';
     const ticket=++attempt;
+    const ignition=new Promise(resolve=>setTimeout(resolve,800));
     try{
       if(window.DriveSound){
         sound=new DriveSound();
         sound.setVolume(volume/100);
         // Unlock on the original tap, including iOS, before waiting for textures.
-        sound.start().then(ok=>{if(!ok&&ticket===attempt&&volume)notify('Road audio unavailable in this browser.')});
+        sound.start(official.active()).then(ok=>{if(!ok&&ticket===attempt&&volume)notify('Road audio unavailable in this browser.')});
       }
       loaded??=MountainRoad.create(canvas);
-      scene=await loaded;
+      const [road]=await Promise.all([loaded,ignition]);
       if(ticket!==attempt)return;
+      scene=road;
       distance=0;speed=0;
       $('road').hidden=$('driveTools').hidden=false;
       body.classList.add('driving');active=true;
       camera(0);
       observer.observe(canvas);
-      for(const el of [$('power'),$('number'),$('city'),$('state')])changes.observe(el,{childList:true});
       running=true;lastTime=0;
       pauseButton.title='Pause drive (Space)';pauseButton.setAttribute('aria-label','Pause drive');
       frameId=requestAnimationFrame(step);
       pauseButton.focus({preventScroll:true});
       if(document.hidden)run(false);
     }catch(error){
+      if(ticket!==attempt)return;
       loaded=null;exit();notify('The road could not load. Try starting again.');
       console.warn(error);
     }
@@ -142,9 +133,6 @@
     if(document.hidden&&running)run(false)
   });
   addEventListener('pagehide',()=>{if(active||startButton.disabled)exit()});
-  for(const id of ['pin','home']){
-    $(id).addEventListener('click',()=>{if(active)exit()},true);
-  }
   document.addEventListener('keydown',e=>{
     if(!active||e.altKey||e.metaKey||e.ctrlKey)return;
     if(e.key==='Escape'){exit();return}

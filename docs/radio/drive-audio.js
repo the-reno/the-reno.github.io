@@ -60,7 +60,51 @@
     level.gain.value=0;
     source.connect(hp).connect(lp).connect(level).connect(bus);
     source.start(0,offset);
-    return {rate:source.playbackRate, gain:level.gain, cutoff:lp.frequency};
+    return {rate:source.playbackRate, detune:source.detune, gain:level.gain, cutoff:lp.frequency};
+  }
+
+  function startEngine(ctx,bus){
+    const rate=16000, buf=ctx.createBuffer(1,rate*.8,rate), data=buf.getChannelData(0);
+    // Key detent, starter solenoid, then the spring returning the key to Run.
+    function click(at,force){
+      for(let i=0;i<rate*.09;i++){
+        const t=i/rate;
+        data[Math.round(at*rate)+i]+=force*(Math.random()-.5)*Math.exp(-260*t)
+          +force*(.44*Math.sin(3400*t)+.26*Math.sin(8800*t))*Math.exp(-105*t);
+      }
+    }
+    click(.03,.097); click(.115,.11); click(.68,.059);
+    // The pinion drives the flywheel unevenly against four compression
+    // strokes per revolution. It spins free and falls silent as the V8 fires.
+    let crank=0;
+    for(let i=0;i<data.length;i++){
+      const t=i/rate-.12;
+      if(t<0)continue;
+      const drag=Math.sin(crank*4);
+      const speed=2.95+.75*clamp(t/.35)-.34*drag+2*clamp((t-.43)/.09);
+      crank+=2*Math.PI*speed/rate;
+      const envelope=clamp(t/.035)*clamp((.56-t)/.13);
+      data[i]+=envelope*(1+.25*drag)*(.032*Math.sin(16*crank)
+        +.021*Math.sin(157*crank)+.014*(Math.random()-.5));
+    }
+    const starter=ctx.createBufferSource(), gate=ctx.createGain();
+    const engine=layer(ctx,gate,exhaust(ctx),36,520), now=ctx.currentTime;
+    starter.buffer=buf;
+    starter.connect(bus);
+    starter.onended=()=>starter.disconnect();
+    starter.start(now);
+    // Separate automation lets the normal speed and camera mix keep updating.
+    gate.connect(bus);
+    gate.gain.setValueAtTime(0,now);
+    gate.gain.setValueAtTime(0,now+.55);
+    gate.gain.linearRampToValueAtTime(1.22,now+.67);
+    gate.gain.linearRampToValueAtTime(1,now+.8);
+    if(engine.detune){
+      engine.detune.setValueAtTime(-900,now+.55);
+      engine.detune.linearRampToValueAtTime(790,now+.67);
+      engine.detune.linearRampToValueAtTime(0,now+.8);
+    }
+    return engine;
   }
 
   window.DriveSound=class DriveSound {
@@ -69,7 +113,7 @@
       this.ctx=null;
       this.running=false;
     }
-    async start(){
+    async start(radioPlaying=this.duck){
       clearTimeout(this.timer);
       let ctx=this.ctx;
       try{
@@ -79,17 +123,17 @@
           this.master.gain.value=0;
           this.master.connect(ctx.destination);
           const air=turbulence(ctx);
-          this.engine=layer(ctx,this.master,exhaust(ctx),36,520);
+          this.engine=startEngine(ctx,this.master);
           this.road=layer(ctx,this.master,air,53,400);
           this.wind=layer(ctx,this.master,air,220,1450,2.53);
-          this.duck=false;
         }
+        this.duck=!!radioPlaying;
         this.running=true;
         this.last=null;
         this.shift=-1;
         this.load=0;
         this.setVolume(this.volume);
-        this.update(0,'driver',false);
+        this.update(0,'driver',this.duck);
         this.last=null;
         await ctx.resume();
         return this.running&&this.ctx===ctx;

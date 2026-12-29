@@ -1,18 +1,59 @@
-/* The ignition switch sits on the padded dash above the tuner. */
+/* Register the action to the key at (431,682) in the 1586 x 992 dash.
+   Its hit area includes the hanging leather fob. */
 #driveStart svg,#driveTools svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
 #driveStart{
- position:absolute;left:71.4%;top:max(24px,calc(10.65vw - var(--rise)));transform:translate(-50%,-50%);
- border-radius:7px;padding:0 18px;gap:11px;height:clamp(36px,3vw,46px);
- font:700 clamp(11px,.89vw,15px)/1 DM,sans-serif;letter-spacing:.13em;text-transform:uppercase;
- background:linear-gradient(#684536,#45241b 13%,#361912 84%,#190f0b);color:#fff1d8;
- box-shadow:0 0 0 1px #16100b,0 0 0 2px #dbbf99,0 0 0 3px #4e4539,0 0 0 5px #100c09,0 -2px 3px 4px #000c,0 3px 1px 4px #d4b99b88,inset 0 1px 1px #ffdf9e4f;
- text-shadow:0 1px 1px #110900;white-space:nowrap
+ --hub:5vw;position:absolute;left:27.175%;top:calc(43vw - var(--rise));
+ width:calc(2.42 * var(--hub));height:calc(3.2 * var(--hub));
+ margin:calc(-.6 * var(--hub)) 0 0 calc(-.54 * var(--hub));
+ color:#f6d39e;font:650 clamp(10px,.87vw,16px)/1 DM,sans-serif;
+ text-transform:uppercase;letter-spacing:.17em;
+ text-shadow:0 1px 2px #000,0 0 9px #bb772766;isolation:isolate;
+ border-radius:18%;touch-action:manipulation
 }
-#driveStart svg{color:#ffcb82}
-#driveStart:hover{filter:brightness(1.25)}
-#driveStart:active{background:#21110c}
-#driveStart:disabled{opacity:1}
-@media(max-width:720px){#driveStart{left:50%;top:calc(.195 * var(--height))}}
+#driveStart span{
+ position:absolute;top:calc(.52 * var(--hub));left:calc(1.45 * var(--hub));
+ white-space:nowrap
+}
+#driveStart svg{
+ position:absolute;left:calc(.7 * var(--hub));top:calc(.23 * var(--hub));
+ width:calc(.58 * var(--hub));height:calc(.58 * var(--hub));stroke-width:2.5;
+ filter:drop-shadow(0 0 4px #f6913188)
+}
+#driveStart:hover,#driveStart:disabled{color:#ffce75;opacity:1}
+#driveStart:hover b,#driveStart:focus-visible b{filter:brightness(1.42)}
+#driveStart b,#driveStart:after{
+ position:absolute;left:calc(.42 * var(--hub));top:calc(.39 * var(--hub));
+ width:var(--hub);height:calc(2.7 * var(--hub));
+ clip-path:polygon(7% 3%,78% 5%,82% 8%,77% 26%,90% 34%,82% 42%,89% 72%,84% 89%,75% 97%,49% 99%,26% 97%,14% 90%,11% 74%,26% 40%,31% 31%,46% 25%,44% 13%,8% 10%)
+}
+#driveStart b{
+ background:url(panel.jpg) 27.945% 85.62% / 2000% auto no-repeat;
+ transform-origin:12% 7.7%;filter:brightness(1.2)
+}
+#driveStart:disabled:after{content:"";background:#090706;z-index:-1}
+@media(prefers-reduced-motion:no-preference){
+ #driveStart:disabled b{animation:turnKey .8s both}
+ #driveStart:disabled svg{animation:turnArc .8s both}
+ @keyframes turnKey{0%,100%{transform:rotate(0)}22%,68%{transform:rotate(16deg)}86%{transform:rotate(-4deg)}}
+ @keyframes turnArc{0%,100%{transform:rotate(0)}22%,68%{transform:rotate(42deg)}}
+}
+@media(max-width:1050px) and (min-width:721px){
+ #driveStart{width:calc(2.8 * var(--hub))}
+ #driveStart span{top:calc(.8 * var(--hub));left:calc(1.22 * var(--hub))}
+}
+@media(max-width:720px){
+ #driveStart{--hub:49px;left:calc(50% - 31px);top:calc(.788 * var(--height));font-size:11px;letter-spacing:.12em}
+ #driveStart:before{
+  content:"";position:absolute;left:calc(.07 * var(--hub));top:calc(.13 * var(--hub));
+  width:calc(.94 * var(--hub));aspect-ratio:1;border-radius:50%;z-index:-2;
+  background:radial-gradient(circle,#0f0d0b 0 17%,transparent 19% 40%,#1a1510 42% 46%,transparent 47% 57%,#3e3832 59% 61%,#100f0e 63%),
+   conic-gradient(#655a4c,#e2d6bd,#413c35,#978776,#ddcbb1,#454038,#baa998,#655a4c);
+  box-shadow:0 -1px 1px #090806,0 1px 1px #c2ad99,0 4px 6px 1px #070606,0 0 0 3px #271f19
+ }
+ #driveStart svg{left:calc(1.04 * var(--hub));top:calc(.28 * var(--hub));width:23px;height:23px}
+ #driveStart span{left:calc(1.64 * var(--hub));top:calc(.43 * var(--hub))}
+ #driveStart{width:145px}
+}
 .driving{overflow:hidden;overscroll-behavior:none}
 .driving main{
  --pad:max(17px,env(safe-area-inset-bottom));--side:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
@@ -117,7 +158,6 @@ body[data-camera=driver] #driveBar{left:71.4%}
  #driveExit,#cameraView{top:6px}
  #driveBar{padding-block:1px}
  #roadPlayer{top:6px;bottom:auto}
- #driveTools #ridePrev,#driveTools #rideNext{display:none}
 }
 @media(max-width:520px) and (max-height:510px){
  #roadPlayer{top:auto;bottom:47px}

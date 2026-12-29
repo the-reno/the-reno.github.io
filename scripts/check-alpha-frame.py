@@ -135,9 +135,17 @@ with sync_playwright() as pw:
             probes.append(req.resource_type)
     page.on('request', observe_request)
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
-    assert not page.locator('dialog,#testAlpha,#signalBar,#alphaFrame').count()
+    assert not page.locator('dialog[open],#world,#globe,#testAlpha,#signalBar,#alphaFrame').count()
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
-    activate(page.locator('#officialAlpha'))
+    def check_power(on):
+        for selector in ('#power','#ridePower','#volume'):
+            assert page.locator(selector).get_attribute('aria-pressed')==str(on).lower()
+        assert page.locator('#alphaFrame').count()==int(on)
+    check_power(False)
+    activate(page.locator('#station'))
+    check_power(False)
+    activate(page.locator('#power'))
+    check_power(True)
     frame = page.frame_locator('#alphaFrame')
     frame.locator('button').first.wait_for(state='attached',timeout=15000)
     print('Frame origin', [urlsplit(f.url).hostname for f in page.frames])
@@ -221,6 +229,36 @@ with sync_playwright() as pw:
     restored=meter()
     assert restored and restored[3] and not restored[1] and restored[0]>after[0]
     print('Same local calibration signal after restoring',restored,'WebKit fixture',webkit)
+    for selector in ('#officialAlpha','#station','#read','#tune'):
+        activate(page.locator('#alphaMinimize'))
+        activate(page.locator(selector))
+        assert page.locator('#alphaPanel').is_visible()
+        check_power(True)
+        assert not original.is_detached()
+    activate(page.locator('#alphaMinimize'))
+    activate(page.locator('#rubaiyat'))
+    assert page.locator('#snapshot').is_visible()
+    assert page.locator('#enlargement').get_attribute('src').endswith('rubaiyat.webp')
+    activate(page.locator('#otherPhoto'))
+    assert page.locator('#enlargement').get_attribute('src').endswith('dinhos.webp')
+    activate(page.locator('#closePhoto'))
+    assert page.locator('.print img').evaluate_all('images=>images.length===2 && images.every(i=>i.naturalWidth>0)')
+    activate(page.locator('#driveStart'))
+    page.locator('#driveExit').wait_for()
+    for view in ['chase','road','driver']:
+        activate(page.locator('#cameraView'))
+        assert page.locator('body').get_attribute('data-camera')==view
+        check_power(True)
+    activate(page.locator('#drivePause'))
+    activate(page.locator('#drivePause'))
+    activate(page.locator('#driveExit'))
+    activate(page.locator('#alphaRestore'))
+    check_power(True)
+    assert not original.is_detached() and len(ctx.pages)==1
+    resumed=meter()
+    assert resumed and not resumed[1] and resumed[0]>restored[0], resumed
+    print('Local test audio advanced across dashboard interactions',round(resumed[0]-restored[0],2))
+    print('Same Alpha frame through radio presets, both photos, ignition, three cameras and engine off')
     assert page.locator('#alphaAuto').is_checked()
     page.evaluate("window.dispatchEvent(new Event('offline'))")
     assert page.locator('#alphaHint').inner_text()=='Offline'
@@ -235,7 +273,7 @@ with sync_playwright() as pw:
     page.evaluate("for (const k of ['offline','online']) window.dispatchEvent(new Event(k))")
     activate(page.locator('#alphaStop'))
     page.wait_for_timeout(1100)
-    assert page.locator('#alphaFrame').count()==0
+    check_power(False)
     assert not probes, probes
     print('One tab, same frame on restore, stop cancels pending retry, no signal probes')
     browser.close()

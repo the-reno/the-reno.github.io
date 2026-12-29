@@ -73,7 +73,7 @@ function createAlphaPanel(){
       if(node!==frame||pending)return;
       cancel();attempt=0;
       // A cross-origin load event says nothing about actual audio playback.
-      state('Player','on');hint.textContent=recovered?'Tap Play if needed':'';
+      state('On','on');hint.textContent=recovered?'Tap Play if needed':'';
       if(recovered&&!mini.hidden)notify('Alpha FM reloaded. Tap Play if needed.')
     },{once:true});
     node.addEventListener('error',()=>failed(node),{once:true});
@@ -89,7 +89,7 @@ function createAlphaPanel(){
     expand()
   }
   function reconnect(){
-    if(!frame)return open();
+    if(!frame)return;
     attempt=0;load(true);expand()
   }
   function wake(){
@@ -111,9 +111,8 @@ function createAlphaPanel(){
   mini.onclick=expand;
   minimize.onclick=fold;
   $('alphaReload').onclick=reconnect;
-  $('alphaStop').onclick=()=>{destroy();$('power').focus({preventScroll:true})};
   document.addEventListener('keydown',e=>{
-    if(frame&&mini.hidden&&e.key==='Escape'){
+    if(frame&&mini.hidden&&e.key==='Escape'&&!$('snapshot').open){
       e.preventDefault();e.stopImmediatePropagation();fold()
     }
   },true);
