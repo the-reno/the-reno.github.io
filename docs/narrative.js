@@ -9,27 +9,10 @@ function stopArticle() {
   if (articleController) {articleController.abort(); articleController = null;}
 }
 function goAnchor(id) {
-  let target = document.getElementById(id);
+  // Earlier camera setup links now lead to the two guide options.
+  const target = id.startsWith('setup-') && document.getElementById('setup-chatgpt')
+    ? document.getElementById('part-1') : document.getElementById(id);
   if (target && !target.closest('[hidden]')) {
-    const guide = target.closest('.nest-steps');
-    if (guide) {
-      const stage = target.closest('.nest-stage');
-      showNestStep(guide, stage);
-      const focus = stage ? stage.querySelector('h3') : guide.querySelector('a');
-      focus.focus({preventScroll: true});
-      // On a fresh load the browser scrolls to the individual action after
-      // the deferred scripts run. Keep the stage navigation in view too.
-      if (stage && document.readyState !== 'complete') {
-        window.addEventListener('pageshow', () => {
-          if (location.hash === '#' + id) guide.scrollIntoView({behavior: 'instant', block: 'start'});
-        }, {once: true});
-      }
-      target = guide;
-    } else {
-      const scope = id === 'setup-chatgpt' ? target.closest('.story-section') : target;
-      const steps = scope?.querySelector('.nest-steps');
-      if (steps) showNestStep(steps, steps.querySelector('.nest-stage'));
-    }
     target.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
     pendingAnchor = '';
   } else pendingAnchor = id;

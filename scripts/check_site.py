@@ -81,23 +81,19 @@ else:
             parsed = Document()
             parsed.feed(article_html)
             if topic['id'] == 'ronu-nest':
-                # ChatGPT should read the same guide a reader can copy or download.
-                guide_path = '/assets/ronu-nest/chatgpt-guide.txt'
-                guide = (site/guide_path.lstrip('/')).read_text(encoding='utf-8').strip()
+                # A single independent guide serves both visitors and ChatGPT.
+                guide_path = 'guides/home-camera-setup.md'
                 repo = 'the-reno/the-reno.github.io'
-                raw = f'https://raw.githubusercontent.com/{repo}/main/docs{guide_path}'
-                source = f'https://github.com/{repo}/blob/main/docs{guide_path}'
-                chats = [ref for ref in parsed.references if ref.startswith('https://chatgpt.com/?')]
-                message = parse_qs(urlsplit(chats[0]).query).get('q', [''])[0] if len(chats) == 1 else ''
-                if raw not in message or len(chats[0]) > 2000:
-                    errors.append('Ronu Nest: invalid GitHub guide link in ChatGPT starter')
-                if guide not in parsed.text or source not in parsed.references or guide_path not in parsed.references:
-                    errors.append('Ronu Nest: missing guide copy, source or download')
-                setup = next(block for section in article['sections'] for block in section['blocks'] if block['type'] == 'nest-setup')
-                if not all(text in message and text in guide for text in setup['chat']['prompt']):
-                    errors.append('Ronu Nest: missing offline instructions')
-                if not all(step['title'] in guide and step['check'] in guide for step in setup['items']):
-                    errors.append('Ronu Nest: guide is missing a setup step or check')
+                raw = f'https://raw.githubusercontent.com/{repo}/main/{guide_path}'
+                source = f'https://github.com/{repo}/blob/main/{guide_path}'
+                actions = [ref for ref in parsed.references if ref.startswith('https://chatgpt.com/?')]
+                message = parse_qs(urlsplit(actions[0]).query).get('q', [''])[0] if len(actions) == 1 else ''
+                if raw not in message or parsed.references.count(source) != 1 or len(message) > 450:
+                    errors.append('Camera guide: expected one short ChatGPT starter and one GitHub link')
+                if not (root/guide_path).is_file() or not (root/guide_path).read_text(encoding='utf-8').strip():
+                    errors.append('Camera guide: missing Markdown file')
+                if any(key in article_html for key in ('data-copy-prompt', 'nest-stage', 'chatgpt-guide.txt')):
+                    errors.append('Camera guide: remove the legacy controls')
             if parsed.metadata.get('description') != topic['description']: errors.append(f'Article description mismatch: {page}')
             if len(re.findall(r'<h1\b', article_html)) != 1: errors.append(f'Expected one article heading: {page}')
             # Every authored string must occur in the response HTML, before JavaScript runs.

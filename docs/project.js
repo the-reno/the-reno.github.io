@@ -1,6 +1,6 @@
 'use strict';
 /** Structured Maker content, shared by static generation and client navigation. */
-const projectBlockTypes = new Set(['project-intro', 'project-model', 'project-list', 'project-steps', 'project-gallery', 'project-links', 'nest-setup']);
+const projectBlockTypes = new Set(['project-intro', 'project-model', 'project-list', 'project-steps', 'project-gallery', 'project-links', 'nest-workflow', 'nest-setup']);
 const projectAsset = value => typeof value === 'string' && /^\/assets\/garage-door\/[a-z0-9/_.-]+(?:\?embed=1)?$/.test(value) && !value.includes('..');
 const projectText = value => typeof value === 'string' && value.trim().length > 0;
 function projectLink(value) {
@@ -20,19 +20,10 @@ function validateProjectBlock(block) {
     if (!strings(block.items)) throw new Error('Invalid project list');
   } else if (block.type === 'project-steps') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 30 || !block.items.every(item => projectText(item.title) && projectText(item.summary) && strings(item.actions) && projectText(item.check) && picture(item) && projectText(item.manual) && Number.isInteger(item.manualPage) && item.manualPage >= 1 && item.manualPage <= 27 && (item.cuts === undefined || strings(item.cuts)))) throw new Error('Invalid project steps');
+  } else if (block.type === 'nest-workflow') {
+    return;
   } else if (block.type === 'nest-setup') {
-    const {chat} = block;
-    if (!chat || !projectText(chat.title) || !projectText(chat.intro) || !strings(chat.prompt) ||
-        !projectText(chat.reference)) throw new Error('Invalid Nest chat guide');
-    const ids = new Set();
-    const action = row => {
-      if (!row || !projectText(row.id) || !/^[a-z][a-z0-9-]*$/.test(row.id) || ids.has(row.id)) return false;
-      ids.add(row.id);
-      return projectText(row.label) && projectText(row.text) && (row.href === undefined || projectLink(row.href));
-    };
-    if (!projectText(block.intro) || !projectText(block.note) || !Array.isArray(block.items) || block.items.length !== 5 ||
-        !block.items.every(item => item && projectText(item.label) && projectText(item.title) && projectText(item.check) &&
-          Array.isArray(item.actions) && item.actions.length && item.actions.every(action))) throw new Error('Invalid Nest setup guide');
+    if (!projectText(block.intro)) throw new Error('Invalid camera guide introduction');
   } else if (block.type === 'project-gallery') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 8 || !block.items.every(item => picture(item) && projectText(item.title))) throw new Error('Invalid project drawings');
   } else if (block.type === 'project-links') {
@@ -43,6 +34,9 @@ function projectImage(item, className = '') {
   return `<figure class="project-figure ${className}"><a href="${esc(item.src)}" target="_blank" rel="noopener" aria-label="Open full-size drawing: ${esc(item.alt)}"><img src="${esc(item.src)}" alt="${esc(item.alt)}" width="${item.width}" height="${item.height}" loading="lazy" decoding="async"></a><figcaption>${esc(item.caption)} <a href="${esc(item.src)}" target="_blank" rel="noopener">Open full size ${arrow}</a></figcaption></figure>`;
 }
 function projectBlockMarkup(block) {
+  if (block.type === 'nest-workflow') return `<figure class="project-figure nest-workflow">
+    <img src="/assets/ronu-nest/workflow.webp?v=2" width="2172" height="724" loading="lazy" decoding="async" alt="Images from the Ring camera reach Ronu Nest through the Ring service.">
+  </figure>`;
   if (block.type === 'nest-setup') return nestSetupMarkup(block);
   if (block.type === 'project-intro') return `<div class="project-intro"><div class="project-intro-copy">${block.paragraphs.map(text => `<p>${esc(text)}</p>`).join('')}<div class="project-actions">${block.links.map((item, i) => `<a class="project-button${i ? ' is-secondary' : ''}" href="${esc(item.href)}">${esc(item.label)} ${arrow}</a>`).join('')}</div></div><figure class="project-hero"><img src="${esc(block.src)}" alt="${esc(block.alt)}" width="1600" height="1100" fetchpriority="high"><figcaption>${esc(block.caption)}</figcaption></figure></div><dl class="project-facts">${block.facts.map(item => `<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('')}</dl><aside class="project-status"><strong>Before cutting</strong><p>${esc(block.status)}</p><p>${esc(block.unitNote)}</p></aside><nav class="project-contents" aria-label="On this project page"><span>On this page</span>${block.contents.map(item => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join('')}</nav>`;
   if (block.type === 'project-model') return `<div class="project-model"><div class="project-model-top"><p>${esc(block.note)}</p><a href="/assets/garage-door/viewer/index.html" target="_blank" rel="noopener">Open viewer ${arrow}</a></div><iframe class="project-model-frame" src="${esc(block.src)}" title="${esc(block.label)}" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen" data-project-model></iframe><noscript><p>The model needs JavaScript. The cut list, drawings and all assembly instructions remain available below.</p></noscript></div>`;
@@ -63,10 +57,6 @@ function initProjectPage() {
   if (!article) return;
   const controller = new AbortController(); projectController = controller;
   const {signal} = controller;
-  const guide = article.querySelector('.nest-steps');
-  if (guide) showNestStep(guide, guide.querySelector('.nest-stage'));
-  const chat = article.querySelector('#setup-chatgpt');
-  if (chat) initNestChat(chat, signal);
   const frame = article.querySelector('[data-project-model]');
   if (frame) {
     window.addEventListener('message', event => {
@@ -137,121 +127,16 @@ function nestPanelMarkup() {
   </aside>`;
 }
 
-// The copy, download and GitHub file include the same public walkthrough.
-function nestChatGuide(block) {
-  const notes = block.items.map((step, i) => [
-    `Step ${i + 1} - ${step.title}`,
-    ...step.actions.map(action => `- ${action.label} - ${action.text}${action.href ? ' (' + action.href + ')' : ''}`),
-    `[ ] ${step.check}`
-  ].join('\n'));
-  return [...block.chat.prompt, block.chat.reference, ...notes].join('\n\n');
-}
-
-function nestChatMarkup(block) {
-  const path = 'the-reno/the-reno.github.io';
-  const file = 'main/docs/assets/ronu-nest/chatgpt-guide.txt';
-  const raw = `https://raw.githubusercontent.com/${path}/${file}`;
-  const github = `https://github.com/${path}/blob/${file}`;
-  // Keep the four questions available even in a chat without web access.
-  const chat = new URL('https://chatgpt.com/');
-  chat.searchParams.set('q', [
-    `Read the public Ronu Nest guide on GitHub first and use it for my setup.\n${raw}\nIf you cannot open it, say so and use the instructions below.`,
-    ...block.chat.prompt
-  ].join('\n\n'));
-  return `<aside id="setup-chatgpt" aria-labelledby="nest-chat-title">
-    <h3 id="nest-chat-title">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3v4l5-4h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/><path d="M7 9h10M7 13h6"/></svg>
-      ${esc(block.chat.title)}
-    </h3>
-    <div class="nest-chat-intro">${esc(block.chat.intro)}</div>
-    <div class="nest-chat-actions">
-      <a class="project-button" href="${esc(chat.href)}" target="_blank" rel="noopener noreferrer">Start in ChatGPT ${arrow}</a>
-      <button hidden type="button" class="project-button is-secondary" data-copy-prompt>
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>Copy guide</button>
-    </div>
-    <div class="nest-chat-status" role="status"></div>
-    <div class="nest-chat-links">
-      <a href="${esc(github)}" target="_blank" rel="noopener noreferrer">Guide on GitHub ${arrow}</a>
-      <a href="/assets/ronu-nest/chatgpt-guide.txt" download="Ronu-Nest-ChatGPT.txt">Download .txt ${arrow}</a>
-    </div>
-    <div hidden class="nest-chat-prompt" tabindex="0" role="region" aria-label="Setup guide">${esc(nestChatGuide(block))}</div>
-  </aside>`;
-}
-
-function initNestChat(chat, signal) {
-  const copy = chat.querySelector('[data-copy-prompt]');
-  const prompt = chat.querySelector('.nest-chat-prompt');
-  const status = chat.querySelector('.nest-chat-status');
-  copy.hidden = false;
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(prompt.textContent);
-      if (signal.aborted) return;
-      prompt.hidden = true;
-      status.textContent = 'Guide copied. Paste it into a new chat and send.';
-    } catch {
-      if (signal.aborted) return;
-      prompt.hidden = false;
-      prompt.focus({preventScroll: true});
-      window.getSelection()?.selectAllChildren(prompt);
-      status.textContent = 'Copy the selected text, then paste it into ChatGPT.';
-    }
-  }, {signal});
-}
-
-// Keep the whole guide readable in static HTML. In the browser, each step can
-// be opened by any of its original action links, including old bookmarks.
-function showNestStep(guide, stage) {
-  const stages = [...guide.querySelectorAll('.nest-stage')];
-  const links = guide.querySelectorAll('.nest-path a');
-  stages.forEach((item, i) => {
-    item.toggleAttribute('data-selected', item === stage);
-    if (item === stage) links[i].setAttribute('aria-current', 'step');
-    else links[i].removeAttribute('aria-current');
-  });
-  guide.toggleAttribute('data-guided', Boolean(stage));
-}
-
+// Both paths use the same public Markdown guide. Answers stay in the reader's chat.
 function nestSetupMarkup(block) {
-  const marks = [
-    '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 5 0 0 1 14 0v1"/>',
-    '<path d="M6 18a4.5 4.5 0 0 1-.4-9A6.6 6.6 0 0 1 18 10a4 4 0 0 1 0 8Z"/>',
-    '<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
-    '<rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="m15 10 6-3v10l-6-3"/>',
-    '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/>'
-  ];
-  const first = item => '#setup-' + item.actions[0].id;
-  const path = block.items.map((item, i) =>
-    `<a href="${first(item)}"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${marks[i]}</svg></span>${esc(item.label)}</a>`).join('');
-  const stages = block.items.map((item, i) => {
-    const actions = item.actions.map(action => {
-      const label = action.href
-        ? `<a href="${esc(action.href)}" target="_blank" rel="noopener noreferrer">${esc(action.label)} ${arrow}</a>`
-        : `<strong>${esc(action.label)}</strong>`;
-      return `<li id="setup-${action.id}">${label} ${esc(action.text)}</li>`;
-    }).join('');
-    const prev = block.items[i-1], next = block.items[i+1];
-    return `<section class="nest-stage" aria-labelledby="nest-heading-${i}">
-      <h3 id="nest-heading-${i}" tabindex="-1"><span>${String(i+1).padStart(2,'0')}</span> ${esc(item.title)}</h3>
-      <ul>${actions}</ul>
-      <p class="nest-check"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></svg>${esc(item.check)}</p>
-      <div class="nest-controls">${prev ? `<a href="${first(prev)}">${icon('back')} Back</a>` : ''}
-        <a class="nest-show-all" href="#setup-all">View all</a>
-        ${next ? `<a class="nest-next" href="${first(next)}">${esc(next.label)} ${arrow}</a>` : ''}</div>
-    </section>`;
-  }).join('');
-  return `<div class="nest-intro">
-    <p>${esc(block.intro)} <a class="nest-skip" href="${first(block.items[1])}">Skip to ${esc(block.items[1].label)} ${arrow}</a></p>
-    <figure class="project-figure nest-workflow">
-      <a href="/assets/ronu-nest/workflow.webp?v=2" target="_blank" rel="noopener">
-        <img src="/assets/ronu-nest/workflow.webp?v=2" width="2172" height="724" loading="lazy" decoding="async" alt="Images from the Ring camera reach Ronu Nest through the Ring service.">
-      </a>
-    </figure>
-    <p class="nest-note">${esc(block.note)}</p>
-    ${nestChatMarkup(block)}
-  </div>
-  <div class="nest-steps" id="setup-all">
-    <nav aria-label="Setup steps" class="nest-path">${path}</nav>
-    ${stages}
-  </div>`;
+  const repo = 'the-reno/the-reno.github.io';
+  const path = 'main/guides/home-camera-setup.md';
+  const source = `https://raw.githubusercontent.com/${repo}/${path}`;
+  const chat = new URL('https://chatgpt.com/');
+  chat.searchParams.set('q', `Help me set up my home cameras. Read this guide first.\n${source}\n\nIn my language, start with the guide’s privacy reminder and four questions, then wait for my answers. If you cannot read the file, ask me to paste it from GitHub.`);
+  return `<div class="nest-guide-intro">${esc(block.intro)}</div>
+    <div class="nest-guide-actions" id="setup-chatgpt">
+      <a class="project-button" href="${esc(chat.href)}" target="_blank" rel="noopener noreferrer">Start in ChatGPT ${arrow}</a>
+      <a class="project-button is-secondary" href="https://github.com/${repo}/blob/${path}" target="_blank" rel="noopener noreferrer">View on GitHub ${arrow}</a>
+    </div>`;
 }

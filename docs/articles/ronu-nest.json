@@ -11,19 +11,11 @@
         },
         {
           "type": "paragraph",
-          "text": "From one dashboard, I can watch live video, set up motion-triggered recording, review clips and share access with my family."
+          "text": "I can watch live video, record motion, replay clips and share access with my family from my phone."
         },
         {
           "type": "paragraph",
-          "text": "I wanted to use services I already had and avoid another monthly bill."
-        },
-        {
-          "type": "paragraph",
-          "text": "I tried Oracle’s free tier first. There was no server capacity in my region, so I moved the project to Google Cloud."
-        },
-        {
-          "type": "paragraph",
-          "text": "The system now runs around the clock and stores recordings on the server. I sign in on my phone with my Google account."
+          "text": "I tried Oracle’s free tier first. My region had no capacity, so I switched to Google Cloud. The server runs around the clock and stores the clips."
         },
         {
           "type": "paragraph",
@@ -40,82 +32,20 @@
               "text": " cover my operating costs."
             }
           ]
+        },
+        {
+          "type": "nest-workflow"
         }
       ]
     },
     {
       "id": "setup",
       "anchor": "part-1",
-      "heading": "How I set it up",
+      "heading": "Set up your own cameras",
       "blocks": [
         {
           "type": "nest-setup",
-          "intro": "Already have a Google Account and a working Ring camera?",
-          "note": "I run Ronu Nest on Google Cloud. My recorder and installer are private.",
-          "chat": {
-            "title": "Build yours with ChatGPT",
-            "intro": "Answer four questions. ChatGPT can adapt my GitHub guide to your cameras and budget, then walk you through each step.",
-            "prompt": [
-              "Help me build my own private camera dashboard. The Ronu Nest recorder and installer are private. Use available software or help me build an alternative. Reply in my language without jargon.",
-              "Ask these four questions together, then wait. Accept \"unsure\" and skip known answers.\n1. Which cameras do you have, how many, and does live video work in their app?\n2. Do you want live video, manual clips or motion recording? How many days of history?\n3. Can you keep a device running at home or do you need cloud hosting? What is your monthly budget?\n4. Who needs access, from which devices, at home or away?",
-              "Compare a home server and cloud hosting. Recommend the simplest fit and one alternative. Sketch the video path. Ring cameras use the Ring service even with a home server. Check compatibility and subscription limits. Flag unofficial integrations and unknowns. Estimate storage and monthly costs with assumptions. Never assume free credits. Wait for my choice.",
-              "Start with one camera. Cover hosting, private sign-in, installation, connection and testing. Skip completed steps. Adapt to my device, budget and results. Give one step per reply with exact clicks, commands or runnable code and a success check. Wait for my result. Troubleshoot before advancing. Ask before paid or destructive steps.",
-              "Keep passwords, codes, tokens and footage out of chat. Keep feeds private. Test phone access, blocked access and any requested recording, playback and expiry. Finish with maintenance tips. If I pause, provide a summary without secrets so I can resume."
-            ],
-            "reference": "Ronu Nest project notes\n\nUse these five steps as background. They describe the original build. Adapt them to the software I choose. Verify supported features before proposing an installation. The original recorder runs on Google Cloud and stores clips on the server disk. Keep the recorder host on during tests, even at home. Google Drive can store files if supported, but it cannot run a recorder."
-          },
-          "items": [
-            {
-              "label": "Start",
-              "title": "Start with one camera",
-              "actions": [
-                {"id": "google-account", "label": "Google Account", "href": "https://accounts.google.com/signup", "text": "Use Gmail or Google Workspace. For a new account, choose a Gmail address, verify it and add a recovery method."},
-                {"id": "ring-camera", "label": "Ring app", "href": "https://ring.com/support/articles/8wx60/security-camera-setup-guide", "text": "For a new camera, sign in, tap Set Up a Device, scan the camera’s QR code and select your home Wi-Fi."}
-              ],
-              "check": "Check the picture in Live View, then close the stream."
-            },
-            {
-              "label": "Cloud",
-              "title": "Set up the server",
-              "actions": [
-                {"id": "project", "label": "New project", "href": "https://console.cloud.google.com/projectcreate", "text": "Sign in to Google Cloud, create a project and save its ID."},
-                {"id": "cloud-billing", "label": "Billing", "href": "https://console.cloud.google.com/billing", "text": "Link a billing account, check your credits and set a budget alert. Alerts won’t stop charges."},
-                {"id": "server", "label": "VM instances", "href": "https://console.cloud.google.com/compute/instances", "text": "I chose an e2-micro in Oregon with Ubuntu 24.04 and a 30 GB standard disk. Check pricing for the VM, public IPv4 and traffic before you click Create."}
-              ],
-              "check": "When the server shows Running, copy its external IPv4 address."
-            },
-            {
-              "label": "Access",
-              "title": "Make the dashboard private",
-              "actions": [
-                {"id": "domain", "label": "Domain", "text": "Add a DNS A record pointing a new subdomain to the server’s IPv4 address."},
-                {"id": "google-sign-in", "label": "Google Auth Platform", "href": "https://console.cloud.google.com/auth/clients", "text": "Create a Web application client. Add the dashboard’s HTTPS address under Authorized JavaScript origins. Copy the public client ID."},
-                {"id": "recorder", "label": "Recorder", "text": "I gave my installer the client ID and my Google email. It set up HTTPS, registered me as owner and enabled automatic startup."}
-              ],
-              "check": "Open the address in a private window. Only the sign-in page should appear."
-            },
-            {
-              "label": "Ring",
-              "title": "Link your Ring cameras",
-              "actions": [
-                {"id": "connect-ring", "label": "Owner sign-in", "text": "Sign in with Google on your own dashboard. In Connect to Ring, enter your Ring credentials and tap Continue. This unofficial integration stores a token on your server."},
-                {"id": "verification", "label": "Verify code", "text": "Use the latest text or authenticator code. If needed, check Control Center → Account Verification in the Ring app."},
-                {"id": "recording", "label": "Motion recording", "text": "Recording starts automatically. Pause it per camera. For detection without Ring alerts, choose an interval and sensitivity in Settings → Recordings and snapshots. Frequent snapshots use more battery."}
-              ],
-              "check": "Match the camera names with the Ring app and try Live view."
-            },
-            {
-              "label": "Clips",
-              "title": "Test with the computer off",
-              "actions": [
-                {"id": "test", "label": "Manual clip", "text": "Close Live view. Tap Record now, wait for the clip to finish and play it in Timeline."},
-                {"id": "automatic", "label": "Motion clip", "text": "With Motion recording on, shut down your computer. Walk past the camera for a Ring alert or leave an object in view for two snapshot intervals."},
-                {"id": "storage", "label": "Storage", "text": "I keep seven days of clips on the server disk. Change this under Settings → Storage."},
-                {"id": "family", "label": "Family access", "text": "In Settings → Users and permissions, add a Google email and save a role. Viewer allows live video. Operator with history adds recording and playback. Both cover all cameras."}
-              ],
-              "check": "On your phone, play the new clip in Timeline → Motion. Check the camera and time."
-            }
-          ]
+          "intro": "Answer four questions in ChatGPT for a plan that fits your cameras and budget, or follow the guide on GitHub."
         }
       ]
     }
