@@ -14,14 +14,15 @@
 <link rel="preload" href="cockpit.webp" as="image" media="(min-width:560px) and (aspect-ratio > 6/5)">
 <link rel="preload" href="tunnel.webp" as="image" media="(max-width:559px), (max-aspect-ratio:6/5)">
 <link rel="stylesheet" href="radio.css?v=100">
-<link rel="stylesheet" href="drive.css?v=102">
+<link rel="stylesheet" href="drive.css?v=103">
 <script defer src="alpha.js?v=92"></script>
 <script defer src="radio.js?v=100"></script>
 <script defer src="drive-audio.js?v=101"></script>
-<script defer src="road.js?v=102"></script>
+<script defer src="road.js?v=103"></script>
 <script defer src="instruments.js?v=102"></script>
 <script defer src="mileage.js?v=102"></script>
-<script defer src="drive.js?v=102"></script>
+<script defer src="glances.js?v=103"></script>
+<script defer src="drive.js?v=103"></script>
 </head>
 <body>
 <main>
@@ -31,7 +32,7 @@
  <div class="windscreen" aria-hidden="true"></div>
  <div class="cabin">
  <div class="rear-view" aria-hidden="true">
-  <div class="rear-field"><canvas id="rearGlass" width="480" height="96"></canvas></div>
+  <div class="rear-field"><canvas id="rearGlass" width="480" height="96"></canvas><div class="reflection"></div></div>
  </div>
  <div class="interior" aria-hidden="true">
   <div class="seat-trim">
@@ -54,6 +55,7 @@
   <div class="column"></div>
   <div id="speedDial"></div>
   <div class="ignition"></div>
+  <div class="knees"></div>
   <div class="shaft"><div class="spokes">
    <svg viewBox="0 0 1585 992" preserveAspectRatio="none" focusable="false">
     <defs>
@@ -74,6 +76,9 @@
   </div><div class="rim"></div>
   <div class="sunlight"></div>
  </div>
+ <button class="look-at" data-look="mirror" aria-label="Look in the rearview mirror" title="Look in the rearview mirror (→)"></button>
+ <button class="look-at" data-look="left" aria-label="Look in the side mirror" title="Look in the side mirror (←)"></button>
+ <button class="look-at" data-look="dials" aria-label="Look down at the gauges" title="Look down at the gauges (D)"></button>
  <div id="parkMeter" role="group" aria-label="Odometer" title="Total distance driven in this browser">
   <span id="parkMileage">00000</span><span id="tenths">0</span>
  </div>
@@ -156,6 +161,9 @@
  </div>
  <div id="driveTools" hidden role="group" aria-label="Drive controls">
   <button id="driveExit" title="Turn off the engine (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="5"/><path d="M12 12h10v4m-4-4v3"/></svg>Engine off</button>
+  <button id="gazeToggle" title="Automatic glances (G)" aria-label="Automatic glances" aria-pressed="true">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/><path d="M4 3l16 18"/></svg>
+  </button>
   <button id="cameraView" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V7.5q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Driver</span><i data-ic="next"></i></button>
   <div id="driveBar">
    <button id="drivePause" aria-label="Pause drive" title="Pause drive (Space)">

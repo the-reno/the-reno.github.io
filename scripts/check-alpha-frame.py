@@ -366,14 +366,15 @@ with sync_playwright() as pw:
         }""")
 
     def check_driver_layout():
-        for selector in ('.spokes','#rearGlass','#sideGlass','#instruments'):
+        for selector in ('.spokes','#rearGlass','#sideGlass','#instruments','.reflection','#gazeToggle'):
             assert page.locator(selector).evaluate("""el=>{
                 const r=el.getBoundingClientRect(),s=getComputedStyle(el);
                 const x=r.x+r.width/2,y=r.y+r.height/2;
                 return r.width>20 && r.height>10 && s.visibility==='visible' && Number(s.opacity)>0 &&
                        x>0 && x<innerWidth && y>0 && y<innerHeight;
             }"""), ('Driver view off screen',selector,page.viewport_size)
-        for selector in ('#volume','#station','#power','#tune','#officialAlpha'):
+        assert page.locator('.knees').evaluate('el=>el.getBoundingClientRect().top<innerHeight && el.offsetWidth>0')
+        for selector in ('#volume','#station','#power','#tune','#officialAlpha','#gazeToggle'):
             assert page.locator(selector).evaluate("""b=>{
                 const r=b.getBoundingClientRect();
                 return !b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));

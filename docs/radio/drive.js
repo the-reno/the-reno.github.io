@@ -45,11 +45,20 @@
   // Keep the same powered radio element when entering the driver's seat.
   const wide=matchMedia('(min-width:800px) and (aspect-ratio > 6/5)');
   const rear=$('rearGlass'),wing=$('sideGlass');
+  const gaze=new DriverGlances(),reflection=cabin.querySelector('.reflection'),knees=cabin.querySelector('.knees');
+  cabin.querySelectorAll('[data-look]').forEach(button=>{
+    button.onclick=()=>{
+      if(full&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
+    };
+  });
+  for(const event of ['pointermove','pointerdown','focusin']){
+    dash.addEventListener(event,()=>{gaze.quiet=2.8},{passive:true});
+  }
   let seating,cluster,full=false,reflect=0;
   async function loadSeat(){
     if(!wide.matches)return;
     if(!seating){
-      const assets=['seat.webp','gt-wheel.webp','rear-mirror.webp'];
+      const assets=['seat.webp','driver-gt.webp','driver-mirror.webp','driver-denim.webp','rear-mirror.webp'];
       seating=Promise.all(assets.map(src=>{
         const im=new Image();im.src=src;return im.decode().then(()=>im)
       })).then(()=>{
@@ -59,6 +68,7 @@
     return seating;
   }
   function positionSeat(){
+    gaze.reset();
     full=view===0&&wide.matches&&!!cluster;
     body.classList.toggle('pov',full);
     reflect=0;
@@ -84,8 +94,9 @@
   let lookUp,steer=0,lean=0,pitch=0,swing=0,rate=0,shade=0,rightShade=0;
   function resetMotion(){
     lookUp?.cancel();lookUp=null;
+    gaze.reset();
     steer=lean=pitch=swing=rate=shade=rightShade=0;
-    for(const el of [cabin,light,wheel,fob,interior,key,shaft,mirror])el.removeAttribute('style');
+    for(const el of [cabin,light,wheel,fob,interior,key,shaft,mirror,reflection,knees])el.removeAttribute('style');
     dash.style.removeProperty('--shade');
   }
   function followRoad(dt,accel){
@@ -106,15 +117,22 @@
     }
     if(view)return;
     const look=full?scene.look:0;
+    const gx=full?gaze.x:0, gy=full?gaze.y:0;
     const roll=-lean*.87-look*.26;
     const lift=pitch*(full ? .20:.066)-scene.heave*.28;
     // The nearer steering shaft moves a little further than the dash as
     // the driver's head leans. Stay inside the bleed even in tight bends.
-    const side=full?(-look*.70+lean*.22):lean*.55;
-    cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+lift.toFixed(3)+'vmin,0) rotate('+roll.toFixed(3)+'deg) scale('+(full?'1.021':'1.014')+')';
+    const side=full?(-look*.61+lean*.22-gx*1.8):lean*.55;
+    const rise=lift-(gy>0?6.1:2.0)*gy;
+    const perspective=gx?' perspective(140vw) rotateY('+(-gx*5.4).toFixed(3)+'deg)':'';
+    cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+rise.toFixed(3)+'vmin,0) rotate('+(roll+gx*.34).toFixed(3)+'deg) scale('+(full?'1.021':'1.014')+')'+perspective;
     if(full){
-      shaft.style.translate=(-look*.52).toFixed(3)+'vw '+(pitch*.17).toFixed(3)+'vmin';
-      mirror.style.translate=(-look*.12).toFixed(3)+'vw 0';
+      shaft.style.translate=(-look*.46-gx*.78).toFixed(3)+'vw '+(pitch*.17-gy*.9).toFixed(3)+'vmin';
+      mirror.style.translate=(-look*.12-gx*.45).toFixed(3)+'vw '+(-Math.min(0,gy)*1.4).toFixed(3)+'vmin';
+      reflection.style.setProperty('--blink',gaze.lids.toFixed(2));
+      mirror.style.scale=(1+Math.max(gx,0)*.041).toFixed(3);
+      reflection.style.translate=(look*4.8+gx*9).toFixed(2)+'% '+(gy*6-scene.heave*.5).toFixed(2)+'%';
+      knees.style.setProperty('--pedal',(-pitch*.75+scene.heave*.10).toFixed(3)+'vmin');
     }
     key.style.transform=fob.style.transform='rotate('+limit(swing,-17,17).toFixed(2)+'deg)';
     light.style.opacity=(.4*(1-shade)).toFixed(2);
@@ -125,7 +143,11 @@
   }
   reduceMotion.addEventListener('change',resetMotion);
   function draw(dt=0,accel=0){
-    scene.draw(meter.route,views[view],speed,full ? .4 : undefined);
+    if(full&&!reduceMotion.matches&&dt){
+      const busy=!$('alphaPanel').hidden;
+      gaze.step(dt,scene,busy);
+    }
+    scene.draw(meter.route,views[view],speed,full ? .382 : undefined,gaze.x,gaze.y);
     const n=String(Math.round(speed));
     if(speedText.textContent!==n)speedText.textContent=n;
     followRoad(dt,accel);
@@ -275,6 +297,12 @@
     if(journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
     if(e.key==='Escape'){exit();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;
+    if(full&&!reduceMotion.matches&&!e.repeat&&$('alphaPanel').hidden){
+      const code=e.key.toLowerCase();
+      if(code==='g'){gaze.toggle.click();e.preventDefault();return}
+      const glance={arrowleft:'left',arrowright:'mirror',d:'dials'}[code];
+      if(glance&&running){gaze.glance(glance);e.preventDefault();return}
+    }
     switch(e.key.toLowerCase()){
       case 'c':cam.click();break;
       case 'arrowup':$('faster').click();break;

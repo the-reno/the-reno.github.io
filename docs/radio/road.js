@@ -209,7 +209,8 @@ window.MountainRoad=(()=>{
       return this.sectors.get(k);
     }
 
-    draw(metres,view,kmh,driverX){
+    draw(metres,view,kmh,driverX,yaw=0,pitch=0){
+      this.yaw=yaw;this.pitch=pitch;
       this.render(this.ctx,metres,view,kmh,driverX);
     }
     rear(canvas,metres,kmh,side=false){
@@ -243,15 +244,16 @@ window.MountainRoad=(()=>{
         const reach=16+v*.9;
         const tangent=(track(s+reach)-track(s))/reach;
         this.look=still?0:max(-1,min(1,(tangent-heading)*26))*clamp01(v/9);
-        heading+=this.look*.023;
+        heading+=this.look*.023+this.yaw*.052;
       }else if(!mirror)this.look=0;
       const grade=direction*derivative(height,mirror?s:s+7);
       const bounce=still?0:mirror?suspension(metres,v)*.011:this.heave*(chase?.005:.021);
       const eye=(wing?1.08:mirror?1.43:chase?2.54:inside?(seated?1.26:1.39):.72)+bounce;
       const f=mirror?W*(wing?1.06:.83):inside?min(H*1.96,max(W*.68,H*.868)):max(W*(chase?.74:.79),H*.88);
-      const horizon=H*(mirror?.445:inside?(driverX==null?.535:.395):chase?.405:.454)+f*(grade*.42+bounce*.07);
-      const centre=W*((wing?.81:inside?(driverX??(W/H>1.32?.432:.5)):.5)+(mirror?this.look*.018:0));
-      const lane=offset(s)-(wing?1.04:inside?.34:0)+(seated ? .035 : mirror ? -.024 : 0)*this.look;
+      const glance=seated?-this.pitch*(this.pitch>0?.092:.055):mirror?this.pitch*.034:0;
+      const horizon=H*glance+H*(mirror?.445:inside?(driverX==null?.535:.395):chase?.405:.454)+f*(grade*.42+bounce*.07);
+      const centre=W*((wing?.81:inside?(driverX??(W/H>1.32?.432:.5)):.5)+(mirror?this.look*.018+this.yaw*.044:0));
+      const lane=offset(s)-(wing?1.04:inside?.34:0)+(seated ? .035 : mirror ? -.024 : 0)*(this.look+this.yaw*.84);
       const project=d=>{
         const scale=f/d,at=s+direction*d;
         const x=centre+scale*(lateral(at)-x0-lane-heading*d);

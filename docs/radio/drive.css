@@ -253,7 +253,7 @@ body[data-camera=driver] #driveBar{left:71.4%}
    share a single coordinate system, behind a separately moving wheel. */
 .seat-trim,.rear-view{display:none}
 body.pov main{
- --frame:clamp(101dvh,56.28vw,106dvh);
+ --frame:clamp(105dvh,56.28vw,108dvh);
  --radioX:80%;--radioY:calc(100dvh - .267 * var(--frame))
 }
 body.pov[data-camera=driver] #road{height:calc(100dvh - .347 * var(--frame))}
@@ -267,16 +267,16 @@ body.pov .seat-trim{
  background:url(seat.webp) center/100% 100% no-repeat;clip-path:url(#windscreenCut)
 }
 body.pov .seat-trim>svg{position:absolute}
-body.pov .interior:after{clip-path:url(#windscreenCut);z-index:3}
-body.pov .sunlight{inset:40% 0 0;z-index:2;mask-image:linear-gradient(transparent,#000 30%)}
+body.pov .interior:after{clip-path:url(#windscreenCut);z-index:3;mask-image:linear-gradient(#000 94%,transparent)}
+body.pov .sunlight{inset:40% 0 0;z-index:2;mask-image:linear-gradient(transparent,#000 30%,#000 80%,transparent)}
 body.pov .windscreen{background:linear-gradient(174deg,#1a1b2366,transparent 18%),linear-gradient(109deg,#fff7c812,transparent 50%)}
 body.pov .shaft{
- position:absolute;left:40%;top:90%;width:min(46vw,88dvh);aspect-ratio:1;
- transform:translate(-50%,-50%) perspective(140vw) rotateX(14deg);
+ position:absolute;left:38.2%;top:86.6%;width:min(47.5vw,98dvh);aspect-ratio:1;
+ transform:translate(-49.6%,-44%) perspective(150vw) rotateX(14deg);
  filter:drop-shadow(.38vw .87vw .5vw #0a060487);z-index:1
 }
 body.pov .spokes{
- display:block;inset:0;transform-origin:50% 50%;background:url(gt-wheel.webp) center/100% 100% no-repeat;
+ display:block;inset:0;transform-origin:49.6% 44%;background:url(driver-gt.webp) center/100% 100% no-repeat;
  will-change:transform
 }
 body.pov .ignition{
@@ -343,13 +343,13 @@ body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-si
 }
 
 @media(max-aspect-ratio:8/5){
- body.pov .shaft{width:47vw;transform:translate(-50%,-50%) scaleY(1.065)}
+ body.pov .shaft{width:47.5vw;transform:translate(-49.6%,-44%) scaleY(1.105)}
 }
 @media(max-aspect-ratio:3/2){
- body.pov .shaft{transform:translate(-50%,-50%) scaleY(1.14)}
+ body.pov .shaft{transform:translate(-49.6%,-44%) scaleY(1.19)}
 }
 @media(max-aspect-ratio:4/3){
- body.pov .shaft{transform:translate(-50%,-50%) scaleY(1.23)}
+ body.pov .shaft{transform:translate(-49.6%,-44%) scaleY(1.27)}
 }
 
 /* Recessed mechanical counter in the original speedometer when parked.
@@ -457,5 +457,87 @@ body.pov .windscreen{
  body.pov #driveExit,body.pov #cameraView{transition:opacity .18s}
  body.pov:not(.parked) #driveTools>:is(#driveExit,#cameraView):not(:hover,:focus-visible){
   opacity:.59;transition:opacity 1s 2.8s
+ }
+}
+
+/* The trouser legs are behind the steering column. The throttle knee
+   can move independently of the one resting beside the clutch. */
+.knees,#driveTools #gazeToggle{display:none}
+body.pov .knees{
+ display:block;position:absolute;left:38.4%;top:79.2%;width:min(33vw,59dvh);
+ aspect-ratio:1;transform:translateX(-50%);pointer-events:none
+}
+.knees:before,.knees:after{
+ content:"";position:absolute;inset:0;background:url(driver-denim.webp) center/contain no-repeat;
+ filter:brightness(.65) saturate(.73);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)
+}
+.knees:before{clip-path:inset(0 51% 0 0)}
+.knees:after{clip-path:inset(0 0 0 49%);transform:translateY(var(--pedal,0px))}
+body.pov .shaft{transform-origin:49.6% 44%}
+body.pov .spokes{filter:brightness(.91) saturate(.86)}
+body.pov .reflection{
+ position:absolute;z-index:1;left:-8%;top:50%;width:36%;aspect-ratio:1200/1310;
+ transform:translateY(-49%) scaleX(-1);pointer-events:none;
+ background:url(driver-mirror.webp) center/100% 100% no-repeat;
+ filter:brightness(.85) saturate(.74);opacity:.98
+}
+body.pov .rear-field:after{
+ background:linear-gradient(112deg,#b4cecc21,transparent 36%,#bdc9cb0f 64%,#e7dfa532)
+}
+body.pov .rear-view{width:clamp(194px,25.6vw,50dvh);left:64%;top:-.25dvh}
+body.pov #driveTools #gazeToggle{
+ display:flex;align-items:center;justify-content:center;
+ right:calc(var(--side) + 124px);top:max(16px,env(safe-area-inset-top));
+ min-width:40px;border-radius:7px;cursor:pointer
+}
+#gazeToggle[aria-pressed=true] path:last-child{display:none}
+#gazeToggle[aria-pressed=true]{color:#ffdda0}
+#gazeToggle[aria-pressed=false]{color:#d4d0c7}
+@media(max-height:480px){
+ body.pov #driveTools #gazeToggle{right:calc(var(--side) + 113px);top:7px}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ body.pov #gazeToggle{transition:opacity .18s}
+ body.pov:not(.parked) #gazeToggle:not(:hover,:focus-visible){
+  opacity:.59;transition:opacity 1s 2.8s
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body.pov #driveTools #gazeToggle{display:none}
+}
+
+/* Feather the trim into the dark footwell on downward looks. */
+body.pov .seat-trim,body.pov .ignition{
+ mask-image:linear-gradient(#000 93%,transparent 100%)
+}
+body.pov .reflection:before{
+ content:"";position:absolute;inset:0;background:url(driver-blink.webp) center/100% 100% no-repeat;
+ mask-image:radial-gradient(ellipse 29% 6.8% at 35% 49.2%,#000 74%,transparent);
+ opacity:var(--blink,0)
+}
+body.pov .interior:before{
+ content:"";position:absolute;inset:85% 0 -12%;
+ background:linear-gradient(#0d090600,#0d0906 60%);pointer-events:none
+}
+body.pov .rear-field{background:#292017}
+body.pov .rear-view{transform-origin:center 53%}
+
+.look-at{display:none}
+@media(prefers-reduced-motion:no-preference){
+ body.pov:not(.parked) .look-at{
+  position:absolute;display:block;cursor:pointer;touch-action:manipulation;
+  z-index:1;min-height:44px;min-width:44px;border-radius:12px;background:transparent
+ }
+ .look-at:focus-visible{outline:2px solid #ffe2a3}
+ .look-at[data-look=mirror]{
+  left:64%;top:calc(min(25.6vw,50dvh)*.205);
+  width:clamp(194px,25.6vw,50dvh);height:clamp(44px,4.4vw,9dvh);
+  transform:translate(-50%,-50%)
+ }
+ .look-at[data-look=left]{
+  left:1%;bottom:calc(.428 * var(--frame));width:6%;height:calc(.129 * var(--frame))
+ }
+ .look-at[data-look=dials]{
+  left:26%;bottom:calc(.192 * var(--frame));width:27%;height:calc(.184 * var(--frame))
  }
 }
