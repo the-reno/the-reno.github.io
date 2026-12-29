@@ -272,11 +272,11 @@ body.pov .sunlight{inset:40% 0 0;z-index:2;mask-image:linear-gradient(transparen
 body.pov .windscreen{background:linear-gradient(174deg,#1a1b2366,transparent 18%),linear-gradient(109deg,#fff7c812,transparent 50%)}
 body.pov .shaft{
  position:absolute;left:38.2%;top:86.6%;width:min(47.5vw,98dvh);aspect-ratio:1;
- transform:translate(-49.6%,-44%) perspective(150vw) rotateX(14deg);
+ transform:translate(-49%,-43.8%) perspective(150vw) rotateX(14deg);
  filter:drop-shadow(.38vw .87vw .5vw #0a060487);z-index:1
 }
 body.pov .spokes{
- display:block;inset:0;transform-origin:49.6% 44%;background:url(driver-gt.webp) center/100% 100% no-repeat;
+ display:block;inset:0;transform-origin:49% 43.8%;background:url(vence-gt.webp) center/100% 100% no-repeat;
  will-change:transform
 }
 body.pov .ignition{
@@ -343,13 +343,13 @@ body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-si
 }
 
 @media(max-aspect-ratio:8/5){
- body.pov .shaft{width:47.5vw;transform:translate(-49.6%,-44%) scaleY(1.105)}
+ body.pov .shaft{width:47.5vw;transform:translate(-49%,-43.8%) scaleY(1.105)}
 }
 @media(max-aspect-ratio:3/2){
- body.pov .shaft{transform:translate(-49.6%,-44%) scaleY(1.19)}
+ body.pov .shaft{transform:translate(-49%,-43.8%) scaleY(1.19)}
 }
 @media(max-aspect-ratio:4/3){
- body.pov .shaft{transform:translate(-49.6%,-44%) scaleY(1.27)}
+ body.pov .shaft{transform:translate(-49%,-43.8%) scaleY(1.27)}
 }
 
 /* Recessed mechanical counter in the original speedometer when parked.
@@ -473,13 +473,13 @@ body.pov .knees{
 }
 .knees:before{clip-path:inset(0 51% 0 0)}
 .knees:after{clip-path:inset(0 0 0 49%);transform:translateY(var(--pedal,0px))}
-body.pov .shaft{transform-origin:49.6% 44%}
-body.pov .spokes{filter:brightness(.91) saturate(.86)}
+body.pov .shaft{transform-origin:49% 43.8%}
+body.pov .spokes{filter:brightness(.85) saturate(.79)}
 body.pov .reflection{
- position:absolute;z-index:1;left:-8%;top:50%;width:36%;aspect-ratio:1200/1310;
- transform:translateY(-49%) scaleX(-1);pointer-events:none;
- background:url(driver-mirror.webp) center/100% 100% no-repeat;
- filter:brightness(.85) saturate(.74);opacity:.98
+ position:absolute;z-index:1;left:-4.4%;top:50%;width:29.6%;aspect-ratio:1201/1310;
+ transform:translateY(-48.5%) scaleX(-1);pointer-events:none;
+ background:url(vence-mirror.webp) center/100% 100% no-repeat;
+ filter:brightness(.81) saturate(.73);opacity:.98
 }
 body.pov .rear-field:after{
  background:linear-gradient(112deg,#b4cecc21,transparent 36%,#bdc9cb0f 64%,#e7dfa532)
@@ -511,8 +511,8 @@ body.pov .seat-trim,body.pov .ignition{
  mask-image:linear-gradient(#000 93%,transparent 100%)
 }
 body.pov .reflection:before{
- content:"";position:absolute;inset:0;background:url(driver-blink.webp) center/100% 100% no-repeat;
- mask-image:radial-gradient(ellipse 29% 6.8% at 35% 49.2%,#000 74%,transparent);
+ content:"";position:absolute;inset:0;background:url(vence-blink.webp) center/100% 100% no-repeat;
+ mask-image:radial-gradient(ellipse 24% 5.6% at 39.6% 46.1%,#000 78%,transparent);
  opacity:var(--blink,0)
 }
 body.pov .interior:before{

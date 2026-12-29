@@ -58,7 +58,7 @@
   async function loadSeat(){
     if(!wide.matches)return;
     if(!seating){
-      const assets=['seat.webp','driver-gt.webp','driver-mirror.webp','driver-denim.webp','rear-mirror.webp'];
+      const assets=['seat.webp','vence-gt.webp','vence-mirror.webp','vence-blink.webp','driver-denim.webp','rear-mirror.webp'];
       seating=Promise.all(assets.map(src=>{
         const im=new Image();im.src=src;return im.decode().then(()=>im)
       })).then(()=>{
