@@ -260,7 +260,7 @@ with sync_playwright() as pw:
     activate(page.locator('#alphaMinimize'))
     activate(page.locator('#rubaiyat'))
     assert page.locator('#snapshot').is_visible()
-    assert page.locator('#enlargement').get_attribute('src').endswith('rubaiyat.webp')
+    assert urlsplit(page.locator('#enlargement').get_attribute('src')).path.endswith('/rubaiyat.webp')
     activate(page.locator('#otherPhoto'))
     assert page.locator('#enlargement').get_attribute('src').endswith('dinhos.webp')
     activate(page.locator('#closePhoto'))
