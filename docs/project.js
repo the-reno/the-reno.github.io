@@ -77,3 +77,44 @@ function initProjectPage() {
     }, {signal});
   }
 }
+
+// Local illustrations only. The public article has no connection to the camera service.
+function nestPanelMarkup() {
+  const cameras = {door: 'Front door', garden: 'Garden', garage: 'Garage'};
+  const events = [
+    ['14:32', 'door', 'Motion'], ['12:10', 'garden', 'Manual'],
+    ['09:41', 'garage', 'Motion'], ['08:16', 'garden', 'Motion']
+  ];
+  const image = key => `<img src="/assets/ronu-nest/${key}.svg" alt="" width="360" height="230">`;
+  const choice = (group, key, label, className, checked = false) =>
+    `<input type="radio" id="nest-${key}" name="nest-${group}" value="${key}"${checked ? ' checked' : ''}><label for="nest-${key}" class="nest-${className}">${label}</label>`;
+  const views = Object.entries(cameras).map(([key, name]) =>
+    choice('camera', key, image(key) + `<span>${name}</span>`, 'camera')).join('');
+  const filters = ['All', 'Motion', 'Manual'].map(name =>
+    choice('type', name.toLowerCase(), name, 'choice', name === 'All')).join('');
+  const rows = events.map(([time, key, type]) =>
+    `<li class="nest-event" data-cam="${key}" data-kind="${type.toLowerCase()}">
+      <time datetime="${time}">${time}</time>${image(key)}<b>${cameras[key]}</b>
+      <span class="nest-tag">${type}</span><span class="nest-duration">0:30</span>
+    </li>`).join('');
+  return `<aside class="nest-panel" aria-label="Ronu Nest dashboard">
+    <div class="nest-brand"><img src="/assets/ronu-nest/logo.svg" alt="" width="29" height="29"><span>Ronu <b>Nest</b></span></div>
+    <div class="nest-body">
+      <fieldset>
+        <legend class="sr-only">Cameras</legend>
+        <div class="nest-title"><span>Cameras <span class="nest-count">${Object.keys(cameras).length}</span></span>
+          ${choice('camera', 'all-cameras', 'All cameras', 'reset', true)}
+        </div>
+        <div class="nest-views">${views}</div>
+      </fieldset>
+      <div class="nest-title">Timeline</div>
+      <div class="nest-history">
+        <fieldset><legend class="sr-only">Recording type</legend><div class="nest-tabs">${filters}</div></fieldset>
+        <div aria-live="polite" aria-atomic="true">
+          <ul class="nest-stream" aria-label="Recordings">${rows}</ul>
+          <div class="nest-empty">No recordings match these filters.</div>
+        </div>
+      </div>
+    </div>
+  </aside>`;
+}

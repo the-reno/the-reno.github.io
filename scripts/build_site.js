@@ -38,14 +38,10 @@ for (const route of routes) {
     context.value = values[key]; values[key] = run('esc(value)');
   }
   let pageTemplate = template;
-  // Every entry point can navigate to Maker without a full page load.
-  pageTemplate = pageTemplate.replace(/\/(page-content\.js|main-pages\.(?:js|css))\?v=[^"]+/g,
-    (_, asset) => '/' + asset + '?v=20261225-afterglow1');
-  pageTemplate = pageTemplate.replace(/\/(content\.js|project\.js)\?v=[^"]+/g,
-    (_, asset) => '/' + asset + '?v=20261126-case-1');
-  // Keep the Markets article and shared reader synchronized across entry points.
-  pageTemplate = pageTemplate.replace(/\/(narrative\.(?:js|css))\?v=[^"]+/g,
-    (_, asset) => '/' + asset + '?v=20261126-cash-article1');
+  // Every entry point can open Maker and its projects without a full page load.
+  pageTemplate = pageTemplate.replace(/\/(page-content\.js|main-pages\.(?:js|css)|content\.js|project\.(?:js|css)|narrative\.js)\?v=[^"]+/g,
+    (_, asset) => '/' + asset + '?v=20261229-nest1');
+  pageTemplate = pageTemplate.replace(/\/narrative\.css\?v=[^"]+/g, '/narrative.css?v=20261126-cash-article1');
   if (route.pageId === 'all' && !route.topic) {
     const featureStyle = `<style>
 #browse-page:not([data-page="all"]) #westfield-feature{display:none}

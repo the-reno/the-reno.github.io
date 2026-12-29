@@ -142,7 +142,7 @@ function narrativeMarkup(topic, content = '') {
         <p class="story-kicker">${esc(sectionName)} / ${esc(topic.type)}</p>
         <h1 class="index-title story-title" id="reader-title" tabindex="-1">${esc(topic.title)}</h1>
       </header>
-      <div class="story-body" id="narrative-content" aria-busy="${!content}">${content}</div>
+      <div class="story-body" id="narrative-content" aria-busy="${!content}">${content}</div>${topic.id === 'ronu-nest' ? nestPanelMarkup() : ''}
       <nav class="story-bottom" aria-label="Article navigation">
         <a class="quiet-link" href="${back}">${icon('back')}Back to ${esc(sectionName)}</a>
         <a class="quiet-link" href="/">Explore sections ${arrow}</a>

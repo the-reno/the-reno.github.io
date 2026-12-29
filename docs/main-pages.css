@@ -168,6 +168,19 @@ dialog,.small-cta{border-color:var(--accent-border)}
   color:var(--text);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
 }
+/* One compact project link inside the reserved area of the section. */
+.home-project-tag {
+  display:inline-flex; align-items:center; gap:14px; padding:4px 4px 4px 14px;
+  border:1px solid var(--accent-border); border-radius:6px; background:var(--accent-bg);
+  color:var(--text); font:14px/1.4 var(--mono);
+}
+.home-project-action {
+  display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 10px;
+  background:var(--accent); color:var(--bg); border-radius:var(--radius); font:600 13px/1 var(--sans);
+}
+.home-project-action .icon {width:16px; height:16px}
+.home-project-tag:is(:hover,:focus-visible) {border-color:var(--accent)}
+.home-project-tag:is(:hover,:focus-visible) .home-project-action {background:#ff9b55}
 /* Two offset light waves, clipped within the box. The title never flashes. */
 #browse-page[data-page="all"] .home-featured-read::before,
 #browse-page[data-page="all"] .home-featured-read::after {

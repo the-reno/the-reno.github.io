@@ -37,6 +37,7 @@ function makerGame(game) {
 }
 function articleIcon(kind) {
   const paths = {
+    camera: '<path d="M4 6.5h4l1.5-2.5h5L16 6.5h4a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/>',
     endurance: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     science: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
     prediction: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',
@@ -91,7 +92,10 @@ function pageCollection(pageId) {
       const featured = section.featured && TOPICS.find(topic => topic.id === section.featured.articleId);
       // Separate section and article links, with a consistent slot for future promotions.
       const featureLines = featured && (section.featured.lines || [featured.title.replace(/\.$/, '')]);
-      const promotion = featured ? `<a class="home-featured-read" href="${topicPath(featured.id)}" aria-label="Read ${esc(featured.title)}"><span class="home-feature-copy">${featureLines.map(text => `<span>${esc(text)}</span>`).join('')}</span></a>` : '';
+      const action = section.featured?.action;
+      const promotion = featured && action
+        ? `<a class="home-project-tag" href="${topicPath(featured.id)}" aria-label="${esc(action)} ${esc(featured.title)}"><span>${esc(featured.title)}</span><span class="home-project-action">${esc(action)} ${arrow}</span></a>`
+        : featured ? `<a class="home-featured-read" href="${topicPath(featured.id)}" aria-label="Read ${esc(featured.title)}"><span class="home-feature-copy">${featureLines.map(text => `<span>${esc(text)}</span>`).join('')}</span></a>` : '';
       return `<div class="home-section${featured ? ' has-featured-read' : ''}"><a class="home-section-main" ${attributes}>${content}</a><div class="home-section-actions"${featured ? '' : ' aria-hidden="true"'}>${promotion}</div></div>`;
     }).join('');
     return `<h2 class="collection-heading" id="collection-title">${esc(SITE.labels.sections)}</h2><div class="home-sections">${sections}</div>`;

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<link rel="icon" href="/favicon.ico?v=20261020" sizes="16x16 32x32 48x48" type="image/x-icon"/>
+<link rel="icon" href="/assets/icons/ronu-32.png?v=20261020" sizes="32x32" type="image/png"/>
+<link rel="icon" href="/assets/icons/ronu.svg?v=20261020" sizes="any" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=20261020" sizes="180x180"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#0c0e11" name="theme-color"/>
+<meta content="How I built a home monitoring dashboard for three Ring cameras with motion recording, family access and a server on Google Cloud." name="description"/>
+<title>Ronu Nest — Ronu.one</title>
+
+<meta content="index, follow" name="robots"/><link rel="canonical" href="https://ronu.one/topic/ronu-nest/"/><meta content="no-referrer" name="referrer"/><meta content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://ronu-records.rafatreno.workers.dev https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/><link href="/styles.css?v=20260924-live1" rel="stylesheet"/><link href="/main-pages.css?v=20261229-nest1" rel="stylesheet"/><link href="/components.css?v=20261020-directional1" rel="stylesheet"/><link href="/narrative.css?v=20261126-cash-article1" rel="stylesheet"/><link href="/feedback.css?v=20260926-feedback-top1" rel="stylesheet"/><link href="/project.css?v=20261229-nest1" rel="stylesheet"/></head>
+<body data-page-mode="landing">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="header-inner wrap">
+<a aria-label="Ronu.one home" class="brand" href="/">ronu<span>.</span>one</a>
+<nav aria-label="Main sections" class="nav"><a href="/" data-section="all">Explore</a><a href="/section/triathlon/" data-section="triathlon">Triathlon</a><a href="/section/science/" data-section="science">Science</a><a href="/section/markets/" data-section="markets">Markets</a><a href="/section/maker/" data-section="maker" aria-current="page">Maker</a></nav>
+<div class="header-tools">
+<button aria-keyshortcuts="/" aria-label="Search all topics" class="search-trigger" id="search-open" type="button">
+<svg aria-hidden="true" class="icon"><use href="#i-search"></use></svg><span>Search</span><kbd aria-hidden="true">/</kbd>
+</button>
+</div>
+</div>
+</header>
+<div class="reading-progress"  id="reading-progress"><span></span></div>
+<main id="main" tabindex="-1">
+<div class="wrap" hidden id="browse-page"><section class="index-hero" id="page-intro" aria-labelledby="page-title"></section><section class="page-collection" id="page-collection" aria-labelledby="collection-title"></section></div>
+<div class="wrap story-reader" data-topic-id="ronu-nest" data-article-version="20261229-1" id="reader-page"><div class="reader-top story-top"><a class="quiet-link" href="/section/maker/"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to Maker</a></div>
+    <article class="story-article project-article" id="article-start" aria-labelledby="reader-title">
+      <header class="story-header">
+        <p class="story-kicker">Maker / Project</p>
+        <h1 class="index-title story-title" id="reader-title" tabindex="-1">Ronu Nest</h1>
+      </header>
+      <div class="story-body" id="narrative-content" aria-busy="false"><section class="story-section" id="article-opening" aria-label="Article opening"><p>I built my own home monitoring system as an alternative to a paid Ring subscription.</p><p>From one dashboard, I can watch live video, set up motion-triggered recording, review clips and share access with my family.</p><p>I wanted to use services I already had and avoid another monthly bill.</p><p>I tried Oracle’s free tier first. There was no server capacity in my region, so I moved the project to Google Cloud.</p><p>The system now runs around the clock and stores recordings on the server. I sign in on my phone with my Google account.</p><p class="story-highlight">With three cameras and moderate use of motion recording, the <strong>US$10 in monthly Google AI Pro credits</strong> cover my operating costs.</p></section></div><aside class="nest-panel" aria-label="Ronu Nest dashboard">
+    <div class="nest-brand"><img src="/assets/ronu-nest/logo.svg" alt="" width="29" height="29"><span>Ronu <b>Nest</b></span></div>
+    <div class="nest-body">
+      <fieldset>
+        <legend class="sr-only">Cameras</legend>
+        <div class="nest-title"><span>Cameras <span class="nest-count">3</span></span>
+          <input type="radio" id="nest-all-cameras" name="nest-camera" value="all-cameras" checked><label for="nest-all-cameras" class="nest-reset">All cameras</label>
+        </div>
+        <div class="nest-views"><input type="radio" id="nest-door" name="nest-camera" value="door"><label for="nest-door" class="nest-camera"><img src="/assets/ronu-nest/door.svg" alt="" width="360" height="230"><span>Front door</span></label><input type="radio" id="nest-garden" name="nest-camera" value="garden"><label for="nest-garden" class="nest-camera"><img src="/assets/ronu-nest/garden.svg" alt="" width="360" height="230"><span>Garden</span></label><input type="radio" id="nest-garage" name="nest-camera" value="garage"><label for="nest-garage" class="nest-camera"><img src="/assets/ronu-nest/garage.svg" alt="" width="360" height="230"><span>Garage</span></label></div>
+      </fieldset>
+      <div class="nest-title">Timeline</div>
+      <div class="nest-history">
+        <fieldset><legend class="sr-only">Recording type</legend><div class="nest-tabs"><input type="radio" id="nest-all" name="nest-type" value="all" checked><label for="nest-all" class="nest-choice">All</label><input type="radio" id="nest-motion" name="nest-type" value="motion"><label for="nest-motion" class="nest-choice">Motion</label><input type="radio" id="nest-manual" name="nest-type" value="manual"><label for="nest-manual" class="nest-choice">Manual</label></div></fieldset>
+        <div aria-live="polite" aria-atomic="true">
+          <ul class="nest-stream" aria-label="Recordings"><li class="nest-event" data-cam="door" data-kind="motion">
+      <time datetime="14:32">14:32</time><img src="/assets/ronu-nest/door.svg" alt="" width="360" height="230"><b>Front door</b>
+      <span class="nest-tag">Motion</span><span class="nest-duration">0:30</span>
+    </li><li class="nest-event" data-cam="garden" data-kind="manual">
+      <time datetime="12:10">12:10</time><img src="/assets/ronu-nest/garden.svg" alt="" width="360" height="230"><b>Garden</b>
+      <span class="nest-tag">Manual</span><span class="nest-duration">0:30</span>
+    </li><li class="nest-event" data-cam="garage" data-kind="motion">
+      <time datetime="09:41">09:41</time><img src="/assets/ronu-nest/garage.svg" alt="" width="360" height="230"><b>Garage</b>
+      <span class="nest-tag">Motion</span><span class="nest-duration">0:30</span>
+    </li><li class="nest-event" data-cam="garden" data-kind="motion">
+      <time datetime="08:16">08:16</time><img src="/assets/ronu-nest/garden.svg" alt="" width="360" height="230"><b>Garden</b>
+      <span class="nest-tag">Motion</span><span class="nest-duration">0:30</span>
+    </li></ul>
+          <div class="nest-empty">No recordings match these filters.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+      <nav class="story-bottom" aria-label="Article navigation">
+        <a class="quiet-link" href="/section/maker/"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to Maker</a>
+        <a class="quiet-link" href="/">Explore sections <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </nav>
+    </article></div>
+</main>
+<footer class="site-footer"><div class="footer-inner wrap"><a class="brand footer-brand" href="/">ronu<span>.</span>one</a><p>Since 2022</p></div></footer>
+<dialog aria-label="Search all topics" class="search-dialog" id="search-dialog">
+<div class="search-dialog-head"><svg aria-hidden="true" class="icon"><use href="#i-search"></use></svg><label class="sr-only" for="global-search">Search all topics</label><input autocomplete="off" id="global-search" placeholder="What are you curious about?" type="search"/><button aria-label="Close search" id="search-close" type="button">Esc</button></div>
+<div class="search-results" id="search-results"></div><div class="search-help"><span aria-live="polite" id="search-result-count" role="status">Search across every section</span><span>Tab to navigate · Enter to open</span></div>
+</dialog>
+<svg aria-hidden="true" height="0" style="position:absolute;overflow:hidden" width="0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"></path></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m5-5-5 5 5 5"></path></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect height="6" rx="1" width="6" x="4" y="4"></rect><rect height="6" rx="1" width="6" x="14" y="4"></rect><rect height="6" rx="1" width="6" x="4" y="14"></rect><rect height="6" rx="1" width="6" x="14" y="14"></rect></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"></path></symbol>
+<symbol id="i-triathlon" viewBox="0 0 24 24"><path d="M2 13h4l3-7 5 13 3-6h5"></path></symbol>
+<symbol id="i-science" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(35 12 12)"></ellipse></symbol>
+<symbol id="i-markets" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"></path></symbol>
+<symbol id="i-maker" viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8l9-5zm0 10 9-5m-9 5L3 8m9 5v9"></path></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.5"></path></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"></path></symbol></defs></svg>
+
+<script defer src="/page-content.js?v=20261229-nest1"></script>
+<script defer src="/content.js?v=20261229-nest1"></script>
+<script defer src="/routes.js?v=20260930-paths1"></script>
+<script defer src="/project.js?v=20261229-nest1"></script>
+<script defer src="/narrative.js?v=20261229-nest1"></script>
+<script defer src="/main-pages.js?v=20261229-nest1"></script>
+<script defer src="/carousel.js?v=20261020-images1"></script>
+<script defer src="/app.js?v=20261009-maker1"></script>
+<script defer src="/records-config.js?v=20260925-records4"></script>
+<script defer src="/analytics-config.js?v=20260930-ga1"></script>
+<script defer src="/privacy-controls.js?v=20260930-always1"></script>
+<script defer src="/feedback.js?v=20261020-remove-privacy1"></script>
+<script defer src="/visits.js?v=20260930-toggle1"></script>
+<script defer src="/analytics.js?v=20260930-ga1"></script>
+</body>
+</html>
+
+
+
+
+

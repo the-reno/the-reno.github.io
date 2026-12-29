@@ -61,7 +61,7 @@ const MAIN_PAGES = {
         {src: '/assets/afterglow/carta-051.webp', alt: 'A wooden horse in front of a carousel at sunset.'}
       ]
     },
-    articleIds: ['garage-door', 'series-63-study-guide']
+    articleIds: ['ronu-nest', 'garage-door', 'series-63-study-guide']
   }
 };
 
@@ -71,11 +71,12 @@ const HOME_SECTIONS = {
   triathlon: {start: 'Getting comfortable ', end: 'with discomfort.', intro: '', featured: {articleId: 'sunlight-to-step', lines: ['From Sunlight', 'to the Finish Line']}},
   science: {icon: 'science', start: 'Asking why. ', end: 'Understanding how.', intro: '', featured: {articleId: 'prediction', lines: ['The Complexity', 'of Prediction']}},
   markets: {parts: ['Pricing the future ', 'before it happens.', ' Make the best decision ', 'the data can support.'], intro: ''},
-  maker: {start: 'Turning ideas ', end: 'into things that work.'}
+  maker: {start: 'Turning ideas ', end: 'into things that work.', featured: {articleId: 'ronu-nest', action: 'Open'}}
 };
 
 // Short card summaries only. Full article metadata remains in content.js.
 const ARTICLE_PREVIEWS = {
+  'ronu-nest': {icon: 'camera', summary: 'I built a dashboard to view my three Ring cameras, record motion events and share access with my family.'},
   'garage-door': {icon: 'maker', summary: 'An insulated timber-and-plywood rebuild. Explore the 3D model, cuts and illustrated assembly.', image: '/assets/garage-door/garage-door-final-cad.png', alt: 'CAD view of two outward-opening garage doors with a clean white panel finish.', action: 'Explore the build'},
   'sunlight-to-step': {icon: 'endurance', summary: 'A race, a plate of pasta and the work inside a muscle.'},
   prediction: {icon: 'prediction', summary: 'Patterns and uncertainty, starting with a roll of the dice.'}

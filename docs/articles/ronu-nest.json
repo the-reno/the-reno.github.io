@@ -1,0 +1,47 @@
+{
+  "id": "ronu-nest",
+  "sections": [
+    {
+      "id": "overview",
+      "anchor": "article-opening",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "I built my own home monitoring system as an alternative to a paid Ring subscription."
+        },
+        {
+          "type": "paragraph",
+          "text": "From one dashboard, I can watch live video, set up motion-triggered recording, review clips and share access with my family."
+        },
+        {
+          "type": "paragraph",
+          "text": "I wanted to use services I already had and avoid another monthly bill."
+        },
+        {
+          "type": "paragraph",
+          "text": "I tried Oracle’s free tier first. There was no server capacity in my region, so I moved the project to Google Cloud."
+        },
+        {
+          "type": "paragraph",
+          "text": "The system now runs around the clock and stores recordings on the server. I sign in on my phone with my Google account."
+        },
+        {
+          "type": "paragraph",
+          "highlight": true,
+          "runs": [
+            {
+              "text": "With three cameras and moderate use of motion recording, the "
+            },
+            {
+              "text": "US$10 in monthly Google AI Pro credits",
+              "strong": true
+            },
+            {
+              "text": " cover my operating costs."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
