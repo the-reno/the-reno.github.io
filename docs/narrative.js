@@ -18,8 +18,10 @@ function goAnchor(id) {
       const focus = stage ? stage.querySelector('h3') : guide.querySelector('a');
       focus.focus({preventScroll: true});
       target = guide;
-    } else if (target.querySelector('.nest-steps')) {
-      showNestStep(target.querySelector('.nest-steps'), target.querySelector('.nest-stage'));
+    } else {
+      const scope = id === 'setup-chatgpt' ? target.closest('.story-body') : target;
+      const steps = scope?.querySelector('.nest-steps');
+      if (steps) showNestStep(steps, steps.querySelector('.nest-stage'));
     }
     target.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
     pendingAnchor = '';
@@ -88,7 +90,7 @@ function narrativeSections(value, expectedId) {
     }
     // Optional anchors preserve existing part-N URLs when migrating a legacy reader.
     const anchor = section.anchor || 'part-' + (index + 1);
-    if (!/^(part-[1-9][0-9]*|article-opening)$/.test(anchor) || anchors.has(anchor)) throw new Error('Invalid section anchor');
+    if (!/^(part-[1-9][0-9]*|article-opening|setup-chatgpt)$/.test(anchor) || anchors.has(anchor)) throw new Error('Invalid section anchor');
     ids.add(section.id); anchors.add(anchor);
     return {...section, anchor, blocks: narrativeBlocks(section)};
   });
@@ -146,7 +148,7 @@ function narrativeSectionsMarkup(sections) {
 function narrativeMarkup(topic, content = '') {
   const back = routeFor(topic.section);
   const sectionName = SECTIONS[topic.section].name;
-  const guide = topic.id === 'ronu-nest' ? `<a href="#part-1" class="quiet-link nest-jump">Setup guide ${arrow}</a>` : '';
+  const guide = topic.id === 'ronu-nest' ? `<a href="#setup-chatgpt" class="quiet-link nest-jump">Setup guide ${arrow}</a>` : '';
   return `<div class="reader-top story-top"><a class="quiet-link" href="${back}">${icon('back')}Back to ${esc(sectionName)}</a>${guide}</div>
     <article class="story-article${topic.type === 'Project' ? ' project-article' : ''}" id="article-start" aria-labelledby="reader-title">
       <header class="story-header">

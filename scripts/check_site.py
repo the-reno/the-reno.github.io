@@ -1,7 +1,7 @@
 """Validate the published static site. Does not write files or publish changes."""
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit, unquote
+from urllib.parse import parse_qs, urlsplit, unquote
 import json
 import re
 import subprocess
@@ -80,6 +80,14 @@ else:
             article_html = page.read_text(encoding='utf-8')
             parsed = Document()
             parsed.feed(article_html)
+            if topic['id'] == 'ronu-nest':
+                # The public prompt must work without JS and match the saved copy.
+                prompt = (site/'assets/ronu-nest/chatgpt-guide.txt').read_text(encoding='utf-8').strip()
+                chats = [ref for ref in parsed.references if ref.startswith('https://chatgpt.com/?')]
+                if len(chats) != 1 or parse_qs(urlsplit(chats[0]).query) != {'q': [prompt]}:
+                    errors.append('Ronu Nest: ChatGPT link must contain only the published setup prompt')
+                if prompt not in parsed.text or '/assets/ronu-nest/chatgpt-guide.txt' not in parsed.references:
+                    errors.append('Ronu Nest: missing prompt preview or download')
             if parsed.metadata.get('description') != topic['description']: errors.append(f'Article description mismatch: {page}')
             if len(re.findall(r'<h1\b', article_html)) != 1: errors.append(f'Expected one article heading: {page}')
             # Every authored string must occur in the response HTML, before JavaScript runs.

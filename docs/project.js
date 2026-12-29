@@ -1,6 +1,6 @@
 'use strict';
 /** Structured Maker content, shared by static generation and client navigation. */
-const projectBlockTypes = new Set(['project-intro', 'project-model', 'project-list', 'project-steps', 'project-gallery', 'project-links', 'nest-setup']);
+const projectBlockTypes = new Set(['project-intro', 'project-model', 'project-list', 'project-steps', 'project-gallery', 'project-links', 'nest-chat', 'nest-setup']);
 const projectAsset = value => typeof value === 'string' && /^\/assets\/garage-door\/[a-z0-9/_.-]+(?:\?embed=1)?$/.test(value) && !value.includes('..');
 const projectText = value => typeof value === 'string' && value.trim().length > 0;
 function projectLink(value) {
@@ -20,6 +20,8 @@ function validateProjectBlock(block) {
     if (!strings(block.items)) throw new Error('Invalid project list');
   } else if (block.type === 'project-steps') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 30 || !block.items.every(item => projectText(item.title) && projectText(item.summary) && strings(item.actions) && projectText(item.check) && picture(item) && projectText(item.manual) && Number.isInteger(item.manualPage) && item.manualPage >= 1 && item.manualPage <= 27 && (item.cuts === undefined || strings(item.cuts)))) throw new Error('Invalid project steps');
+  } else if (block.type === 'nest-chat') {
+    if (!projectText(block.intro) || !strings(block.prompt)) throw new Error('Invalid Nest chat guide');
   } else if (block.type === 'nest-setup') {
     const ids = new Set();
     const action = row => {
@@ -40,6 +42,7 @@ function projectImage(item, className = '') {
   return `<figure class="project-figure ${className}"><a href="${esc(item.src)}" target="_blank" rel="noopener" aria-label="Open full-size drawing: ${esc(item.alt)}"><img src="${esc(item.src)}" alt="${esc(item.alt)}" width="${item.width}" height="${item.height}" loading="lazy" decoding="async"></a><figcaption>${esc(item.caption)} <a href="${esc(item.src)}" target="_blank" rel="noopener">Open full size ${arrow}</a></figcaption></figure>`;
 }
 function projectBlockMarkup(block) {
+  if (block.type === 'nest-chat') return nestChatMarkup(block);
   if (block.type === 'nest-setup') return nestSetupMarkup(block);
   if (block.type === 'project-intro') return `<div class="project-intro"><div class="project-intro-copy">${block.paragraphs.map(text => `<p>${esc(text)}</p>`).join('')}<div class="project-actions">${block.links.map((item, i) => `<a class="project-button${i ? ' is-secondary' : ''}" href="${esc(item.href)}">${esc(item.label)} ${arrow}</a>`).join('')}</div></div><figure class="project-hero"><img src="${esc(block.src)}" alt="${esc(block.alt)}" width="1600" height="1100" fetchpriority="high"><figcaption>${esc(block.caption)}</figcaption></figure></div><dl class="project-facts">${block.facts.map(item => `<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('')}</dl><aside class="project-status"><strong>Before cutting</strong><p>${esc(block.status)}</p><p>${esc(block.unitNote)}</p></aside><nav class="project-contents" aria-label="On this project page"><span>On this page</span>${block.contents.map(item => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join('')}</nav>`;
   if (block.type === 'project-model') return `<div class="project-model"><div class="project-model-top"><p>${esc(block.note)}</p><a href="/assets/garage-door/viewer/index.html" target="_blank" rel="noopener">Open viewer ${arrow}</a></div><iframe class="project-model-frame" src="${esc(block.src)}" title="${esc(block.label)}" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen" data-project-model></iframe><noscript><p>The model needs JavaScript. The cut list, drawings and all assembly instructions remain available below.</p></noscript></div>`;
@@ -62,6 +65,8 @@ function initProjectPage() {
   const {signal} = controller;
   const guide = article.querySelector('.nest-steps');
   if (guide) showNestStep(guide, guide.querySelector('.nest-stage'));
+  const chat = article.querySelector('#setup-chatgpt');
+  if (chat) initNestChat(chat, signal);
   const frame = article.querySelector('[data-project-model]');
   if (frame) {
     window.addEventListener('message', event => {
@@ -130,6 +135,44 @@ function nestPanelMarkup() {
       </div>
     </div>
   </aside>`;
+}
+
+// The link contains only the published prompt. Readers answer inside ChatGPT.
+function nestChatMarkup(block) {
+  const prompt = block.prompt.join('\n\n');
+  const chat = new URL('https://chatgpt.com/');
+  chat.searchParams.set('q', prompt);
+  return `<div class="nest-chat-intro">${esc(block.intro)}</div>
+    <div class="nest-chat-actions">
+      <a class="project-button" href="${esc(chat.href)}" target="_blank" rel="noopener noreferrer">Start in ChatGPT ${arrow}</a>
+      <button hidden type="button" class="project-button is-secondary" data-copy-prompt>
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>Copy prompt</button>
+      <div class="nest-chat-status" role="status">If the chat opens blank, copy and paste the prompt.</div>
+    </div>
+    <details class="nest-chat-preview">
+      <summary>Read the prompt</summary>
+      <div class="nest-chat-prompt" tabindex="0" role="region" aria-label="Setup prompt">${esc(prompt)}</div>
+      <a href="/assets/ronu-nest/chatgpt-guide.txt" download="Ronu-Nest-ChatGPT.txt">Download prompt (.txt) ${arrow}</a>
+    </details>`;
+}
+
+function initNestChat(chat, signal) {
+  const copy = chat.querySelector('[data-copy-prompt]');
+  const prompt = chat.querySelector('.nest-chat-prompt');
+  const status = chat.querySelector('.nest-chat-status');
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(prompt.textContent);
+      status.textContent = 'Copied. Paste into a new ChatGPT conversation and send.';
+    } catch {
+      if (signal.aborted) return;
+      chat.querySelector('details').open = true;
+      prompt.focus({preventScroll: true});
+      window.getSelection()?.selectAllChildren(prompt);
+      status.textContent = 'Copy the selected text, then paste it into ChatGPT.';
+    }
+  }, {signal});
 }
 
 // Keep the whole guide readable in static HTML. In the browser, each step can

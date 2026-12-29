@@ -44,6 +44,24 @@
       ]
     },
     {
+      "id": "chatgpt",
+      "anchor": "setup-chatgpt",
+      "heading": "Plan your own setup",
+      "blocks": [
+        {
+          "type": "nest-chat",
+          "intro": "Answer four questions about your cameras, recording needs, budget and access. ChatGPT will compare home and cloud options, then guide you one step at a time.",
+          "prompt": [
+            "Help me build a private camera dashboard inspired by Ronu Nest. Its recorder and installer are private. Choose available software or help me build my own. Reply in my language and avoid jargon.",
+            "First ask these four questions together, then wait. Accept \"unsure\" and skip known answers.\n1. Which cameras do you have, how many, and does live video work in their app?\n2. Do you want live video, manual clips or motion recording? How many days of history?\n3. Can you keep a device running at home or do you need cloud hosting? What is your monthly budget?\n4. Who needs access, from which devices, at home or away?",
+            "Compare a home server with cloud hosting such as Google Cloud. Recommend the simplest fit and one alternative. Sketch the video path. For Ring, use camera > Ring service > private dashboard > optional clip storage. Check current compatibility and subscription limits. Flag unofficial integrations and uncertainties. Estimate storage and monthly costs with assumptions. Never assume credits. Wait for my choice.",
+            "Give one step per reply. Start with one camera, then cover hosting, private sign-in, installation, camera connection and testing. Skip completed steps. Adapt to my device, budget and results. Give exact clicks, commands or runnable code, a success check and what to report. Wait for my result. Troubleshoot before advancing. Ask before paid or destructive steps.",
+            "Keep passwords, codes, tokens and footage out of chat. Keep feeds private. Test phone access, denied access and any requested recording, playback and expiry. If needed, test with my computer off. Finish with a maintenance checklist. If I pause, give me a summary without secrets so I can resume."
+          ]
+        }
+      ]
+    },
+    {
       "id": "setup",
       "anchor": "part-1",
       "heading": "How I set it up",
