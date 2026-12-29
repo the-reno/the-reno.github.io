@@ -9,9 +9,18 @@ function stopArticle() {
   if (articleController) {articleController.abort(); articleController = null;}
 }
 function goAnchor(id) {
-  const target = document.getElementById(id);
+  let target = document.getElementById(id);
   if (target && !target.closest('[hidden]')) {
-    if (target.matches('.nest-steps details')) target.open = true;
+    const guide = target.closest('.nest-steps');
+    if (guide) {
+      const stage = target.closest('.nest-stage');
+      showNestStep(guide, stage);
+      const focus = stage ? stage.querySelector('h3') : guide.querySelector('a');
+      focus.focus({preventScroll: true});
+      target = guide;
+    } else if (target.querySelector('.nest-steps')) {
+      showNestStep(target.querySelector('.nest-steps'), target.querySelector('.nest-stage'));
+    }
     target.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
     pendingAnchor = '';
   } else pendingAnchor = id;
@@ -137,7 +146,8 @@ function narrativeSectionsMarkup(sections) {
 function narrativeMarkup(topic, content = '') {
   const back = routeFor(topic.section);
   const sectionName = SECTIONS[topic.section].name;
-  return `<div class="reader-top story-top"><a class="quiet-link" href="${back}">${icon('back')}Back to ${esc(sectionName)}</a></div>
+  const guide = topic.id === 'ronu-nest' ? `<a href="#part-1" class="quiet-link nest-jump">Setup guide ${arrow}</a>` : '';
+  return `<div class="reader-top story-top"><a class="quiet-link" href="${back}">${icon('back')}Back to ${esc(sectionName)}</a>${guide}</div>
     <article class="story-article${topic.type === 'Project' ? ' project-article' : ''}" id="article-start" aria-labelledby="reader-title">
       <header class="story-header">
         <p class="story-kicker">${esc(sectionName)} / ${esc(topic.type)}</p>

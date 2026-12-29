@@ -21,11 +21,15 @@ function validateProjectBlock(block) {
   } else if (block.type === 'project-steps') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 30 || !block.items.every(item => projectText(item.title) && projectText(item.summary) && strings(item.actions) && projectText(item.check) && picture(item) && projectText(item.manual) && Number.isInteger(item.manualPage) && item.manualPage >= 1 && item.manualPage <= 27 && (item.cuts === undefined || strings(item.cuts)))) throw new Error('Invalid project steps');
   } else if (block.type === 'nest-setup') {
-    if (!projectText(block.intro) || !Array.isArray(block.items) || !block.items.length || block.items.length > 20 ||
-        !block.items.every(item => item && projectText(item.id) && /^[a-z][a-z0-9-]*$/.test(item.id) &&
-          projectText(item.title) && strings(item.actions) && projectText(item.check) &&
-          (item.links === undefined || links(item.links))) ||
-        new Set(block.items.map(item => item.id)).size !== block.items.length) throw new Error('Invalid Nest setup guide');
+    const ids = new Set();
+    const action = row => {
+      if (!row || !projectText(row.id) || !/^[a-z][a-z0-9-]*$/.test(row.id) || ids.has(row.id)) return false;
+      ids.add(row.id);
+      return projectText(row.label) && projectText(row.text) && (row.href === undefined || projectLink(row.href));
+    };
+    if (!projectText(block.intro) || !projectText(block.note) || !Array.isArray(block.items) || block.items.length !== 5 ||
+        !block.items.every(item => item && projectText(item.label) && projectText(item.title) && projectText(item.check) &&
+          Array.isArray(item.actions) && item.actions.length && item.actions.every(action))) throw new Error('Invalid Nest setup guide');
   } else if (block.type === 'project-gallery') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 8 || !block.items.every(item => picture(item) && projectText(item.title))) throw new Error('Invalid project drawings');
   } else if (block.type === 'project-links') {
@@ -56,6 +60,8 @@ function initProjectPage() {
   if (!article) return;
   const controller = new AbortController(); projectController = controller;
   const {signal} = controller;
+  const guide = article.querySelector('.nest-steps');
+  if (guide) showNestStep(guide, guide.querySelector('.nest-stage'));
   const frame = article.querySelector('[data-project-model]');
   if (frame) {
     window.addEventListener('message', event => {
@@ -126,29 +132,58 @@ function nestPanelMarkup() {
   </aside>`;
 }
 
+// Keep the whole guide readable in static HTML. In the browser, each step can
+// be opened by any of its original action links, including old bookmarks.
+function showNestStep(guide, stage) {
+  const stages = [...guide.querySelectorAll('.nest-stage')];
+  const links = guide.querySelectorAll('.nest-path a');
+  stages.forEach((item, i) => {
+    item.toggleAttribute('data-selected', item === stage);
+    if (item === stage) links[i].setAttribute('aria-current', 'step');
+    else links[i].removeAttribute('aria-current');
+  });
+  guide.toggleAttribute('data-guided', Boolean(stage));
+}
+
 function nestSetupMarkup(block) {
-  const steps = block.items.map((item, index) => {
-    const links = (item.links || []).map(link =>
-      `<a href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ${arrow}</a>`).join('');
-    return `<details class="project-step" id="setup-${esc(item.id)}"${index ? '' : ' open'}>
-      <summary><span class="project-step-number">${String(index + 1).padStart(2, '0')}</span>
-        <strong>${esc(item.title)}</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
-      <div class="nest-instructions">
-        ${item.actions.map(text => `<p>${esc(text)}</p>`).join('')}
-        <p class="nest-check"><strong>Check</strong> ${esc(item.check)}</p>${links ? `<div class="nest-resources">${links}</div>` : ''}
-      </div>
-    </details>`;
+  const marks = [
+    '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 5 0 0 1 14 0v1"/>',
+    '<path d="M6 18a4.5 4.5 0 0 1-.4-9A6.6 6.6 0 0 1 18 10a4 4 0 0 1 0 8Z"/>',
+    '<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+    '<rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="m15 10 6-3v10l-6-3"/>',
+    '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/>'
+  ];
+  const first = item => '#setup-' + item.actions[0].id;
+  const path = block.items.map((item, i) =>
+    `<a href="${first(item)}"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${marks[i]}</svg></span>${esc(item.label)}</a>`).join('');
+  const stages = block.items.map((item, i) => {
+    const actions = item.actions.map(action => {
+      const label = action.href
+        ? `<a href="${esc(action.href)}" target="_blank" rel="noopener noreferrer">${esc(action.label)} ${arrow}</a>`
+        : `<strong>${esc(action.label)}</strong>`;
+      return `<li id="setup-${action.id}">${label} ${esc(action.text)}</li>`;
+    }).join('');
+    const prev = block.items[i-1], next = block.items[i+1];
+    return `<section class="nest-stage" aria-labelledby="nest-heading-${i}">
+      <h3 id="nest-heading-${i}" tabindex="-1"><span>${String(i+1).padStart(2,'0')}</span> ${esc(item.title)}</h3>
+      <ul>${actions}</ul>
+      <p class="nest-check"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></svg>${esc(item.check)}</p>
+      <div class="nest-controls">${prev ? `<a href="${first(prev)}">${icon('back')} Back</a>` : ''}
+        <a class="nest-show-all" href="#setup-all">View all</a>
+        ${next ? `<a class="nest-next" href="${first(next)}">${esc(next.label)} ${arrow}</a>` : ''}</div>
+    </section>`;
   }).join('');
   return `<div class="nest-intro">
-    <p>${esc(block.intro)}</p>
+    <p>${esc(block.intro)} <a class="nest-skip" href="${first(block.items[1])}">Skip to ${esc(block.items[1].label)} ${arrow}</a></p>
     <figure class="project-figure nest-workflow">
       <a href="/assets/ronu-nest/workflow.webp?v=2" target="_blank" rel="noopener">
         <img src="/assets/ronu-nest/workflow.webp?v=2" width="2172" height="724" loading="lazy" decoding="async" alt="Images from the Ring camera reach Ronu Nest through the Ring service.">
       </a>
     </figure>
+    <p class="nest-note">${esc(block.note)}</p>
   </div>
-  <div class="project-steps nest-steps">
-    <div class="project-step-tools"><span>${block.items.length} steps</span><button type="button" data-project-expand hidden>Expand all steps</button></div>
-    ${steps}
+  <div class="nest-steps" id="setup-all">
+    <nav aria-label="Setup steps" class="nest-path">${path}</nav>
+    ${stages}
   </div>`;
 }
