@@ -139,6 +139,13 @@ with sync_playwright() as pw:
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
     # Check the visible key and lettering, not just the larger button boxes.
     page.evaluate("document.fonts.ready.then(()=>true)")
+    def check_photo(selector):
+        assert page.locator(selector).evaluate("""async img=>{
+            await img.decode();
+            const w=img.clientWidth, h=img.clientHeight;
+            return w>0 && h>0 && Math.abs(h - w*img.naturalHeight/img.naturalWidth)<=1;
+        }"""), ('Photo cropped or hidden', selector, page.viewport_size)
+
     for width,height in [(844,390),(1024,768),(768,1024),(320,568),(390,844),(1360,880)]:
         page.set_viewport_size({'width':width,'height':height})
         page.wait_for_function('width=>Math.abs(innerWidth-width)<=1',arg=width,timeout=3500)
@@ -148,6 +155,8 @@ with sync_playwright() as pw:
             const x=r.left+r.width*.2,y=r.top+r.height*.19;
             return key.contains(document.elementFromPoint(x,y)) && (r.right<=book.left || r.bottom<=book.top)
         }"""), ('Key obstructed',width,height)
+        for photo in ('#rubaiyat img','#dinhos img'):
+            check_photo(photo)
         for caption in ('#rubaiyat span','#dinhos span'):
             assert page.locator(caption).evaluate("""label=>{
                 label.scrollIntoView({block:'center'});
@@ -260,9 +269,14 @@ with sync_playwright() as pw:
     activate(page.locator('#alphaMinimize'))
     activate(page.locator('#rubaiyat'))
     assert page.locator('#snapshot').is_visible()
-    assert urlsplit(page.locator('#enlargement').get_attribute('src')).path.endswith('/rubaiyat.webp')
-    activate(page.locator('#otherPhoto'))
-    assert page.locator('#enlargement').get_attribute('src').endswith('dinhos.webp')
+    for photo in ('rubaiyat','dinhos'):
+        if photo == 'dinhos':
+            activate(page.locator('#otherPhoto'))
+        check_photo('#enlargement')
+        src = page.locator('#enlargement').get_attribute('src')
+        assert urlsplit(src).path.endswith(f'/{photo}.webp')
+        assert src == page.locator(f'#{photo} img').evaluate('img=>img.src')
+    print('Both notebook photos decoded without cropping and match their enlargements')
     activate(page.locator('#closePhoto'))
     assert page.locator('.print img').evaluate_all('images=>images.length===2 && images.every(i=>i.naturalWidth>0)')
     activate(page.locator('#driveStart'))
