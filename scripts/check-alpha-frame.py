@@ -406,9 +406,21 @@ with sync_playwright() as pw:
         assert not original.is_detached() and not meter()[1]
     activate(page.locator('#drivePause'))
     stopped=cabin_state()
+    def mileage():
+        return page.evaluate("""()=>[
+          document.getElementById('tripDistance').textContent,
+          document.getElementById('tripTime').textContent,
+          Number(localStorage.getItem('ronu.sdr.odometer-m'))
+        ]""")
+    stopped_meter=mileage()
+    assert stopped_meter[2]>0, 'No distance accumulated before pause'
+    for mode in ('tripDistance','tripTime','odoTotal'):
+        activate(page.locator('#meter'))
+        assert page.locator('#'+mode).is_visible(), ('Distance selector',mode)
     if not webkit:
         still=driver_displays()
     page.wait_for_timeout(290)
+    assert stopped_meter==mileage(), 'Odometer advanced during pause'
     assert stopped==cabin_state(), 'Cabin moving while paused'
     if not webkit:
         assert still==driver_displays(), 'Mirrors or gauges moving while paused'
@@ -422,6 +434,9 @@ with sync_playwright() as pw:
     activate(page.locator('#drivePause'))
     activate(page.locator('#drivePause'))
     activate(page.locator('#driveExit'))
+    assert mileage()[2]>=stopped_meter[2], 'Mileage rolled back at engine off'
+    assert page.locator('#parkMeter').is_visible()
+    print('Odometer, trip and driving time survive pause, camera and engine changes')
     check_notebook(False)
     activate(page.locator('#alphaRestore'))
     check_power(True)

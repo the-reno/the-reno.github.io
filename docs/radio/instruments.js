@@ -3,6 +3,8 @@
 // Paint the markings just once. Only the odometer, needles and lamps change.
 window.MaverickGauges=class MaverickGauges {
   constructor(canvas){
+    // Allocate the face only for the desktop driver's seat.
+    canvas.width=1340;canvas.height=500;
     this.ctx=canvas.getContext('2d');
     this.faces=document.createElement('canvas');
     this.faces.width=canvas.width; this.faces.height=canvas.height;
@@ -44,7 +46,7 @@ window.MaverickGauges=class MaverickGauges {
       g.fillStyle='#181410';g.fillRect(-4,-5,r+4,10);g.restore();
     }
   }
-  paint(kmh,metres,rpm,seconds,dt,lateral){
+  paint(kmh,metres,rpm,seconds,dt,lateral,trip){
     const g=this.ctx;
     this.rpm+=((rpm||820)-this.rpm)*(-Math.expm1(-dt/.086));
     g.clearRect(0,0,this.faces.width,this.faces.height);
@@ -61,17 +63,28 @@ window.MaverickGauges=class MaverickGauges {
       g.beginPath();g.arc(0,0,hub,0,Math.PI*2);g.fillStyle=cap;g.fill();
       g.lineWidth=hub>8?1.6:.9;g.strokeStyle=hub>8?'#c0a983':'#372e27';g.stroke();g.restore();
     };
-    const odometer=String((836470+Math.floor(metres/100))%1000000).padStart(6,'0');
+    // Six mechanical rollers. The pale tenths drum pulls the next one
+    // along only on rollover, over the last few metres of each tenth.
+    const turns=metres/100,count=Math.floor(turns);
+    const phase=Math.max(0,(turns-count-.91)/.09);
+    let tick=phase*phase*(3-2*phase);
     g.textAlign='center';g.textBaseline='middle';g.font='bold 13px monospace';
-    for(let i=0;i<6;i++){
-      const x=754+11.8*i;
-      g.fillStyle=i===5?'#d6bd94':'#201c16';g.fillRect(x,741,10.8,14);
-      g.fillStyle=i===5?'#291b14':'#f4ddba';g.fillText(odometer[i],x+5.5,749);
+    g.save();g.beginPath();g.rect(753,741,72,15);g.clip();
+    for(let i=5,power=1;i>=0;i--,power*=10){
+      const digit=Math.floor(count/power)%10,x=754+11.8*i;
+      g.fillStyle=i===5?'#dfd1af':'#211d18';g.fillRect(x,741,10.8,15);
+      g.fillStyle=i===5?'#271a11':'#f5e2c3';
+      g.fillText(digit,x+5.5,749-15*tick);
+      if(tick)g.fillText((digit+1)%10,x+5.5,764-15*tick);
+      if(digit!==9)tick=0;
     }
+    const lip=g.createLinearGradient(0,741,0,756);
+    lip.addColorStop(0,'#0a0705bb');lip.addColorStop(.45,'#0a070500');lip.addColorStop(1,'#0a07057a');
+    g.fillStyle=lip;g.fillRect(753,741,72,15);g.restore();
     needle(573,689,83,140+260*Math.min(1,this.rpm/7000),10);
     needle(789,689,83,140+260*kmh/200,10);
     const running=1-Math.exp(-seconds*3.1);
-    const fuel=Math.max(.06,.74-metres/490000);
+    const fuel=Math.max(.06,.74-trip/490000);
     needle(401,710,39,-137+running*(fuel*94+lateral*6),6);
     needle(947,675,29,-137+running*(12+33*(1-Math.exp(-seconds/120))),5);
     needle(947,765,29,-137+running*(25+Math.min(42,this.rpm*.014)),5);

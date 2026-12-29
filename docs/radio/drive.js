@@ -3,9 +3,9 @@
   const body=document.body, startButton=$('driveStart'), pauseButton=$('drivePause');
   const views=['driver','chase','road'], names=['Driver','Chase','Road'];
   const options=[30,50,70,90,110], canvas=$('routeCanvas');
-  let scene, sound, running=false, active=false, view=0, speed=0, distance=0, lastTime=0, frameId;
+  let scene, sound, running=false, active=false, view=0, speed=0, lastTime=null, frameId;
   let desired=2, volume=limit(Number(read('ambience',50)),0,100), previous=volume||50;
-  const level=$('ambience'), speedText=$('tripSpeed'), mileage=$('tripDistance');
+  const level=$('ambience'), speedText=$('tripSpeed'), meter=new MaverickMeter();
   const player=$('roadPlayer'), cam=$('cameraView');
   const speedDial=$('speedDial'), interior=document.querySelector('.interior');
   // Angles at each 20 km/h mark on the photographed instrument.
@@ -15,7 +15,7 @@
     const left=Math.min(needleDegrees.length-2,Math.floor(tick));
     return needleDegrees[left]+(tick-left)*(needleDegrees[left+1]-needleDegrees[left]);
   }
-  let loaded,attempt=0;
+  let loaded,releaseTimer,attempt=0;
   function setLevel(v){
     volume=v; level.value=v; if(v)previous=v;
     const b=$('roadMute');
@@ -38,22 +38,22 @@
   // Follow the road rather than the display refresh rate. The body settles
   // more slowly than the wheel, and the leather fob hangs from its own ring.
   const cabin=document.querySelector('.cabin'),wheel=cabin.querySelector('.spokes');
+  const shaft=cabin.querySelector('.shaft'),mirror=cabin.querySelector('.rear-view');
   const fob=cabin.querySelector('.ignition'),light=cabin.querySelector('.sunlight');
   const journalCover=document.querySelector('.notebook'),key=startButton.querySelector('b');
   const dash=$('dashboard'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // Keep the same powered radio element when entering the driver's seat.
-  const wide=matchMedia('(min-width:900px) and (aspect-ratio > 6/5)');
+  const wide=matchMedia('(min-width:800px) and (aspect-ratio > 6/5)');
   const rear=$('rearGlass'),wing=$('sideGlass');
-  let seating,cluster,full=false,elapsed=0,reflect=0;
+  let seating,cluster,full=false,reflect=0;
   async function loadSeat(){
     if(!wide.matches)return;
     if(!seating){
       const assets=['seat.webp','gt-wheel.webp','rear-mirror.webp'];
       seating=Promise.all(assets.map(src=>{
         const im=new Image();im.src=src;return im.decode().then(()=>im)
-      })).then(images=>{
+      })).then(()=>{
         cluster=new MaverickGauges($('instruments'));
-        return images;
       }).catch(()=>{seating=null});
     }
     return seating;
@@ -73,19 +73,19 @@
     // Share the motor's current gear and rpm. The dials still work without audio.
     const fallback=speed<32?speed*82+745*Math.exp(-speed*.124):
       speed*(speed<57?52:speed<84?35:26);
-    cluster.paint(speed,distance,sound?.rpm||fallback,elapsed,dt,scene.lateralG);
+    cluster.paint(speed,meter.total,sound?.rpm||fallback,meter.seconds,dt,scene.lateralG,meter.trip);
     reflect-=dt;
     if(reflect<=0){
-      scene.rear(rear,distance,speed);
-      scene.rear(wing,distance,speed,true);
+      scene.rear(rear,meter.route,speed);
+      scene.rear(wing,meter.route,speed,true);
       reflect=1/24;
     }
   }
-  let lookUp,steer=0,lean=0,pitch=0,swing=0,rate=0,shade=0;
+  let lookUp,steer=0,lean=0,pitch=0,swing=0,rate=0,shade=0,rightShade=0;
   function resetMotion(){
     lookUp?.cancel();lookUp=null;
-    steer=lean=pitch=swing=rate=shade=0;
-    for(const el of [cabin,light,wheel,fob,interior,key])el.removeAttribute('style');
+    steer=lean=pitch=swing=rate=shade=rightShade=0;
+    for(const el of [cabin,light,wheel,fob,interior,key,shaft,mirror])el.removeAttribute('style');
     dash.style.removeProperty('--shade');
   }
   function followRoad(dt,accel){
@@ -97,6 +97,7 @@
     lean=follow(lean,scene.lateralG,5.3);
     pitch=follow(pitch,accel/3.6,4.6);
     shade=follow(shade,scene.shade,14);
+    rightShade=follow(rightShade,scene.passengerShade,13);
     // Short substeps keep the damped pendulum stable on slower phones.
     for(let t=dt;t>0;t-=1/90){
       const h=Math.min(t,1/90);
@@ -104,22 +105,29 @@
       swing+=h*rate;
     }
     if(view)return;
-    const roll=-lean*.87, lift=pitch*.066-scene.heave*.28;
-    cabin.style.transform='translate3d('+(lean*.55).toFixed(3)+'vmin,'+lift.toFixed(3)+'vmin,0) rotate('+roll.toFixed(3)+'deg) scale(1.014)';
+    const look=full?scene.look:0;
+    const roll=-lean*.87-look*.26;
+    const lift=pitch*(full ? .20:.066)-scene.heave*.28;
+    // The nearer steering shaft moves a little further than the dash as
+    // the driver's head leans. Stay inside the bleed even in tight bends.
+    const side=full?(-look*.70+lean*.22):lean*.55;
+    cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+lift.toFixed(3)+'vmin,0) rotate('+roll.toFixed(3)+'deg) scale('+(full?'1.021':'1.014')+')';
+    if(full){
+      shaft.style.translate=(-look*.52).toFixed(3)+'vw '+(pitch*.17).toFixed(3)+'vmin';
+      mirror.style.translate=(-look*.12).toFixed(3)+'vw 0';
+    }
     key.style.transform=fob.style.transform='rotate('+limit(swing,-17,17).toFixed(2)+'deg)';
     light.style.opacity=(.4*(1-shade)).toFixed(2);
     light.style.transform='translate3d('+((scene.sun-.33)*85).toFixed(2)+'%,0,0)';
-    const dim=(shade*.35).toFixed(2);
+    const dim=(shade*(full ? .46:.35)).toFixed(2);
     interior.style.setProperty('--shade',dim);
-    dash.style.setProperty('--shade',dim);
+    dash.style.setProperty('--shade',(rightShade*.44).toFixed(2));
   }
   reduceMotion.addEventListener('change',resetMotion);
   function draw(dt=0,accel=0){
-    elapsed+=dt;
-    scene.draw(distance,views[view],speed,full ? .4 : undefined);
-    const n=String(Math.round(speed)), trip=(distance/1000).toFixed(1)+' km';
+    scene.draw(meter.route,views[view],speed,full ? .4 : undefined);
+    const n=String(Math.round(speed));
     if(speedText.textContent!==n)speedText.textContent=n;
-    if(mileage.textContent!==trip)mileage.textContent=trip;
     followRoad(dt,accel);
     sound?.update(speed,views[view],official.active());
     updateDisplays(dt);
@@ -132,22 +140,43 @@
   function camera(i){
     lookUp?.cancel();lookUp=null;
     view=i;positionSeat();
+    if(view===1&&!scene.car){
+      const current=scene;
+      current.chaseCar().then(()=>{
+        if(active&&scene===current&&view===1){
+          if(!current.car){camera(2);notify('Exterior camera unavailable.')}
+          else if(!running)draw();
+        }
+      });
+    }
     body.dataset.camera=views[view]; player.hidden=!view;
     cam.querySelector('span').textContent=names[view];
     cam.setAttribute('aria-label',names[view]+' view. Switch to '+names[(view+1)%views.length]+' camera');
     cam.title='Switch to '+names[(view+1)%views.length]+' view (C)';
     resize();
   }
+  cam.addEventListener('pointerenter',()=>{if(active&&view===0)scene.chaseCar()});
   cam.onclick=()=>camera((view+1)%views.length);
   function step(t){
     if(!active||!running)return;
-    const dt=lastTime?limit((t-lastTime)/1000,0,.12):0;
+    const dt=lastTime==null?0:Math.max(0,(t-lastTime)/1000);
     lastTime=t;
-    const delta=options[desired]-speed;
-    const change=limit(delta,-13*dt,dt*(11-.049*speed));
-    distance+=(speed+.5*change)*dt/3.6;
-    speed+=change;
-    draw(dt,dt?change/dt:0);
+    // Integrate at most 50 ms per acceleration step, then coast the
+    // remaining time. A frame dropped on a slower device costs no mileage.
+    const target=options[desired],initial=speed;
+    let travel=0,left=dt;
+    while(left>0&&speed!==target){
+      const a=speed<target?11-.049*speed:-13;
+      const untilTarget=(target-speed)/a;
+      const h=Math.min(left,.05,untilTarget);
+      const next=h===untilTarget?target:speed+a*h;
+      travel+=h*(speed+next)/7.2;
+      speed=next;
+      left-=h;
+    }
+    meter.advance(travel+left*speed/3.6,dt);
+    // Bound suspension substeps after a long frame without losing road time.
+    draw(Math.min(.2,dt),dt?(speed-initial)/dt:0);
     frameId=requestAnimationFrame(step);
   }
   function run(on){
@@ -156,17 +185,30 @@
     body.classList.toggle('parked',!running);
     const text=on?'Pause drive':'Resume drive';
     pauseButton.title=text+' (Space)';pauseButton.setAttribute('aria-label',text);
-    lastTime=0;
+    lastTime=null;
     cancelAnimationFrame(frameId);
     if(on){
       sound?.start(official.active()).then(ok=>{if(!ok&&running&&active&&volume)notify('Road audio unavailable in this browser.')});
       frameId=requestAnimationFrame(step);
-    }else sound?.pause();
+    }else{
+      meter.flush();
+      sound?.pause();
+    }
   }
   pauseButton.onclick=()=>run(!running);
   function exit(){
     attempt++;active=running=false; cancelAnimationFrame(frameId);
+    meter.flush();
     resetMotion();
+    // Brief restarts can reuse the scene. Release the large backing stores
+    // when the radio is left playing alone.
+    clearTimeout(releaseTimer);
+    releaseTimer=setTimeout(()=>{
+      if(active||startButton.disabled)return;
+      loaded=scene=seating=cluster=null;
+      canvas.width=canvas.height=1;
+      $('instruments').width=$('instruments').height=1;
+    },20000);
     observer.disconnect();sound?.destroy();sound=null;
     body.classList.remove('driving','parked','pov');delete body.dataset.camera;
     $('road').hidden=$('driveTools').hidden=true;
@@ -177,6 +219,7 @@
   }
   startButton.onclick=async()=>{
     if(active||startButton.disabled)return;
+    clearTimeout(releaseTimer);
     official.fold();
     window.scrollTo(0,0);
     journalCover.inert=true;
@@ -195,7 +238,7 @@
       const [road]=await Promise.all([loaded,ignition,loadSeat()]);
       if(ticket!==attempt)return;
       scene=road;
-      distance=0;speed=0;elapsed=0;
+      speed=0;meter.start();
       if(cluster)cluster.rpm=810;
       const restingY=dash.getBoundingClientRect().top;
       startButton.inert=true;
@@ -206,13 +249,13 @@
       // keeps its own suspension transform underneath this one-off movement.
       if(!reduceMotion.matches){
         const dy=restingY-dash.getBoundingClientRect().top;
-        lookUp=full?cabin.animate([{scale:'1.095',opacity:.38},{scale:'1',opacity:1}],
+        lookUp=full?cabin.animate([{scale:'1.055',translate:'0 -2.1vh'},{scale:'1',translate:'0 0'}],
           {duration:600,easing:'cubic-bezier(.21,.66,.23,1)'}):cabin.animate([{translate:'0 '+dy+'px'},{translate:'0 0'}],
           {duration:1020,easing:'cubic-bezier(.34,.08,.2,1)'});
         swing=-5;rate=20;
       }
       observer.observe(canvas);
-      running=true;lastTime=0;
+      running=true;lastTime=null;
       pauseButton.title='Pause drive (Space)';pauseButton.setAttribute('aria-label','Pause drive');
       frameId=requestAnimationFrame(step);
       pauseButton.focus({preventScroll:true});

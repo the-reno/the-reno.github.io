@@ -89,10 +89,9 @@
 #driveTools #cameraView i,#driveTools #cameraView i svg{width:11px;height:11px;fill:currentColor;color:#ecc18f}
 #driveBar{bottom:var(--pad);left:50%;transform:translateX(-50%);padding:3px 6px;white-space:nowrap;font-variant-numeric:tabular-nums;gap:6px}
 body[data-camera=driver] #driveBar{left:71.4%}
-#driveBar>div,#tripDistance{display:flex;align-items:center;position:relative;padding-left:6px}
+#driveBar>div{display:flex;align-items:center;position:relative;padding-left:6px}
 #driveBar>:not(:first-child):before{position:absolute;content:'';height:18px;width:1px;left:0;background:#f6dcb23b}
-#speedDisplay,#tripDistance{font-size:12px;color:#e2ceae}
-#tripDistance{padding-inline:13px 9px;min-width:75px;justify-content:center}
+#speedDisplay{font-size:12px;color:#e2ceae}
 #speedDisplay{width:76px;text-align:center}
 #tripSpeed{color:#ffdc9f;font-size:18px;font-weight:650;margin-right:1px}
 #driveTools #drivePause svg{fill:#ffda9d;stroke:none}
@@ -123,7 +122,7 @@ body[data-camera=driver] #driveBar{left:71.4%}
 }
 @media(max-width:559px),(max-aspect-ratio:6/5){
  .driving main{--pad:max(12px,env(safe-area-inset-bottom));--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
- #speedDial,#tripDistance{display:none}
+ #speedDial{display:none}
  #driveTools{font-size:13px}
  #driveExit,#cameraView{padding:0 11px;top:max(12px,env(safe-area-inset-top))}
  #roadPlayer{top:auto;bottom:calc(var(--pad) + 55px)}
@@ -157,7 +156,6 @@ body[data-camera=driver] #driveBar{left:71.4%}
  #roadPlayer{top:auto;bottom:47px}
 }
 @media(min-width:560px) and (max-width:980px) and (min-aspect-ratio:2/1){
- #tripDistance{display:none}
  #ambience{width:65px}
 }
 
@@ -243,7 +241,6 @@ body[data-camera=driver] #driveBar{left:71.4%}
 
 @media(min-width:560px) and (max-width:720px) and (aspect-ratio > 6/5){
  #driveStart{font-size:8px}
- #tripDistance{display:none}
  #driveTools button{min-height:32px;min-width:30px}
  #driveExit,#cameraView{padding:0 9px;gap:6px;font-size:12px}
  #driveBar{gap:2px;padding-inline:3px}
@@ -325,10 +322,8 @@ body.pov #ambience{width:clamp(52px,5.8vw,106px)}
 body.pov #driveBar>div{padding-left:.42vw}
 body.pov #driveBar button{min-width:clamp(27px,2.7vw,40px)}
 body.pov #speedDisplay{width:clamp(61px,5.65vw,81px)}
-body.pov #tripDistance{min-width:64px;padding:0 6px}
 body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-size:14px}
 @media(max-width:1119px){
- body.pov #tripDistance{display:none}
  body.pov #dashboard{aspect-ratio:3.74}
  body.pov #love span,body.pov #power i{display:none}
  body.pov #power{min-width:45px;font-size:7.6px}
@@ -355,4 +350,112 @@ body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-si
 }
 @media(max-aspect-ratio:4/3){
  body.pov .shaft{transform:translate(-50%,-50%) scaleY(1.23)}
+}
+
+/* Recessed mechanical counter in the original speedometer when parked.
+   The ivory wheel represents tenths, just as on the working instrument. */
+#parkMeter{
+ position:absolute;left:19.25vw;top:calc(28.13vw - var(--rise,0px));transform:translate(-50%,-50%);
+ display:flex;align-items:center;justify-content:center;pointer-events:none;
+ background:#18130e;border:.09vw solid #44382c;border-radius:.16vw;
+ font:600 .88vw/1.1 "Courier New",monospace;color:#d7c6a6;box-shadow:0 1px 1px #0f0906;
+ text-shadow:0 0 2px #b38d6459;box-sizing:content-box
+}
+#parkMileage{
+ padding:.04em 0 .04em .26em;letter-spacing:.26em;
+ background:repeating-linear-gradient(90deg,#160f0c 0 5%,transparent 6% 20%),
+ linear-gradient(#100e0c,#2c241e 45%,#16110d)
+}
+#tenths{background:linear-gradient(#6c5f4a,#d6c2a0 47%,#756754);color:#221913;padding:.04em .13em}
+.driving #parkMeter{display:none}
+@media(max-aspect-ratio:6/5),(max-width:559px){
+ #parkMeter{
+  left:53.6%;top:calc(.232 * var(--height) - var(--rise,0px));
+  font-size:clamp(10px,min(3.8vw,1.8svh),19px);
+  box-shadow:0 1px 0 #a68762ad,0 -.6px 0 1px #070402,0 0 0 3px #2a211c;
+  border:1px solid #544434;border-radius:2px
+ }
+ #parkMeter:after{content:'km';font:600 .72em DM,sans-serif;padding:0 .45em}
+}
+#driveTools #meter{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-width:80px;position:relative;gap:2px;line-height:1.08;text-align:center;
+ font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em;
+ color:#ffd8a0;touch-action:manipulation;white-space:nowrap;padding:1px 4px
+}
+#meterLabel{font-size:9px;letter-spacing:.16em;color:#cab491;line-height:1}
+#meter [hidden],#meterHint[hidden]{display:none}
+#meter:hover #meterLabel{color:#ffdfa9}
+@media(max-width:1120px){
+ body.pov #ambience{width:5.5vw;margin:0 3px}
+ body.pov #driveBar{gap:1px}
+ body.pov #driveTools #meter{min-width:72px;font-size:11px}
+}
+@media(max-width:559px),(max-aspect-ratio:6/5){
+ #driveTools #meter{min-width:71px;font-size:11px;padding-inline:3px}
+ #ambience{width:clamp(36px,calc(100vw - 325px),94px);margin:0 5px 0 0}
+ #driveBar{gap:0;max-width:calc(100% - 8px)}
+ #driveBar button{min-width:32px}
+}
+@media(max-width:355px){
+ #driveBar button{min-width:30px}
+ #speedDisplay{width:57px;font-size:10px}
+ #tripSpeed{font-size:16px}
+ #driveBar>div{padding-left:2px}
+ #driveTools #meter{min-width:65px;padding-inline:1px;font-size:10px}
+ #ambience{width:43px;margin:0 1px}
+}
+
+@media(min-width:560px) and (aspect-ratio > 6/5){
+ body.driving:not(.pov)[data-camera=driver] #parkMeter{display:flex;top:calc(var(--seat) + 28.13vw);z-index:-1}
+}
+@media(min-width:560px) and (min-aspect-ratio:5/2){
+ body.driving:not(.pov)[data-camera=driver] #parkMeter{top:calc(var(--seat) + 52.6dvh)}
+}
+@media(max-width:899px){
+ body.pov #driveBar{max-width:39vw;left:79.6%;right:auto;transform:translateX(-50%);padding:1px 3px}
+ body.pov #driveBar>div{padding-left:2px}
+ body.pov #speedDisplay{width:57px}
+ body.pov #tripSpeed{font-size:16px}
+ body.pov #driveTools #meter{min-width:67px;font-size:10px}
+ body.pov #ambience{width:42px;margin:0 2px}
+ body.pov .rear-view{width:23vw}
+ body.pov #dashboard{width:35.6%}
+}
+@media(max-height:480px){
+ body.pov #driveBar{bottom:6px}
+ body.pov #driveBar button{min-height:30px}
+ body.pov #cameraView,body.pov #driveExit{padding:0 10px}
+}
+@media(max-width:799px) and (min-width:560px) and (aspect-ratio > 6/5){
+ body[data-camera=driver] #driveBar{right:1.8%;padding-inline:3px;gap:1px}
+ #driveBar button{min-width:30px}
+ #driveBar>div{padding-left:2px}
+ #driveTools #meter{min-width:67px;padding-inline:2px;font-size:10px}
+ #speedDisplay{width:61px}
+ #ambience{width:54px;margin:0 3px}
+}
+@media(max-width:799px) and (min-width:560px) and (min-aspect-ratio:2/1){
+ body[data-camera=driver] #driveBar{right:auto;left:50%;transform:translateX(-50%)}
+ body[data-camera=driver] #driveExit,body[data-camera=driver] #cameraView{font-size:12px;padding-inline:6px}
+}
+/* A little of the rear parcel shelf and the two C pillars are visible in
+   the interior mirror. Reflections remain fixed to the moving glass. */
+.rear-field:before{
+ content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(105deg,#150e0b 0%,#392b20 10%,#100d0c 22%,#251f19 78%,#120d0c 92%);
+ clip-path:polygon(0 0,10% 0,5% 63%,5% 77%,13% 84%,39% 89%,75% 87%,94% 79%,95% 64%,90% 0,100% 0,100% 100%,0 100%);
+ opacity:.87
+}
+.rear-field:after{z-index:2}
+body.pov .windscreen{
+ background:linear-gradient(177deg,#1b322e68,transparent 15%),linear-gradient(111deg,#fff6d114,transparent 48%);
+ box-shadow:inset 0 1.5vh 4.4vh -1.4vh #140e08a6
+}
+
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ body.pov #driveExit,body.pov #cameraView{transition:opacity .18s}
+ body.pov:not(.parked) #driveTools>:is(#driveExit,#cameraView):not(:hover,:focus-visible){
+  opacity:.59;transition:opacity 1s 2.8s
+ }
 }

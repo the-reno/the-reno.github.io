@@ -106,7 +106,7 @@ window.MountainRoad=(()=>{
     g.strokeStyle=g.fillStyle='#eee4c9';g.lineWidth=6;g.strokeRect(9,9,im.width-18,im.height-18);
     g.textAlign=km?'center':'left';
     g.font='bold '+(km?46:68)+'px Arial';g.fillText(title,km?79:34,km?80:101);
-    g.font=(km?'bold 66':'49')+'px Arial';g.fillText(subtitle,km?79:37,km?157:177);
+    g.font=(km?'bold 66':'49')+'px Arial';g.fillText(subtitle,km?79:37,km?157:177,km?128:470);
     if(!km){
       g.beginPath();g.moveTo(530,162);g.lineTo(530,65);g.moveTo(494,104);g.lineTo(530,64);g.lineTo(566,104);
       g.lineWidth=11;g.stroke();
@@ -130,21 +130,32 @@ window.MountainRoad=(()=>{
   }
   class Road{
     static async create(canvas){
-      const images=await Promise.all(['serra','flora','coupe'].map(name=>fetchImage(name+'.webp')));
+      const images=await Promise.all(['serra','flora'].map(name=>fetchImage(name+'.webp')));
       return new Road(canvas,...images);
     }
-    constructor(canvas,sky,flora,car){
+    constructor(canvas,sky,flora){
       this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});
-      this.sky=sky;this.plants=vegetation(flora);this.car=mipmaps(car);
+      this.sky=sky;this.plants=vegetation(flora);this.car=null;
       this.tile=pavement();this.shadow=shadowStamp();
       this.reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
       this.steer=this.lateralG=this.heave=this.shade=0;
-      this.sun=.33;
+      this.sun=.33;this.look=0;
       this.destinations=[
         ['Serra Alta','12 km'],['Boa Vista','8 km'],['Mantiqueira','21 km'],['Pedra Branca','16 km'],['Vale Verde','9 km'],['São Bento','18 km']
       ].map(([name,d])=>makeSign(name,d));
       this.kmPosts=new Map();this.chevron=bendSign();
       this.sectors=new Map();
+    }
+    // The third-person car is not needed to drive from the cabin. Cap its
+    // largest texture to the size actually used by the follow camera.
+    chaseCar(){
+      this.loadingCar??=fetchImage('coupe.webp').then(img=>{
+        const half=texture(768,512);
+        half.getContext('2d').drawImage(img,0,0,768,512);
+        this.car=mipmaps(half);
+        half.width=1;
+      }).catch(()=>{this.loadingCar=null});
+      return this.loadingCar;
     }
     resize(w,h){
       const ratio=min(1.6,window.devicePixelRatio||1,1740/w,1250/h);
@@ -177,7 +188,7 @@ window.MountainRoad=(()=>{
           if(s%10===0)put(s,side*6.45,8,1.19);
         }
         if((s-70)%800===0)put(s,5.98,9,2.98);
-        if((s-300)%1000===0)put(s,4.79,10,1.4);
+        if(s>0&&s%1000===0)put(s,4.79,10,1.4);
         const turn=lateral(s+18)+lateral(s-18)-2*lateral(s);
         if(abs(turn)>.88&&s%20===10)put(s,turn>0?-4.84:4.84,11,1.65);
       }
@@ -224,14 +235,23 @@ window.MountainRoad=(()=>{
       // The follow camera moves further back in portrait to keep the car in frame.
       const gap=chase?max(6.2,4.2*H/W,2.54*.74*W/(H*(H<550?.402:.48))):0;
       const s=metres-gap, x0=lateral(s), y0=height(s);
-      const heading=direction*derivative(track,mirror?s:s+8);
+      let heading=direction*derivative(track,mirror?s:s+8);
+      const seated=inside&&driverX!=null;
+      if(seated){
+        // Look through a bend, towards the lane where the car will be in
+        // about a second and a half. Keep the eye and the wheel independent.
+        const reach=16+v*.9;
+        const tangent=(track(s+reach)-track(s))/reach;
+        this.look=still?0:max(-1,min(1,(tangent-heading)*26))*clamp01(v/9);
+        heading+=this.look*.023;
+      }else if(!mirror)this.look=0;
       const grade=direction*derivative(height,mirror?s:s+7);
       const bounce=still?0:mirror?suspension(metres,v)*.011:this.heave*(chase?.005:.021);
-      const eye=(wing?1.08:mirror?1.43:chase?2.54:inside?1.39:.72)+bounce;
+      const eye=(wing?1.08:mirror?1.43:chase?2.54:inside?(seated?1.26:1.39):.72)+bounce;
       const f=mirror?W*(wing?1.06:.83):inside?min(H*1.96,max(W*.68,H*.868)):max(W*(chase?.74:.79),H*.88);
       const horizon=H*(mirror?.445:inside?(driverX==null?.535:.395):chase?.405:.454)+f*(grade*.42+bounce*.07);
-      const centre=W*(wing?.81:inside?(driverX??(W/H>1.32?.432:.5)):.5);
-      const lane=offset(s)-(wing?1.04:inside?.34:0);
+      const centre=W*((wing?.81:inside?(driverX??(W/H>1.32?.432:.5)):.5)+(mirror?this.look*.018:0));
+      const lane=offset(s)-(wing?1.04:inside?.34:0)+(seated ? .035 : mirror ? -.024 : 0)*this.look;
       const project=d=>{
         const scale=f/d,at=s+direction*d;
         const x=centre+scale*(lateral(at)-x0-lane-heading*d);
@@ -294,7 +314,7 @@ window.MountainRoad=(()=>{
         ctx.drawImage(img,x-w*.5,y-h,w,h);
       }
       const list=[];
-      let shade=0;
+      let shade=0,passengerShade=0;
       const carX=offset(metres);
       ctx.save();
       const lastSector=floor((s+(mirror?20:0))/100);
@@ -307,6 +327,8 @@ window.MountainRoad=(()=>{
           if(!mirror){
             const q=clamp01(1-((mark.x-carX)/mark.rx)**2-((mark.s-metres)/mark.rz)**2);
             shade+=q*(1-shade);
+            const other=clamp01(1-((mark.x-carX-.82)/mark.rx)**2-((mark.s-metres+.58)/mark.rz)**2);
+            passengerShade+=other*(1-passengerShade);
           }
           if(d+mark.rz<.8)continue;
           const near=project(max(.8,d-mark.rz)),far=project(d+mark.rz);
@@ -327,7 +349,7 @@ window.MountainRoad=(()=>{
       }
       ctx.restore();
       if(!mirror){
-        this.shade=shade;
+        this.shade=shade;this.passengerShade=passengerShade;
         const shine=ctx.createRadialGradient(sunX,horizon,0,sunX,horizon,W*.47);
         shine.addColorStop(0,'#ffd5a155');shine.addColorStop(1,'#fcab5d00');
         ctx.fillStyle=shine;ctx.fillRect(0,0,W,H);
@@ -388,8 +410,11 @@ window.MountainRoad=(()=>{
           let sign;
           if(big)sign=this.destinations[abs(round((it.s-70)/800))%this.destinations.length];
           else if(km){
-            const n=1+(floor(it.s/1000)%99);
-            if(!this.kmPosts.has(n))this.kmPosts.set(n,makeSign('km',String(n),true));
+            const n=floor(it.s/1000);
+            if(!this.kmPosts.has(n)){
+              this.kmPosts.clear();
+              this.kmPosts.set(n,makeSign('km',String(n),true));
+            }
             sign=this.kmPosts.get(n);
           }else sign=this.chevron;
           if(big||km)sign=pick(sign,sh);
@@ -426,7 +451,7 @@ window.MountainRoad=(()=>{
       }
       // The follow camera is locked to the rear axle. Body height and roll
       // respond to the road while a separate contact shadow stays on the tyres.
-      if(chase){
+      if(chase&&this.car){
         const rear=project(gap),cx=rear.x+carX*rear.scale,cy=rear.y;
         const width=1.93*rear.scale,h=width/1.5;
         imageAt(this.shadow,cx+width*.09,cy+width*.09,width*1.55,h*.35);
