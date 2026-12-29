@@ -35,15 +35,51 @@
   }
   $('slower').onclick=()=>cruise(desired-1);
   $('faster').onclick=()=>cruise(desired+1);
-  function draw(){
+  // Follow the road rather than the display refresh rate. The body settles
+  // more slowly than the wheel, and the leather fob hangs from its own ring.
+  const cabin=document.querySelector('.cabin'),wheel=cabin.querySelector('.spokes');
+  const fob=cabin.querySelector('.ignition'),light=cabin.querySelector('.sunlight');
+  const journalCover=document.querySelector('.notebook'),key=startButton.querySelector('b');
+  const dash=$('dashboard'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let lookUp,steer=0,lean=0,pitch=0,swing=0,rate=0,shade=0;
+  function resetMotion(){
+    lookUp?.cancel();lookUp=null;
+    steer=lean=pitch=swing=rate=shade=0;
+    for(const el of [cabin,light,wheel,fob,interior,key])el.removeAttribute('style');
+    dash.style.removeProperty('--shade');
+  }
+  function followRoad(dt,accel){
+    speedDial.style.setProperty('--pointer',speedAngle(speed)+'deg');
+    if(reduceMotion.matches)return;
+    const follow=(a,b,k)=>a+(b-a)*(-Math.expm1(-dt*k));
+    steer=follow(steer,scene.steer*Math.min(1,speed/10),9);
+    lean=follow(lean,scene.lateralG,5.3);
+    pitch=follow(pitch,accel/3.6,4.6);
+    shade=follow(shade,scene.shade,14);
+    // Short substeps keep the damped pendulum stable on slower phones.
+    for(let t=dt;t>0;t-=1/90){
+      const h=Math.min(t,1/90);
+      rate+=h*(72*(scene.lateralG*25+scene.heave*.55-swing)-4.7*rate);
+      swing+=h*rate;
+    }
+    if(view)return;
+    const roll=-lean*.87, lift=pitch*.066-scene.heave*.28;
+    cabin.style.transform='translate3d('+(lean*.55).toFixed(3)+'vmin,'+lift.toFixed(3)+'vmin,0) rotate('+roll.toFixed(3)+'deg) scale(1.014)';
+    wheel.style.transform='rotate('+steer.toFixed(2)+'deg)';
+    key.style.transform=fob.style.transform='rotate('+limit(swing,-17,17).toFixed(2)+'deg)';
+    light.style.opacity=(.4*(1-shade)).toFixed(2);
+    light.style.transform='translate3d('+((scene.sun-.33)*85).toFixed(2)+'%,0,0)';
+    const dim=(shade*.35).toFixed(2);
+    interior.style.setProperty('--shade',dim);
+    dash.style.setProperty('--shade',dim);
+  }
+  reduceMotion.addEventListener('change',resetMotion);
+  function draw(dt=0,accel=0){
     scene.draw(distance,views[view],speed);
     const n=String(Math.round(speed)), trip=(distance/1000).toFixed(1)+' km';
     if(speedText.textContent!==n)speedText.textContent=n;
     if(mileage.textContent!==trip)mileage.textContent=trip;
-    if(!view){
-      speedDial.style.setProperty('--pointer',speedAngle(speed)+'deg');
-      interior.style.setProperty('--shade',String(scene.shade*.24));
-    }
+    followRoad(dt,accel);
     sound?.update(speed,views[view],official.active());
   }
   function resize(){
@@ -52,6 +88,7 @@
   }
   const observer=new ResizeObserver(resize);
   function camera(i){
+    lookUp?.cancel();lookUp=null;
     view=i;
     body.dataset.camera=views[view]; player.hidden=!view;
     cam.querySelector('span').textContent=names[view];
@@ -68,11 +105,12 @@
     const change=limit(delta,-13*dt,dt*(11-.049*speed));
     distance+=(speed+.5*change)*dt/3.6;
     speed+=change;
-    draw();
+    draw(dt,dt?change/dt:0);
     frameId=requestAnimationFrame(step);
   }
   function run(on){
     running=on;
+    if(lookUp&&lookUp.playState!=='finished')on?lookUp.play():lookUp.pause();
     body.classList.toggle('parked',!running);
     const text=on?'Pause drive':'Resume drive';
     pauseButton.title=text+' (Space)';pauseButton.setAttribute('aria-label',text);
@@ -86,9 +124,11 @@
   pauseButton.onclick=()=>run(!running);
   function exit(){
     attempt++;active=running=false; cancelAnimationFrame(frameId);
+    resetMotion();
     observer.disconnect();sound?.destroy();sound=null;
     body.classList.remove('driving','parked');delete body.dataset.camera;
     $('road').hidden=$('driveTools').hidden=true;
+    journalCover.inert=startButton.inert=false;
     startButton.disabled=false;startButton.querySelector('span').textContent='Start';
     clearTimeout(alertTimer);$('toast').hidden=true;
     startButton.focus({preventScroll:true});
@@ -97,6 +137,7 @@
     if(active||startButton.disabled)return;
     official.fold();
     window.scrollTo(0,0);
+    journalCover.inert=true;
     startButton.disabled=true;
     startButton.querySelector('span').textContent='Starting…';
     const ticket=++attempt;
@@ -113,9 +154,19 @@
       if(ticket!==attempt)return;
       scene=road;
       distance=0;speed=0;
+      const restingY=dash.getBoundingClientRect().top;
+      startButton.inert=true;
       $('road').hidden=$('driveTools').hidden=false;
       body.classList.add('driving');active=true;
       camera(0);
+      // Lift the driver's gaze from the key towards the road. The dashboard
+      // keeps its own suspension transform underneath this one-off movement.
+      if(!reduceMotion.matches){
+        const dy=restingY-dash.getBoundingClientRect().top;
+        lookUp=cabin.animate([{translate:'0 '+dy+'px'},{translate:'0 0'}],
+          {duration:1020,easing:'cubic-bezier(.34,.08,.2,1)'});
+        swing=-5;rate=20;
+      }
       observer.observe(canvas);
       running=true;lastTime=0;
       pauseButton.title='Pause drive (Space)';pauseButton.setAttribute('aria-label','Pause drive');
@@ -134,7 +185,7 @@
   });
   addEventListener('pagehide',()=>{if(active||startButton.disabled)exit()});
   document.addEventListener('keydown',e=>{
-    if(!active||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
     if(e.key==='Escape'){exit();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;
     switch(e.key.toLowerCase()){

@@ -137,9 +137,44 @@ with sync_playwright() as pw:
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
     assert not page.locator('dialog[open],#world,#globe,#testAlpha,#signalBar,#alphaFrame').count()
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
-    # Check the key and the actual print surfaces at each breakpoint.
-    assert not page.locator('#book time, .album span, #caption, .print-bottom').count()
+    # The cover is the only control needed to open or close the notebook.
+    assert not page.locator('#book time, #caption, .print-bottom').count()
+    assert not page.locator('.album').text_content().strip()
     page.evaluate("document.fonts.ready.then(()=>true)")
+    fold = page.locator('#fold')
+    book = page.locator('#book')
+    def check_notebook(opened):
+        fold.wait_for(state='visible')
+        book.wait_for(state='visible' if opened else 'hidden')
+        assert fold.get_attribute('aria-expanded') == str(opened).lower(), page.viewport_size
+        # Measure settled pages, without waiting on any looping cabin motion.
+        page.locator('.notebook').evaluate("""el=>Promise.allSettled(
+            el.getAnimations({subtree:true})
+              .filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
+              .map(a=>a.finished)).then(()=>true)""")
+
+    def toggle_notebook(opened):
+        activate(fold)
+        check_notebook(opened)
+
+    def check_mounts():
+        assert page.locator('.album .tape:visible').count()==2, ('Missing tape',page.viewport_size)
+        # Two rotated bounding boxes can touch without their paper edges touching.
+        # Sample the intersection to check that the prints themselves overlap.
+        assert page.locator('.album').evaluate("""album=>{
+            album.scrollIntoView({block:'center',behavior:'instant'});
+            const prints=[...album.querySelectorAll('.print')];
+            const [a,b]=prints.map(p=>p.getBoundingClientRect());
+            const left=Math.max(0,a.left,b.left), right=Math.min(innerWidth,a.right,b.right);
+            const top=Math.max(0,a.top,b.top), bottom=Math.min(innerHeight,a.bottom,b.bottom);
+            if (right<=left || bottom<=top) return false;
+            for (let i=1;i<10;i++) for (let j=1;j<10;j++) {
+                const stack=document.elementsFromPoint(left+(right-left)*i/10,top+(bottom-top)*j/10);
+                if (prints.every(p=>stack.includes(p))) return true;
+            }
+            return false;
+        }"""), ('Prints do not overlap',page.viewport_size)
+
     def check_photo(selector):
         assert page.locator(selector).evaluate("""async img=>{
             await img.decode();
@@ -157,15 +192,18 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':width,'height':height})
         page.wait_for_function('width=>Math.abs(innerWidth-width)<=1',arg=width,timeout=3500)
         page.evaluate('window.scrollTo(0,0)')
+        check_notebook(False)
         assert page.locator('#driveStart').evaluate("""key=>{
-            const r=key.getBoundingClientRect(),book=document.querySelector('#book').getBoundingClientRect();
+            const r=key.getBoundingClientRect();
             const x=r.left+r.width*.2,y=r.top+r.height*.19;
-            return key.contains(document.elementFromPoint(x,y)) && (r.right<=book.left || r.bottom<=book.top)
+            return key.contains(document.elementFromPoint(x,y))
         }"""), ('Key obstructed',width,height)
+        toggle_notebook(True)
+        check_mounts()
         for photo in ('#rubaiyat img','#dinhos img'):
             check_photo(photo)
             assert page.locator(photo).evaluate("""img=>{
-                img.scrollIntoView({block:'center'});
+                img.scrollIntoView({block:'center',behavior:'instant'});
                 const r=img.getBoundingClientRect();
                 return img.closest('button').contains(document.elementFromPoint(
                     r.left+r.width/2,r.top+r.height/2))
@@ -182,9 +220,17 @@ with sync_playwright() as pw:
             });
         }"""), ('Viewer controls obstructed',width,height)
         activate(page.locator('#closePhoto'))
+        if width==390:
+            notes=page.locator('#notes')
+            notes.fill('Lunch on Alameda Santos')
+            toggle_notebook(False)
+            toggle_notebook(True)
+            assert notes.input_value()=='Lunch on Alameda Santos'
+        toggle_notebook(False)
     page.set_viewport_size(device['viewport'])
     page.evaluate('window.scrollTo(0,0)')
     print('Both prints, key and external viewer controls reachable at six viewport sizes')
+    print('Notebook opens and closes, preserves notes and displays two overlapping, taped prints')
     def check_power(on):
         for selector in ('#power','#ridePower','#volume'):
             assert page.locator(selector).get_attribute('aria-pressed')==str(on).lower()
@@ -284,6 +330,7 @@ with sync_playwright() as pw:
         check_power(True)
         assert not original.is_detached()
     activate(page.locator('#alphaMinimize'))
+    toggle_notebook(True)
     activate(page.locator('#rubaiyat'))
     assert page.locator('#snapshot').is_visible()
     for photo in ('rubaiyat','dinhos'):
@@ -296,8 +343,28 @@ with sync_playwright() as pw:
     print('Both notebook photos decoded without cropping and match their enlargements')
     activate(page.locator('#closePhoto'))
     assert page.locator('.print img').evaluate_all('images=>images.length===2 && images.every(i=>i.naturalWidth>0)')
+    toggle_notebook(False)
+    check_power(True)
+    assert not original.is_detached()
     activate(page.locator('#driveStart'))
     page.locator('#driveExit').wait_for()
+    def cabin_state():
+        return page.evaluate("""()=>[
+            document.querySelector('.cabin').style.transform,
+            document.querySelector('.spokes').style.transform,
+            document.querySelector('.ignition').style.transform,
+            document.querySelector('#speedDial').style.getPropertyValue('--pointer')
+        ]""")
+    page.wait_for_function("()=>Number(document.getElementById('tripSpeed').textContent)>11")
+    moving=cabin_state()
+    page.wait_for_timeout(460)
+    assert all(x!=y for x,y in zip(moving,cabin_state())), 'Cabin or instrument not following the road'
+    activate(page.locator('#drivePause'))
+    stopped=cabin_state()
+    page.wait_for_timeout(290)
+    assert stopped==cabin_state(), 'Cabin moving while paused'
+    activate(page.locator('#drivePause'))
+    print('Steering, key, suspension and speedometer respond to driving and pause together')
     for view in ['chase','road','driver']:
         activate(page.locator('#cameraView'))
         assert page.locator('body').get_attribute('data-camera')==view
@@ -305,6 +372,7 @@ with sync_playwright() as pw:
     activate(page.locator('#drivePause'))
     activate(page.locator('#drivePause'))
     activate(page.locator('#driveExit'))
+    check_notebook(False)
     activate(page.locator('#alphaRestore'))
     check_power(True)
     assert not original.is_detached() and len(ctx.pages)==1

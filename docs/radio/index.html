@@ -11,50 +11,52 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="fascia.jpg" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="panel.jpg" as="image">
-<link rel="preload" href="console.jpg" as="image" media="(max-width:720px)">
-<link rel="stylesheet" href="radio.css?v=99">
-<link rel="stylesheet" href="drive.css?v=93">
+<link rel="preload" href="cockpit.webp" as="image" media="(min-width:560px) and (aspect-ratio > 6/5)">
+<link rel="preload" href="tunnel.webp" as="image" media="(max-width:559px), (max-aspect-ratio:6/5)">
+<link rel="stylesheet" href="radio.css?v=100">
+<link rel="stylesheet" href="drive.css?v=100">
 <script defer src="alpha.js?v=92"></script>
-<script defer src="radio.js?v=99"></script>
+<script defer src="radio.js?v=100"></script>
 <script defer src="drive-audio.js?v=92"></script>
-<script defer src="road.js?v=81"></script>
-<script defer src="drive.js?v=92"></script>
+<script defer src="road.js?v=100"></script>
+<script defer src="drive.js?v=100"></script>
 </head>
 <body>
 <main>
  <div id="road" hidden>
   <canvas id="routeCanvas" role="img" aria-label="Simulated drive through the mountains at sunset"></canvas>
  </div>
- <div class="interior" aria-hidden="true"><div id="speedDial"></div></div>
+ <div class="windscreen" aria-hidden="true"></div>
+ <div class="cabin">
+ <div class="interior" aria-hidden="true">
+  <div class="column"></div>
+  <div id="speedDial"></div>
+  <div class="ignition"></div>
+  <div class="spokes">
+   <svg viewBox="0 0 1585 992" preserveAspectRatio="none" focusable="false">
+    <defs>
+     <clipPath id="wheelCut">
+      <circle cx="193" cy="622" r="184"/>
+      <path clip-rule="evenodd" d="M-84 489L71 505L45 677L-84 636Z M-46 542L10 558Q21 562 16 580L12 594Q10 602 -2 596L-46 580Z"/>
+      <path clip-rule="evenodd" d="M308 500 Q328 506 349 502 L581 459 Q599 454 609 435 L650 549 Q623 543 599 552 Q588 554 567 564 L343 681 Z M382 565 Q380 557 389 554 L535 513 Q546 511 549 517 Q551 523 544 528 L399 588 Q389 593 386 584 Z"/>
+      <path clip-rule="evenodd" d="M110 766 L278 770 Q269 795 268 812 L229 1060 L135 1060 L123 812 Q122 790 110 766Z M174 838 Q174 825 186 825 L208 825 Q217 825 216 837 L189 1060 L172 1060Z"/>
+     </clipPath>
+    </defs>
+    <g clip-path="url(#wheelCut)">
+     <image id="wheelSurface" href="cockpit.webp" width="1585" height="992"/>
+     <use href="#wheelSurface" transform="scale(-1 1)"/>
+     <use href="#wheelSurface" transform="translate(0 1984) scale(1 -1)"/>
+    </g>
+   </svg>
+  </div>
+  <div class="rim"></div>
+  <div class="sunlight"></div>
+ </div>
  <button id="driveStart" title="Turn the key to start the engine" aria-label="Turn the key to start the engine" hidden>
   <span>Start</span>
   <b aria-hidden="true"></b>
   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8A22 22 0 0 1 45 21M40 18l5 4 2-6"/></svg>
  </button>
- <div id="driveTools" hidden role="group" aria-label="Drive controls">
-  <button id="driveExit" title="Turn off the engine (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="5"/><path d="M12 12h10v4m-4-4v3"/></svg>Engine off</button>
-  <button id="cameraView" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V7.5q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Driver</span><i data-ic="next"></i></button>
-  <div id="driveBar">
-   <button id="drivePause" aria-label="Pause drive" title="Pause drive (Space)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zm7 0h3v14h-3z"/><path d="M7 4v16l13-8z"/></svg>
-   </button>
-   <div class="cruise">
-    <button id="slower" title="Slower" aria-label="Decrease cruising speed"><i data-ic="minus"></i></button>
-    <span id="speedDisplay"><strong id="tripSpeed">0</strong> km/h</span>
-    <button id="faster" title="Faster" aria-label="Increase cruising speed"><i data-ic="plus"></i></button>
-   </div>
-   <span id="tripDistance" title="Distance traveled">0.0 km</span>
-   <div class="mix">
-    <button id="roadMute" aria-label="Mute engine and road" title="Mute engine and road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 6 9H2v6h4l6 5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path d="m16 9 6 6m0-6-6 6"/></svg></button>
-    <input id="ambience" type="range" min="0" max="100" value="50" aria-label="Engine and road volume" title="Engine and road volume">
-   </div>
-  </div>
-  <div id="roadPlayer" hidden>
-   <button id="ridePower" aria-label="Power on radio"><i data-ic="power"></i></button>
-   <button id="rideStation" title="Open Alpha FM player"><span>Alpha FM</span><small>101.7 FM</small></button>
-  </div>
- </div>
  <section id="dashboard" aria-label="Ronu Radio">
   <div class="console">
    <div id="strip">
@@ -89,15 +91,22 @@
   </div>
  </section>
  <section class="notebook" aria-label="Driver’s notebook">
-  <button id="fold" aria-expanded="true" aria-label="Hide notebook" title="Hide notebook" aria-controls="book"><span>Driver’s Notes</span><i data-ic="down"></i></button>
-  <div id="book">
+  <button id="fold" aria-expanded="false" aria-label="Open driver’s notebook" title="Open driver’s notebook" aria-controls="book" aria-haspopup="dialog">
+   <img src="drivers-notes.webp" width="810" height="507" alt="">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+  </button>
+  <dialog id="journal" aria-label="Driver’s Notes">
+  <div id="spread">
+  <div id="book" hidden>
   <article class="page album" aria-label="São Paulo snapshots">
    <div class="paper" aria-hidden="true"></div>
    <button class="print photo-paper" id="rubaiyat" aria-haspopup="dialog" aria-label="Enlarge photo outside Rubaiyat">
     <img alt="Four friends crowd into a flash photo beneath the Rubaiyat Faria Lima sign in São Paulo. One turns to laugh with the man in glasses." src="rubaiyat.webp?v=97" width="1536" height="1024" decoding="async">
+    <i class="tape" aria-hidden="true"></i>
    </button>
    <button class="print photo-paper" id="dinhos" aria-haspopup="dialog" aria-label="Enlarge photo of lunch at Dinho’s">
     <img alt="The four friends share feijoada on Alameda Santos in São Paulo. The cream ceramic bowl bears the burgundy Dinho’s Place logo." src="dinhos.webp?v=99" width="1536" height="1024" decoding="async">
+    <i class="tape" aria-hidden="true"></i>
    </button>
   </article>
   <article class="page log-page" aria-label="Favorites and notes">
@@ -116,7 +125,33 @@
    </div>
   </article>
   </div>
+  </div>
+  </dialog>
  </section>
+ </div>
+ <div id="driveTools" hidden role="group" aria-label="Drive controls">
+  <button id="driveExit" title="Turn off the engine (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="5"/><path d="M12 12h10v4m-4-4v3"/></svg>Engine off</button>
+  <button id="cameraView" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V7.5q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Driver</span><i data-ic="next"></i></button>
+  <div id="driveBar">
+   <button id="drivePause" aria-label="Pause drive" title="Pause drive (Space)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zm7 0h3v14h-3z"/><path d="M7 4v16l13-8z"/></svg>
+   </button>
+   <div class="cruise">
+    <button id="slower" title="Slower" aria-label="Decrease cruising speed"><i data-ic="minus"></i></button>
+    <span id="speedDisplay"><strong id="tripSpeed">0</strong> km/h</span>
+    <button id="faster" title="Faster" aria-label="Increase cruising speed"><i data-ic="plus"></i></button>
+   </div>
+   <span id="tripDistance" title="Distance traveled">0.0 km</span>
+   <div class="mix">
+    <button id="roadMute" aria-label="Mute engine and road" title="Mute engine and road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 6 9H2v6h4l6 5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path d="m16 9 6 6m0-6-6 6"/></svg></button>
+    <input id="ambience" type="range" min="0" max="100" value="50" aria-label="Engine and road volume" title="Engine and road volume">
+   </div>
+  </div>
+  <div id="roadPlayer" hidden>
+   <button id="ridePower" aria-label="Power on radio"><i data-ic="power"></i></button>
+   <button id="rideStation" title="Open Alpha FM player"><span>Alpha FM</span><small>101.7 FM</small></button>
+  </div>
+ </div>
 </main>
 <dialog id="snapshot" aria-label="São Paulo photos">
  <div class="photo-paper" aria-live="polite">

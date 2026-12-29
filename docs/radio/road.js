@@ -7,6 +7,28 @@ window.MountainRoad=(()=>{
   const lateral=s=>16*sin(s/93+.2)-9*sin(s/52+1.92)+30*sin(s/230-1);
   const height=s=>4*sin(s/138+.56)+1.3*cos(s/77+.32)+.32*sin(s/37);
   const derivative=(fn,s)=>(fn(s+1)-fn(s-1))*.5;
+  const clamp01=x=>max(0,min(1,x));
+  // The car follows a gently varying line within its own lane. Steering, roll
+  // and the camera use the same line, including the driver's small corrections.
+  const offset=s=>1.78+.048*sin(s/37)+.016*sin(s/13+.7);
+  const track=s=>lateral(s)+offset(s);
+  const curvature=s=>(track(s+1)-2*track(s)+track(s-1))/(1+derivative(track,s)**2)**1.5;
+  const wheelbase=2.62,steeringRatio=19;
+  // Road wavelengths (metres), amplitude (mm) and phase. Solve the response
+  // of a damped suspension to each ripple at the current speed. Sampling by
+  // distance avoids jitter and keeps a paused frame identical across resizes.
+  const ripples=[[32,8,.1],[17,5,2.3],[9,3,.7],[4.1,1.7,4],[2.1,.8,.4]];
+  function suspension(s,v){
+    let mm=0;
+    for(const [wave,amplitude,phase] of ripples){
+      const k=2*Math.PI/wave,angle=k*s+phase;
+      const r=k*v/7.5, spring=1-r*r, damper=.86*r;
+      const response=((spring+damper*damper)*sin(angle)-damper*r*r*cos(angle))/
+        (spring*spring+damper*damper);
+      mm+=amplitude*cos(k*wheelbase*.5)*response;
+    }
+    return max(-1,min(1,mm/21))*clamp01(v/9);
+  }
   const texture=(w,h)=>{const el=document.createElement('canvas');el.width=w;el.height=h;return el};
   const fetchImage=src=>new Promise((resolve,reject)=>{
     const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Missing '+src));im.src=src;
@@ -100,9 +122,10 @@ window.MountainRoad=(()=>{
   }
   function shadowStamp(){
     const el=texture(280,124),g=el.getContext('2d');
-    const grad=g.createRadialGradient(140,62,0,140,62,140);
+    // Centre before compressing vertically so all four edges fade to clear.
+    const grad=g.createRadialGradient(140,140,0,140,140,140);
     grad.addColorStop(0,'#140e0adc');grad.addColorStop(.68,'#160f0abe');grad.addColorStop(1,'#1c101000');
-    g.scale(1,.443);g.fillStyle=grad;g.fillRect(0,0,280,280);
+    g.scale(1,el.height/el.width);g.fillStyle=grad;g.fillRect(0,0,280,280);
     return el;
   }
   class Road{
@@ -114,6 +137,9 @@ window.MountainRoad=(()=>{
       this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});
       this.sky=sky;this.plants=vegetation(flora);this.car=mipmaps(car);
       this.tile=pavement();this.shadow=shadowStamp();
+      this.reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.steer=this.lateralG=this.heave=this.shade=0;
+      this.sun=.33;
       this.destinations=[
         ['Serra Alta','12 km'],['Boa Vista','8 km'],['Mantiqueira','21 km'],['Pedra Branca','16 km'],['Vale Verde','9 km'],['São Bento','18 km']
       ].map(([name,d])=>makeSign(name,d));
@@ -156,26 +182,42 @@ window.MountainRoad=(()=>{
         if(abs(turn)>.88&&s%20===10)put(s,turn>0?-4.84:4.84,11,1.65);
       }
       items.sort((a,b)=>b.s-a.s);
-      this.sectors.set(k,items);
+      // Project the crowns onto the ground once in world coordinates. A tree
+      // can cast a shadow across the lane even when outside the camera frustum.
+      const shadows=[];
+      for(const it of items){
+        if(it.type>3||it.x>0)continue;
+        for(const u of [.55,.82,1.03]){
+          const x=it.x+it.h*u*1.1;
+          if(x< -10)continue;
+          shadows.push({s:it.s-it.h*u,x,rx:it.h*(u===.82?.38:.29),rz:it.h*.25});
+        }
+      }
+      this.sectors.set(k,{items,shadows});
       for(const key of this.sectors.keys())if(abs(k-key)>6)this.sectors.delete(key);
-      return items;
+      return this.sectors.get(k);
     }
 
     draw(metres,view,kmh){
       const ctx=this.ctx, W=this.canvas.width,H=this.canvas.height;
       const inside=view==='driver',chase=view==='chase';
-      const speed=kmh/90;
+      const v=kmh/3.6,still=this.reduceMotion.matches;
+      // A short preview represents steering into the bend. Cornering force is
+      // measured under the car, not at the chase camera or the preview point.
+      const steer=Math.atan(wheelbase*curvature(metres+2+.28*v))*steeringRatio*180/Math.PI;
+      this.steer=max(-16,min(16,steer));
+      this.lateralG=v*v*curvature(metres)/9.81;
+      this.heave=suspension(metres,v);
       // The follow camera moves further back in portrait to keep the car in frame.
       const gap=chase?max(6.2,4.2*H/W,2.54*.74*W/(H*(H<550?.402:.48))):0;
       const s=metres-gap, x0=lateral(s), y0=height(s);
-      const heading=derivative(lateral,s+8), grade=derivative(height,s+7);
-      const bank=derivative(lateral,s+10)-derivative(lateral,s-8);
-      const bounce=.0034*sin(metres*1.63)+.007*sin(metres*.76)+.016*sin(metres*.196);
-      const eye=(chase?2.54:inside?1.39:.72)+bounce*speed;
+      const heading=derivative(track,s+8), grade=derivative(height,s+7);
+      const bounce=still?0:this.heave*(chase?.005:.021);
+      const eye=(chase?2.54:inside?1.39:.72)+bounce;
       const f=inside?min(H*1.96,max(W*.68,H*.868)):max(W*(chase?.74:.79),H*.88);
-      const horizon=H*(inside?.535:chase?.405:.454)+f*(grade*.42+bounce*.07*speed);
+      const horizon=H*(inside?.535:chase?.405:.454)+f*(grade*.42+bounce*.07);
       const centre=W*(inside&&W/H>1.32?.432:.5);
-      const lane=(inside?1.44:1.78)+sin(metres/37)*.028;
+      const lane=offset(s)-(inside?.34:0);
       const project=d=>{
         const scale=f/d,at=d+s;
         const x=centre+scale*(lateral(at)-x0-lane-heading*d);
@@ -185,6 +227,7 @@ window.MountainRoad=(()=>{
       const skyH=max(horizon/.842,W*.435),skyW=skyH*3;
       const skyX=max(W-skyW,min(0,W*.328-skyW*.242-heading*min(f*.63,W*.39))),skyY=horizon-skyH*.86;
       const sunX=skyX+skyW*.242,sunY=skyY+skyH*.562;
+      this.sun=clamp01(sunX/W);
       ctx.drawImage(this.sky,skyX,skyY,skyW,skyH);
       const start=project(420);
       // Distant earth and shoulder. Use perspective-correct strips over the
@@ -233,28 +276,31 @@ window.MountainRoad=(()=>{
         ctx.drawImage(img,x-w*.5,y-h,w,h);
       }
       const list=[];
+      let shade=0;
+      const carX=offset(metres);
+      ctx.save();
       for(let k=floor((s+330)/100);k>=floor(s/100);k--){
-        for(const it of this.sector(k)){
+        const {items,shadows}=this.sector(k);
+        for(const mark of shadows){
+          const d=mark.s-s;
+          if(d>110||d< -mark.rz)continue;
+          // Blend overlapping penumbrae instead of switching sunlight on/off.
+          const q=clamp01(1-((mark.x-carX)/mark.rx)**2-((mark.s-metres)/mark.rz)**2);
+          shade+=q*(1-shade);
+          if(d+mark.rz<.8)continue;
+          const near=project(max(.8,d-mark.rz)),far=project(d+mark.rz);
+          if(far.y>H||near.y<=far.y)continue;
+          const p=project(max(.8,d));
+          ctx.globalAlpha=.32*clamp01((110-d)/25);
+          imageAt(this.shadow,p.x+p.scale*mark.x,near.y,2*mark.rx*p.scale,near.y-far.y);
+        }
+        for(const it of items){
           const d=it.s-s;
           if(d<=.55||d>=330||(it.type>=4&&it.type<=5&&d>90))continue;
           const p=project(d), x=p.x+p.scale*it.x;
           if((x<0||x>W)&&it.type!==7&&it.type!==8&&
              (it.type>=6||x+p.scale*it.h<0||x-p.scale*it.h>W))continue;
           list.push({it,d,p,x});
-        }
-      }
-      // Project cast shadows across the asphalt as the vehicle passes groves.
-      ctx.save();
-      ctx.globalAlpha=.29;
-      let shade=0;
-      for(const {it,d,p,x} of list){
-        if(it.type>3||d>102||it.x>0||abs(it.x)>15)continue;
-        for(let u=.45;u<=1.12;u+=.32){
-          const end=project(max(.55,d-it.h*u));
-          const endX=end.x+end.scale*(it.x+it.h*u*1.1);
-          if(abs(it.x+it.h*u*1.1-lane)<it.h*.34)shade=max(shade,1-abs(d-it.h*u)/4);
-          const span=it.h*end.scale*.45;
-          imageAt(this.shadow,endX,end.y+span*.066,span*1.76,span*.137);
         }
       }
       ctx.restore();
@@ -328,12 +374,12 @@ window.MountainRoad=(()=>{
       // The follow camera is locked to the rear axle. Body height and roll
       // respond to the road while a separate contact shadow stays on the tyres.
       if(chase){
-        const rear=project(gap),cx=rear.x+1.78*rear.scale,cy=rear.y;
+        const rear=project(gap),cx=rear.x+carX*rear.scale,cy=rear.y;
         const width=1.93*rear.scale,h=width/1.5;
         imageAt(this.shadow,cx+width*.09,cy+width*.09,width*1.55,h*.35);
         imageAt(this.shadow,cx,cy+width*.04,width*1.13,h*.21);
-        ctx.save();ctx.translate(cx,cy+speed*bounce*rear.scale*.36);
-        ctx.rotate(-bank*speed*speed*.13);
+        ctx.save();ctx.translate(cx,cy-bounce*rear.scale);
+        if(!still)ctx.rotate(-this.lateralG*.052);
         imageAt(pick(this.car,h),0,h*.012,width,h);
         ctx.restore();
       }

@@ -49,21 +49,52 @@ function tuneAlpha(){
 }
 for(const button of powerButtons)button.onclick=()=>setRadioPower(!official.active());
 $('officialAlpha').onclick=()=>setRadioPower(true);
-for(const id of ['read','station','notebookStation','rideStation','tune'])$(id).onclick=tuneAlpha;
+for(const id of ['read','station','rideStation','tune'])$(id).onclick=tuneAlpha;
 $('reconnect').onclick=official.reconnect;
 $('alphaStop').onclick=()=>{
   setRadioPower(false);
   ($('roadPlayer').hidden||$('driveTools').hidden?$('power'):$('ridePower')).focus({preventScroll:true})
 };
 state('Off');
+const journal=$('journal'),fold=$('fold'),spread=$('spread'),book=$('book');
+const gentle=matchMedia('(prefers-reduced-motion: reduce)');
 function notebook(open){
-  const label=open?'Hide notebook':'Show notebook';
-  $('fold').setAttribute('aria-expanded',String(open));
-  $('fold').setAttribute('aria-label',label);
-  $('fold').title=label;
-  $('book').hidden=!open
+  if(open===journal.open)return;
+  const label=open?'Close notebook':'Open driver’s notebook';
+  const cover=open?fold.getBoundingClientRect():null;
+  fold.title=label;
+  fold.setAttribute('aria-expanded',String(open));
+  fold.setAttribute('aria-label',label);
+  if(open){
+    // A real modal keeps tab navigation on the two pages and leaves the player running.
+    official.fold();
+    fold.removeAttribute('aria-haspopup');
+    spread.prepend(fold);
+    book.hidden=false;
+    journal.showModal();
+    journal.scrollTop=0;
+    if(!gentle.matches){
+      const r=book.getBoundingClientRect();
+      const x=cover.x+cover.width/2-r.x-r.width/2;
+      const y=cover.y+cover.height/2-r.y-r.height/2;
+      const scale=Math.min(.66,cover.width/r.width);
+      book.animate([
+        {transform:`translate(${x}px,${y}px) perspective(1100px) rotateX(36deg) scale(${scale})`,opacity:.45},
+        {transform:'none',opacity:1}
+      ],{duration:380,easing:'cubic-bezier(.2,.76,.24,1)'});
+    }
+  }else{
+    journal.close();
+    book.hidden=true;
+    journal.before(fold);
+    fold.setAttribute('aria-haspopup','dialog');
+    fold.focus({preventScroll:true});
+  }
 }
-$('fold').onclick=()=>notebook($('book').hidden);
+fold.onclick=()=>notebook(!journal.open);
+journal.oncancel=e=>{e.preventDefault();notebook(false)};
+journal.onclick=e=>{if(e.target===journal)notebook(false)};
+$('notebookStation').onclick=()=>{notebook(false);tuneAlpha()};
 const snapshot=$('snapshot'),prints=[$('rubaiyat'),$('dinhos')];
 let photograph=0;
 function showPhoto(i){
