@@ -20,8 +20,8 @@ for (const route of routes) {
   if (route.topic) {
     context.article = JSON.parse(fs.readFileSync(path.join(site, route.topic.articleFile), 'utf8'));
     if (route.topic.id === 'ronu-nest') {
-      const chat = context.article.sections.flatMap(section => section.blocks || []).find(block => block.type === 'nest-chat');
-      outputs.set(path.join(site, 'assets/ronu-nest/chatgpt-guide.txt'), chat.prompt.join('\n\n') + '\n');
+      const guide = run("nestChatGuide(article.sections.flatMap(section => section.blocks || []).find(block => block.type === 'nest-setup'))");
+      outputs.set(path.join(site, 'assets/ronu-nest/chatgpt-guide.txt'), guide + '\n');
     }
     reader = run('narrativeMarkup(route.topic, narrativeSectionsMarkup(narrativeSections(article, route.topic.id)))');
     readerAttrs = run('`data-topic-id="${esc(route.topic.id)}" data-article-version="${esc(route.topic.articleVersion)}"`');
@@ -44,7 +44,7 @@ for (const route of routes) {
   let pageTemplate = template;
   // Every entry point can open Maker and its projects without a full page load.
   pageTemplate = pageTemplate.replace(/\/(page-content\.js|main-pages\.(?:js|css)|content\.js|project\.(?:js|css)|narrative\.js|app\.js)\?v=[^"]+/g,
-    (_, asset) => '/' + asset + (/^(?:project\.|content\.js|narrative\.js|app\.js)/.test(asset) ? '?v=20261229-nest7' : '?v=20261229-nest1'));
+    (_, asset) => '/' + asset + (/^(?:project\.|content\.js|narrative\.js|app\.js)/.test(asset) ? '?v=20261229-nest8' : '?v=20261229-nest1'));
   pageTemplate = pageTemplate.replace(/\/narrative\.css\?v=[^"]+/g, '/narrative.css?v=20261126-cash-article1');
   if (route.pageId === 'all' && !route.topic) {
     const featureStyle = `<style>

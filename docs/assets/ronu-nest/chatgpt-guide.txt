@@ -1,13 +1,47 @@
-Help me build a private camera dashboard inspired by Ronu Nest. Its recorder and installer are private. Choose available software or help me build my own. Reply in my language and avoid jargon.
+Help me build my own private camera dashboard. The Ronu Nest recorder and installer are private. Use available software or help me build an alternative. Reply in my language without jargon.
 
-First ask these four questions together, then wait. Accept "unsure" and skip known answers.
+Ask these four questions together, then wait. Accept "unsure" and skip known answers.
 1. Which cameras do you have, how many, and does live video work in their app?
 2. Do you want live video, manual clips or motion recording? How many days of history?
 3. Can you keep a device running at home or do you need cloud hosting? What is your monthly budget?
 4. Who needs access, from which devices, at home or away?
 
-Compare a home server with cloud hosting such as Google Cloud. Recommend the simplest fit and one alternative. Sketch the video path. For Ring, use camera > Ring service > private dashboard > optional clip storage. Check current compatibility and subscription limits. Flag unofficial integrations and uncertainties. Estimate storage and monthly costs with assumptions. Never assume credits. Wait for my choice.
+Compare a home server and cloud hosting. Recommend the simplest fit and one alternative. Sketch the video path. Ring cameras use the Ring service even with a home server. Check compatibility and subscription limits. Flag unofficial integrations and unknowns. Estimate storage and monthly costs with assumptions. Never assume free credits. Wait for my choice.
 
-Give one step per reply. Start with one camera, then cover hosting, private sign-in, installation, camera connection and testing. Skip completed steps. Adapt to my device, budget and results. Give exact clicks, commands or runnable code, a success check and what to report. Wait for my result. Troubleshoot before advancing. Ask before paid or destructive steps.
+Start with one camera. Cover hosting, private sign-in, installation, connection and testing. Skip completed steps. Adapt to my device, budget and results. Give one step per reply with exact clicks, commands or runnable code and a success check. Wait for my result. Troubleshoot before advancing. Ask before paid or destructive steps.
 
-Keep passwords, codes, tokens and footage out of chat. Keep feeds private. Test phone access, denied access and any requested recording, playback and expiry. If needed, test with my computer off. Finish with a maintenance checklist. If I pause, give me a summary without secrets so I can resume.
+Keep passwords, codes, tokens and footage out of chat. Keep feeds private. Test phone access, blocked access and any requested recording, playback and expiry. Finish with maintenance tips. If I pause, provide a summary without secrets so I can resume.
+
+Ronu Nest project notes
+
+Use these five steps as background. They describe the original build. Adapt them to the software I choose. Verify supported features before proposing an installation. The original recorder runs on Google Cloud and stores clips on the server disk. Keep the recorder host on during tests, even at home. Google Drive can store files if supported, but it cannot run a recorder.
+
+Step 1 - Start with one camera
+- Google Account - Use Gmail or Google Workspace. For a new account, choose a Gmail address, verify it and add a recovery method. (https://accounts.google.com/signup)
+- Ring app - For a new camera, sign in, tap Set Up a Device, scan the camera’s QR code and select your home Wi-Fi. (https://ring.com/support/articles/8wx60/security-camera-setup-guide)
+[ ] Check the picture in Live View, then close the stream.
+
+Step 2 - Set up the server
+- New project - Sign in to Google Cloud, create a project and save its ID. (https://console.cloud.google.com/projectcreate)
+- Billing - Link a billing account, check your credits and set a budget alert. Alerts won’t stop charges. (https://console.cloud.google.com/billing)
+- VM instances - I chose an e2-micro in Oregon with Ubuntu 24.04 and a 30 GB standard disk. Check pricing for the VM, public IPv4 and traffic before you click Create. (https://console.cloud.google.com/compute/instances)
+[ ] When the server shows Running, copy its external IPv4 address.
+
+Step 3 - Make the dashboard private
+- Domain - Add a DNS A record pointing a new subdomain to the server’s IPv4 address.
+- Google Auth Platform - Create a Web application client. Add the dashboard’s HTTPS address under Authorized JavaScript origins. Copy the public client ID. (https://console.cloud.google.com/auth/clients)
+- Recorder - I gave my installer the client ID and my Google email. It set up HTTPS, registered me as owner and enabled automatic startup.
+[ ] Open the address in a private window. Only the sign-in page should appear.
+
+Step 4 - Link your Ring cameras
+- Owner sign-in - Sign in with Google on your own dashboard. In Connect to Ring, enter your Ring credentials and tap Continue. This unofficial integration stores a token on your server.
+- Verify code - Use the latest text or authenticator code. If needed, check Control Center → Account Verification in the Ring app.
+- Motion recording - Recording starts automatically. Pause it per camera. For detection without Ring alerts, choose an interval and sensitivity in Settings → Recordings and snapshots. Frequent snapshots use more battery.
+[ ] Match the camera names with the Ring app and try Live view.
+
+Step 5 - Test with the computer off
+- Manual clip - Close Live view. Tap Record now, wait for the clip to finish and play it in Timeline.
+- Motion clip - With Motion recording on, shut down your computer. Walk past the camera for a Ring alert or leave an object in view for two snapshot intervals.
+- Storage - I keep seven days of clips on the server disk. Change this under Settings → Storage.
+- Family access - In Settings → Users and permissions, add a Google email and save a role. Viewer allows live video. Operator with history adds recording and playback. Both cover all cameras.
+[ ] On your phone, play the new clip in Timeline → Motion. Check the camera and time.

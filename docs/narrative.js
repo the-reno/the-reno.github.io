@@ -17,9 +17,16 @@ function goAnchor(id) {
       showNestStep(guide, stage);
       const focus = stage ? stage.querySelector('h3') : guide.querySelector('a');
       focus.focus({preventScroll: true});
+      // On a fresh load the browser scrolls to the individual action after
+      // the deferred scripts run. Keep the stage navigation in view too.
+      if (stage && document.readyState !== 'complete') {
+        window.addEventListener('pageshow', () => {
+          if (location.hash === '#' + id) guide.scrollIntoView({behavior: 'instant', block: 'start'});
+        }, {once: true});
+      }
       target = guide;
     } else {
-      const scope = id === 'setup-chatgpt' ? target.closest('.story-body') : target;
+      const scope = id === 'setup-chatgpt' ? target.closest('.story-section') : target;
       const steps = scope?.querySelector('.nest-steps');
       if (steps) showNestStep(steps, steps.querySelector('.nest-stage'));
     }
@@ -90,7 +97,7 @@ function narrativeSections(value, expectedId) {
     }
     // Optional anchors preserve existing part-N URLs when migrating a legacy reader.
     const anchor = section.anchor || 'part-' + (index + 1);
-    if (!/^(part-[1-9][0-9]*|article-opening|setup-chatgpt)$/.test(anchor) || anchors.has(anchor)) throw new Error('Invalid section anchor');
+    if (!/^(part-[1-9][0-9]*|article-opening)$/.test(anchor) || anchors.has(anchor)) throw new Error('Invalid section anchor');
     ids.add(section.id); anchors.add(anchor);
     return {...section, anchor, blocks: narrativeBlocks(section)};
   });

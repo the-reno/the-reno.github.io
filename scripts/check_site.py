@@ -81,13 +81,23 @@ else:
             parsed = Document()
             parsed.feed(article_html)
             if topic['id'] == 'ronu-nest':
-                # The public prompt must work without JS and match the saved copy.
-                prompt = (site/'assets/ronu-nest/chatgpt-guide.txt').read_text(encoding='utf-8').strip()
+                # ChatGPT should read the same guide a reader can copy or download.
+                guide_path = '/assets/ronu-nest/chatgpt-guide.txt'
+                guide = (site/guide_path.lstrip('/')).read_text(encoding='utf-8').strip()
+                repo = 'the-reno/the-reno.github.io'
+                raw = f'https://raw.githubusercontent.com/{repo}/main/docs{guide_path}'
+                source = f'https://github.com/{repo}/blob/main/docs{guide_path}'
                 chats = [ref for ref in parsed.references if ref.startswith('https://chatgpt.com/?')]
-                if len(chats) != 1 or parse_qs(urlsplit(chats[0]).query) != {'q': [prompt]}:
-                    errors.append('Ronu Nest: ChatGPT link must contain only the published setup prompt')
-                if prompt not in parsed.text or '/assets/ronu-nest/chatgpt-guide.txt' not in parsed.references:
-                    errors.append('Ronu Nest: missing prompt preview or download')
+                message = parse_qs(urlsplit(chats[0]).query).get('q', [''])[0] if len(chats) == 1 else ''
+                if raw not in message or len(chats[0]) > 2000:
+                    errors.append('Ronu Nest: invalid GitHub guide link in ChatGPT starter')
+                if guide not in parsed.text or source not in parsed.references or guide_path not in parsed.references:
+                    errors.append('Ronu Nest: missing guide copy, source or download')
+                setup = next(block for section in article['sections'] for block in section['blocks'] if block['type'] == 'nest-setup')
+                if not all(text in message and text in guide for text in setup['chat']['prompt']):
+                    errors.append('Ronu Nest: missing offline instructions')
+                if not all(step['title'] in guide and step['check'] in guide for step in setup['items']):
+                    errors.append('Ronu Nest: guide is missing a setup step or check')
             if parsed.metadata.get('description') != topic['description']: errors.append(f'Article description mismatch: {page}')
             if len(re.findall(r'<h1\b', article_html)) != 1: errors.append(f'Expected one article heading: {page}')
             # Every authored string must occur in the response HTML, before JavaScript runs.
