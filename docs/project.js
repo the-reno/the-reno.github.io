@@ -1,6 +1,6 @@
 'use strict';
 /** Structured Maker content, shared by static generation and client navigation. */
-const projectBlockTypes = new Set(['project-intro', 'project-model', 'project-list', 'project-steps', 'project-gallery', 'project-links']);
+const projectBlockTypes = new Set(['project-intro', 'project-model', 'project-list', 'project-steps', 'project-gallery', 'project-links', 'nest-setup']);
 const projectAsset = value => typeof value === 'string' && /^\/assets\/garage-door\/[a-z0-9/_.-]+(?:\?embed=1)?$/.test(value) && !value.includes('..');
 const projectText = value => typeof value === 'string' && value.trim().length > 0;
 function projectLink(value) {
@@ -20,6 +20,10 @@ function validateProjectBlock(block) {
     if (!strings(block.items)) throw new Error('Invalid project list');
   } else if (block.type === 'project-steps') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 30 || !block.items.every(item => projectText(item.title) && projectText(item.summary) && strings(item.actions) && projectText(item.check) && picture(item) && projectText(item.manual) && Number.isInteger(item.manualPage) && item.manualPage >= 1 && item.manualPage <= 27 && (item.cuts === undefined || strings(item.cuts)))) throw new Error('Invalid project steps');
+  } else if (block.type === 'nest-setup') {
+    if (!projectText(block.intro) || !Array.isArray(block.items) || !block.items.length || block.items.length > 20 ||
+        !block.items.every(item => item && projectText(item.title) && strings(item.actions) &&
+          (item.links === undefined || links(item.links)))) throw new Error('Invalid Nest setup guide');
   } else if (block.type === 'project-gallery') {
     if (!Array.isArray(block.items) || !block.items.length || block.items.length > 8 || !block.items.every(item => picture(item) && projectText(item.title))) throw new Error('Invalid project drawings');
   } else if (block.type === 'project-links') {
@@ -30,6 +34,7 @@ function projectImage(item, className = '') {
   return `<figure class="project-figure ${className}"><a href="${esc(item.src)}" target="_blank" rel="noopener" aria-label="Open full-size drawing: ${esc(item.alt)}"><img src="${esc(item.src)}" alt="${esc(item.alt)}" width="${item.width}" height="${item.height}" loading="lazy" decoding="async"></a><figcaption>${esc(item.caption)} <a href="${esc(item.src)}" target="_blank" rel="noopener">Open full size ${arrow}</a></figcaption></figure>`;
 }
 function projectBlockMarkup(block) {
+  if (block.type === 'nest-setup') return nestSetupMarkup(block);
   if (block.type === 'project-intro') return `<div class="project-intro"><div class="project-intro-copy">${block.paragraphs.map(text => `<p>${esc(text)}</p>`).join('')}<div class="project-actions">${block.links.map((item, i) => `<a class="project-button${i ? ' is-secondary' : ''}" href="${esc(item.href)}">${esc(item.label)} ${arrow}</a>`).join('')}</div></div><figure class="project-hero"><img src="${esc(block.src)}" alt="${esc(block.alt)}" width="1600" height="1100" fetchpriority="high"><figcaption>${esc(block.caption)}</figcaption></figure></div><dl class="project-facts">${block.facts.map(item => `<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('')}</dl><aside class="project-status"><strong>Before cutting</strong><p>${esc(block.status)}</p><p>${esc(block.unitNote)}</p></aside><nav class="project-contents" aria-label="On this project page"><span>On this page</span>${block.contents.map(item => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join('')}</nav>`;
   if (block.type === 'project-model') return `<div class="project-model"><div class="project-model-top"><p>${esc(block.note)}</p><a href="/assets/garage-door/viewer/index.html" target="_blank" rel="noopener">Open viewer ${arrow}</a></div><iframe class="project-model-frame" src="${esc(block.src)}" title="${esc(block.label)}" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen" data-project-model></iframe><noscript><p>The model needs JavaScript. The cut list, drawings and all assembly instructions remain available below.</p></noscript></div>`;
   if (block.type === 'project-list') return `<ul class="project-list">${block.items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`;
@@ -116,10 +121,29 @@ function nestPanelMarkup() {
         </div>
       </div>
     </div>
-  </aside>
-  <figure class="project-figure nest-workflow">
-    <a href="/assets/ronu-nest/workflow.webp?v=2" target="_blank" rel="noopener">
-      <img src="/assets/ronu-nest/workflow.webp?v=2" width="2172" height="724" loading="lazy" decoding="async" alt="Images from the Ring camera reach Ronu Nest through the Ring service.">
-    </a>
-  </figure>`;
+  </aside>`;
+}
+
+function nestSetupMarkup(block) {
+  const steps = block.items.map((item, index) => {
+    const links = (item.links || []).map(link =>
+      `<a href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ${arrow}</a>`).join('');
+    return `<details class="project-step"${index ? '' : ' open'}>
+      <summary><span class="project-step-number">${String(index + 1).padStart(2, '0')}</span>
+        <strong>${esc(item.title)}</strong><span class="project-step-toggle" aria-hidden="true">+</span></summary>
+      <div class="nest-instructions">${item.actions.map(text => `<p>${esc(text)}</p>`).join('')}${links ? `<div class="nest-resources">${links}</div>` : ''}</div>
+    </details>`;
+  }).join('');
+  return `<div class="nest-intro">
+    <p>${esc(block.intro)}</p>
+    <figure class="project-figure nest-workflow">
+      <a href="/assets/ronu-nest/workflow.webp?v=2" target="_blank" rel="noopener">
+        <img src="/assets/ronu-nest/workflow.webp?v=2" width="2172" height="724" loading="lazy" decoding="async" alt="Images from the Ring camera reach Ronu Nest through the Ring service.">
+      </a>
+    </figure>
+  </div>
+  <div class="project-steps nest-steps">
+    <div class="project-step-tools"><span>${block.items.length} steps</span><button type="button" data-project-expand hidden>Expand all steps</button></div>
+    ${steps}
+  </div>`;
 }

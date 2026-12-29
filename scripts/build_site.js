@@ -40,7 +40,7 @@ for (const route of routes) {
   let pageTemplate = template;
   // Every entry point can open Maker and its projects without a full page load.
   pageTemplate = pageTemplate.replace(/\/(page-content\.js|main-pages\.(?:js|css)|content\.js|project\.(?:js|css)|narrative\.js)\?v=[^"]+/g,
-    (_, asset) => '/' + asset + (asset.startsWith('project.') ? '?v=20261229-nest3' : '?v=20261229-nest1'));
+    (_, asset) => '/' + asset + (/^(?:project\.|content\.js|narrative\.js)/.test(asset) ? '?v=20261229-nest4' : '?v=20261229-nest1'));
   pageTemplate = pageTemplate.replace(/\/narrative\.css\?v=[^"]+/g, '/narrative.css?v=20261126-cash-article1');
   if (route.pageId === 'all' && !route.topic) {
     const featureStyle = `<style>
