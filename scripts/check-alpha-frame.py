@@ -143,6 +143,9 @@ with sync_playwright() as pw:
         assert page.locator(selector).evaluate("""async img=>{
             await img.decode();
             const w=img.clientWidth, h=img.clientHeight;
+            const rect=img.getBoundingClientRect();
+            if (rect.left < -1 || rect.right > innerWidth+1) return false;
+            if (img.id==='enlargement' && (rect.top < -1 || rect.bottom > innerHeight+1)) return false;
             return w>0 && h>0 && Math.abs(h - w*img.naturalHeight/img.naturalWidth)<=1;
         }"""), ('Photo cropped or hidden', selector, page.viewport_size)
 
