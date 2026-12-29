@@ -137,12 +137,16 @@ with sync_playwright() as pw:
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
     assert not page.locator('dialog[open],#world,#globe,#testAlpha,#signalBar,#alphaFrame').count()
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
-    # Check the visible key and lettering, not just the larger button boxes.
+    # Check the key and the actual print surfaces at each breakpoint.
+    assert not page.locator('#book time, .album span, #caption, .print-bottom').count()
     page.evaluate("document.fonts.ready.then(()=>true)")
     def check_photo(selector):
         assert page.locator(selector).evaluate("""async img=>{
             await img.decode();
             const w=img.clientWidth, h=img.clientHeight;
+            const paper=getComputedStyle(img.parentElement);
+            if (paper.paddingBottom!==paper.paddingTop || paper.paddingLeft!==paper.paddingTop ||
+                !parseFloat(paper.borderTopLeftRadius)) return false;
             const rect=img.getBoundingClientRect();
             if (rect.left < -1 || rect.right > innerWidth+1) return false;
             if (img.id==='enlargement' && (rect.top < -1 || rect.bottom > innerHeight+1)) return false;
@@ -160,17 +164,27 @@ with sync_playwright() as pw:
         }"""), ('Key obstructed',width,height)
         for photo in ('#rubaiyat img','#dinhos img'):
             check_photo(photo)
-        for caption in ('#rubaiyat span','#dinhos span'):
-            assert page.locator(caption).evaluate("""label=>{
-                label.scrollIntoView({block:'center'});
-                const range=document.createRange();range.selectNodeContents(label);
-                const r=range.getBoundingClientRect();
-                return [.1,.9].every(k=>label.closest('button').contains(document.elementFromPoint(
-                    r.left+r.width*k,r.top+r.height*.5)))
-            }"""), ('Caption obstructed',caption,width,height)
+            assert page.locator(photo).evaluate("""img=>{
+                img.scrollIntoView({block:'center'});
+                const r=img.getBoundingClientRect();
+                return img.closest('button').contains(document.elementFromPoint(
+                    r.left+r.width/2,r.top+r.height/2))
+            }"""), ('Photo obstructed',photo,width,height)
+        activate(page.locator('#dinhos'))
+        check_photo('#enlargement')
+        assert page.locator('#snapshot').evaluate("""dialog=>{
+            const p=dialog.querySelector('.photo-paper').getBoundingClientRect();
+            return dialog.open && [...dialog.querySelectorAll('button')].every(btn=>{
+                const r=btn.getBoundingClientRect();
+                return r.width>=44 && r.height>=44 &&
+                    (r.right<=p.left || r.left>=p.right || r.bottom<=p.top || r.top>=p.bottom) &&
+                    btn.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+            });
+        }"""), ('Viewer controls obstructed',width,height)
+        activate(page.locator('#closePhoto'))
     page.set_viewport_size(device['viewport'])
     page.evaluate('window.scrollTo(0,0)')
-    print('Key and both photo captions reachable at six viewport sizes')
+    print('Both prints, key and external viewer controls reachable at six viewport sizes')
     def check_power(on):
         for selector in ('#power','#ridePower','#volume'):
             assert page.locator(selector).get_attribute('aria-pressed')==str(on).lower()

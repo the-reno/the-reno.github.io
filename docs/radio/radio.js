@@ -71,7 +71,6 @@ function showPhoto(i){
   const image=prints[i].querySelector('img');
   $('enlargement').src=image.src;
   $('enlargement').alt=image.alt;
-  $('caption').textContent=prints[i].querySelector('span').textContent+' · 1976';
   if(!snapshot.open)snapshot.showModal()
 }
 prints.forEach((button,i)=>button.onclick=()=>showPhoto(i));
@@ -98,7 +97,6 @@ $('love').onclick=$('saveStation').onclick=()=>{
   favorite=!favorite;save('favoriteAlpha',favorite);renderFavorite()
 };
 renderFavorite();
-$('today').textContent=new Date().toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'}).replace(',','').toUpperCase();
 $('notes').value=read('notes','');
 $('notes').oninput=()=>save('notes',$('notes').value);
 addEventListener('pagehide',e=>{if(!e.persisted)setRadioPower(false)});
