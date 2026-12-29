@@ -138,6 +138,9 @@
 .project-article:has(> .nest-panel) .story-header {border:0; padding:0 0 19px; align-self:end}
 .project-article:has(> .nest-panel) .story-body {grid-column:1; line-height:1.64}
 .project-article:has(> .nest-panel) .story-bottom {grid-column:1/-1}
+.project-figure.nest-workflow {grid-column:1/-1; width:100%; max-width:640px; margin:clamp(28px,4vw,52px) auto 0}
+.nest-workflow > a {background:#080a0d; cursor:zoom-in}
+.nest-workflow figcaption {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; column-gap:12px}
 .project-article:has(> .nest-panel) .story-section p {margin:0 0 14px; text-wrap:pretty}
 .project-article:has(> .nest-panel) .story-section p:first-child {font-size:20px; line-height:1.52; letter-spacing:-.24px}
 .project-article:has(> .nest-panel) .story-section .story-highlight {

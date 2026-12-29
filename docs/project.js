@@ -116,5 +116,10 @@ function nestPanelMarkup() {
         </div>
       </div>
     </div>
-  </aside>`;
+  </aside>
+  ${projectImage({
+    src: '/assets/ronu-nest/workflow.webp', width: 1122, height: 1402,
+    alt: 'A change between snapshots, a tap on Record now or an optional Ring alert starts a clip from Live View. Ronu Nest saves it on a Google Cloud VM or an always-on home server. Both need internet access to Ring. Sign in with Google to watch live or review clips.',
+    caption: 'Ronu Nest can compare snapshots without using the camera’s motion sensor. I use Google Cloud and haven’t tested the home server option.'
+  }, 'nest-workflow')}`;
 }
