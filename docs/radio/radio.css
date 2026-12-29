@@ -74,7 +74,6 @@ i svg{width:100%;height:100%}
 #officialAlpha:hover .key,#officialAlpha:focus-visible .key{color:#ffc080}
 #officialAlpha:active .key{box-shadow:inset 0 4px 9px 4px #0009}
 #officialAlpha i,#reconnect i{width:1em;height:1em}
-#volume{--angle:45deg}
 #tune{--angle:69deg}
 #saveStation[aria-pressed=false] svg{fill:none}
 #saveStation{min-width:30px}
@@ -230,7 +229,7 @@ main{
  #scale{margin-top:.25cqw}
 }
 @media(max-width:1100px),(max-aspect-ratio:5/4){
- main{--rise:0px;--top:clamp(395px,46.5vw,630px);padding-bottom:22px}
+ main{--rise:0px;--top:57vw;padding-bottom:22px}
  .interior{mask-image:linear-gradient(black 0 89%,transparent)}
  #book{width:min(92%,1070px);margin:0 auto;height:clamp(336px,calc(100svh - var(--top) - 24px),min(47vw,514px))}
  .log-page{padding:6.1% 8.6% 7.5% 7.8%}
@@ -241,9 +240,9 @@ main{
  .entry{font-size:14px}
  #notes{height:84px}
 }
-@media(min-width:721px) and (max-width:1100px) and (min-aspect-ratio:4/3){
+@media(min-width:721px) and (max-width:1100px) and (min-aspect-ratio:6/5){
  main{--top:34.1vw;--rise:clamp(0px,calc(34.1vw + 300px - 100svh),5vw);padding-top:calc(var(--top) - var(--rise));padding-bottom:12px}
- #book{height:clamp(276px,calc(100svh - var(--top) + var(--rise) - 14px),382px);width:74%;margin:0 2.4% 0 auto}
+ #book{height:clamp(230px,calc(100svh - var(--top) + var(--rise) - 14px),34vw);width:58.5%;margin:0 2.4% 0 auto;grid-template-columns:55% 45%}
  .log-page{padding-block:5.6% 6%}
  .log-head h2{font-size:19px}
  .log-head{height:31px}
@@ -381,16 +380,23 @@ main{overflow:clip}
 @media(max-width:1100px),(max-aspect-ratio:5/4){
  #fold{left:50%}
 }
-@media(min-width:721px) and (max-width:1100px) and (min-aspect-ratio:4/3){
+@media(min-width:721px) and (max-width:1100px) and (min-aspect-ratio:6/5){
  #fold{left:69%}
 }
 @media(min-width:721px) and (max-width:980px){
  #dashboard{aspect-ratio:4.04}
  .knob{aspect-ratio:4.04/4.18677}
 }
-@media(min-width:721px) and (max-width:1100px) and (max-aspect-ratio:4/3){
- main{--top:min(54vw,48svh)}
- #book{width:92%;height:clamp(338px,calc(100svh - var(--top) - 28px),min(52vw,535px))}
+@media(min-width:721px){
+ body:not(.driving) main{min-height:max(100svh,calc(57vw - var(--rise)))}
+ #rubaiyat span{align-self:flex-start;padding-left:10%}
+}
+@media(min-width:721px) and (max-width:890px) and (min-aspect-ratio:6/5){
+ .log-head h2{font-size:16px}
+ #today{font-size:9px;max-width:35px}
+ .entry{font-size:11px;gap:3px}
+ .entry .pick em{font-size:10px}
+ #saveStation{min-width:22px}
 }
 @media(max-width:720px){
  #fold{height:20px;min-width:55px}
@@ -445,7 +451,7 @@ main{overflow:clip}
 }
 .print{
  --tilt:-5deg;position:absolute;display:flex;flex-direction:column;gap:0;
- width:min(56cqw,61cqh);padding:1.45cqw 1.45cqw .55cqw;
+ width:min(55cqw,59cqh);padding:1.45cqw 1.45cqw .55cqw;
  transform:rotate(var(--tilt));cursor:zoom-in;
  font-size:clamp(15px,4.65cqw,33px)
 }
@@ -472,7 +478,7 @@ main{overflow:clip}
 .print-bottom button{width:44px;height:44px;font:26px/1 DM,sans-serif}
 .print-bottom i{width:18px;height:18px}
 @media(max-width:720px){
- body:not(.driving) main{--top:calc(.788 * var(--height) + 158px)}
+ body:not(.driving) main{--top:calc(.788 * var(--height) + 158px);padding-bottom:44px}
  .page.album{
   container-type:inline-size;display:grid;grid-template-columns:1fr 1fr;align-items:center;
   padding:6.8% 5% 8%;gap:4%;min-height:0

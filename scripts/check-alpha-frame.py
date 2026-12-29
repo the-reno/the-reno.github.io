@@ -137,6 +137,28 @@ with sync_playwright() as pw:
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
     assert not page.locator('dialog[open],#world,#globe,#testAlpha,#signalBar,#alphaFrame').count()
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
+    # Check the visible key and lettering, not just the larger button boxes.
+    page.evaluate("document.fonts.ready.then(()=>true)")
+    for width,height in [(844,390),(1024,768),(768,1024),(320,568),(390,844),(1360,880)]:
+        page.set_viewport_size({'width':width,'height':height})
+        page.wait_for_function('width=>Math.abs(innerWidth-width)<=1',arg=width,timeout=3500)
+        page.evaluate('window.scrollTo(0,0)')
+        assert page.locator('#driveStart').evaluate("""key=>{
+            const r=key.getBoundingClientRect(),book=document.querySelector('#book').getBoundingClientRect();
+            const x=r.left+r.width*.2,y=r.top+r.height*.19;
+            return key.contains(document.elementFromPoint(x,y)) && (r.right<=book.left || r.bottom<=book.top)
+        }"""), ('Key obstructed',width,height)
+        for caption in ('#rubaiyat span','#dinhos span'):
+            assert page.locator(caption).evaluate("""label=>{
+                label.scrollIntoView({block:'center'});
+                const range=document.createRange();range.selectNodeContents(label);
+                const r=range.getBoundingClientRect();
+                return [.1,.9].every(k=>label.closest('button').contains(document.elementFromPoint(
+                    r.left+r.width*k,r.top+r.height*.5)))
+            }"""), ('Caption obstructed',caption,width,height)
+    page.set_viewport_size(device['viewport'])
+    page.evaluate('window.scrollTo(0,0)')
+    print('Key and both photo captions reachable at six viewport sizes')
     def check_power(on):
         for selector in ('#power','#ridePower','#volume'):
             assert page.locator(selector).get_attribute('aria-pressed')==str(on).lower()

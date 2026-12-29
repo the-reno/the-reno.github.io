@@ -2,7 +2,7 @@
    Its hit area includes the hanging leather fob. */
 #driveStart svg,#driveTools svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
 #driveStart{
- --hub:5vw;position:absolute;left:27.175%;top:calc(43vw - var(--rise));
+ --hub:5vw;position:absolute;z-index:1;left:27.175%;top:calc(43vw - var(--rise));
  width:calc(2.42 * var(--hub));height:calc(3.2 * var(--hub));
  margin:calc(-.6 * var(--hub)) 0 0 calc(-.54 * var(--hub));
  color:#f6d39e;font:650 clamp(10px,.87vw,16px)/1 DM,sans-serif;
