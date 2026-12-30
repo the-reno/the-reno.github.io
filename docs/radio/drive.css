@@ -1,65 +1,16 @@
-/* Register the action to the key at (431,682) in the 1586 x 992 dash.
-   Its hit area includes the hanging leather fob. */
-#driveStart svg,#driveTools svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
-#driveStart{
- --hub:5vw;position:absolute;z-index:1;left:27.175%;top:calc(43vw - var(--rise));
- width:calc(2.42 * var(--hub));height:calc(3.2 * var(--hub));
- margin:calc(-.6 * var(--hub)) 0 0 calc(-.54 * var(--hub));
- color:#f6d39e;font:650 clamp(10px,.87vw,16px)/1 DM,sans-serif;
- text-transform:uppercase;letter-spacing:.17em;
- text-shadow:0 1px 2px #000,0 0 9px #bb772766;isolation:isolate;
- border-radius:18%;touch-action:manipulation
-}
-#driveStart span{
- position:absolute;top:calc(.52 * var(--hub));left:calc(1.45 * var(--hub));
- white-space:nowrap
-}
-#driveStart svg{
- position:absolute;left:calc(.7 * var(--hub));top:calc(.23 * var(--hub));
- width:calc(.58 * var(--hub));height:calc(.58 * var(--hub));stroke-width:2.5;
- filter:drop-shadow(0 0 4px #f6913188)
-}
-#driveStart:hover,#driveStart:disabled{color:#ffce75;opacity:1}
-#driveStart:hover b,#driveStart:focus-visible b{filter:brightness(1.42)}
-#driveStart b,#driveStart:after{
- position:absolute;left:calc(.42 * var(--hub));top:calc(.39 * var(--hub));
- width:var(--hub);height:calc(2.7 * var(--hub));
- clip-path:polygon(7% 3%,78% 5%,82% 8%,77% 26%,90% 34%,82% 42%,89% 72%,84% 89%,75% 97%,49% 99%,26% 97%,14% 90%,11% 74%,26% 40%,31% 31%,46% 25%,44% 13%,8% 10%)
-}
-#driveStart b{
- background:url(cockpit.webp) 27.945% 85.62% / 2000% auto no-repeat;
- transform-origin:12% 7.7%;filter:brightness(1.2)
-}
-#driveStart:disabled:after{content:"";background:#090706;z-index:-1}
-@media(prefers-reduced-motion:no-preference){
- #driveStart:disabled b{animation:turnKey .8s both}
- #driveStart:disabled svg{animation:turnArc .8s both}
- @keyframes turnKey{0%,100%{transform:rotate(0)}22%,68%{transform:rotate(16deg)}86%{transform:rotate(-4deg)}}
- @keyframes turnArc{0%,100%{transform:rotate(0)}22%,68%{transform:rotate(42deg)}}
-}
-@media(max-width:1050px) and (min-width:560px) and (aspect-ratio > 6/5){
- #driveStart{width:calc(2.8 * var(--hub))}
- #driveStart span{top:calc(.8 * var(--hub));left:calc(1.22 * var(--hub))}
-}
-@media(max-width:559px),(max-aspect-ratio:6/5){
- #driveStart{letter-spacing:.12em}
- #driveStart:before{
-  content:"";position:absolute;left:calc(.07 * var(--hub));top:calc(.13 * var(--hub));
-  width:calc(.94 * var(--hub));aspect-ratio:1;border-radius:50%;z-index:-2;
-  background:radial-gradient(circle,#0f0d0b 0 17%,transparent 19% 40%,#1a1510 42% 46%,transparent 47% 57%,#3e3832 59% 61%,#100f0e 63%),
-   conic-gradient(#655a4c,#e2d6bd,#413c35,#978776,#ddcbb1,#454038,#baa998,#655a4c);
-  box-shadow:0 -1px 1px #090806,0 1px 1px #c2ad99,0 4px 6px 1px #070606,0 0 0 3px #271f19
- }
-}
+#driveTools svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
 .driving{overflow:hidden;overscroll-behavior:none}
 .driving main{
  --pad:max(17px,env(safe-area-inset-bottom));--side:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
  --seat:min(65dvh,calc(100dvh - 33.9vw - var(--pad) - 54px));
  height:100dvh;min-height:0;padding:0;background:#0d0906
 }
-.driving #driveStart,
 .driving:not([data-camera=driver]) .cabin{display:none}
-.driving .notebook{top:calc(var(--seat) + 35.48vw);pointer-events:none}
+.driving .notebook{display:none}
+#retryRoad{
+ position:fixed;z-index:3;top:max(16px,env(safe-area-inset-top));left:16px;padding:12px 16px;
+ background:#201610ef;color:#ffdeb3;border:1px solid #e4cea052;border-radius:7px
+}
 #road{position:absolute;inset:0;background:linear-gradient(#718095,#f9ca91 49%,#614933 50%,#312c28);z-index:-2}
 #road:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 9vmin #20131159;pointer-events:none;background:linear-gradient(#30231740,transparent 22%,transparent 80%,#120d0b59)}
 #routeCanvas{display:block;width:100%;height:100%}
@@ -77,14 +28,14 @@
 #speedDial:after{height:.26vw;transform:translateY(-50%) rotate(var(--pointer,139deg));background:linear-gradient(90deg,transparent 12%,#d3411c 13%,#ef8d57);clip-path:polygon(10% 0,100% 35%,100% 65%,10% 100%)}
 #driveTools{color:#faedd8;font-size:14px;font-weight:550;position:absolute;inset:0;pointer-events:none;z-index:2;--glass:linear-gradient(160deg,#251e18ed,#16120ee0)}
 #driveTools>*,#driveTools button,#driveTools input{pointer-events:auto}
-#driveTools>*,#driveStart{touch-action:manipulation}
+#driveTools>*{touch-action:manipulation}
 #driveTools>*{position:absolute;display:flex;align-items:center;background:var(--glass);border:1px solid #e4cea052;box-shadow:inset 0 1px 0 #ffffff0e,0 2px 8px #0d0a082e;border-radius:9px}
 #driveTools button{min-height:40px;min-width:36px;border-radius:7px;color:inherit}
-#driveTools button:focus-visible,#driveStart:focus-visible,#driveTools input:focus-visible{outline-color:#ffc375}
+#driveTools button:focus-visible,#driveTools input:focus-visible{outline-color:#ffc375}
 #driveTools button:hover{color:#ffd799;background-color:#4a3931}
 #driveTools button:active{color:#ffae56}
-#driveExit,#cameraView{padding:0 14px;gap:10px;top:max(16px,env(safe-area-inset-top))}
-#driveExit{left:var(--side)}
+#driveNotes,#cameraView{padding:0 14px;gap:10px;top:max(16px,env(safe-area-inset-top))}
+#driveNotes{left:var(--side)}
 #cameraView{right:var(--side)}
 #driveTools #cameraView i,#driveTools #cameraView i svg{width:11px;height:11px;fill:currentColor;color:#ecc18f}
 #driveBar{bottom:var(--pad);left:50%;transform:translateX(-50%);padding:3px 6px;white-space:nowrap;font-variant-numeric:tabular-nums;gap:6px}
@@ -102,11 +53,10 @@ body[data-camera=driver] #driveBar{left:71.4%}
 #rideStation{padding:0 10px;gap:11px;line-height:1.1}
 #rideStation span{max-width:14vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rideStation small{color:#ffd49a;white-space:nowrap}
-#driveTools #ridePower[aria-pressed=true]{color:#ffb756}
 @media(min-width:560px) and (max-width:880px) and (aspect-ratio > 6/5){body[data-camera=driver] #driveBar{left:auto;right:3%;transform:none}}
 @media(min-width:560px) and (max-height:470px){
  .driving main{--pad:6px;--seat:max(20dvh,calc(100dvh - 30.8vw - 53px))}
- #driveExit,#cameraView,#roadPlayer{top:7px}
+ #driveNotes,#cameraView,#roadPlayer{top:7px}
  #driveTools button{min-height:34px}
  #driveBar{padding-block:1px}
 }
@@ -124,7 +74,7 @@ body[data-camera=driver] #driveBar{left:71.4%}
  .driving main{--pad:max(12px,env(safe-area-inset-bottom));--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
  #speedDial{display:none}
  #driveTools{font-size:13px}
- #driveExit,#cameraView{padding:0 11px;top:max(12px,env(safe-area-inset-top))}
+ #driveNotes,#cameraView{padding:0 11px;top:max(12px,env(safe-area-inset-top))}
  #roadPlayer{top:auto;bottom:calc(var(--pad) + 55px)}
  #rideStation{gap:7px}
  #rideStation span{max-width:24vw}
@@ -136,8 +86,7 @@ body[data-camera=driver] #driveBar{left:71.4%}
 }
 @media(max-width:559px) and (max-height:510px){
  .driving main{--pad:4px}
- .driving .knob{width:39px;top:39%}
- .driving .switch{min-height:18px;font-size:9px}
+ .driving .knob{width:39px}
  .driving .glass{grid-template-rows:68% 32%;padding:2px 1.6cqw 4px}
  .driving .readout{line-height:1}
  .driving #pin{padding:1px 2px 1px 0}
@@ -145,10 +94,10 @@ body[data-camera=driver] #driveBar{left:71.4%}
  .driving #scale{margin-top:0}
  .driving #station{font-size:12px}
  .driving .address,.driving #status{font-size:9px}
- .driving .knob-block>span,.driving #tune+span{top:62%;font-size:8px}
+ .driving .knob-block>span,.driving #tune+span{font-size:8px}
  .driving .key{font-size:12px;padding-top:6px}
  #driveTools button{min-height:32px}
- #driveExit,#cameraView{top:6px}
+ #driveNotes,#cameraView{top:6px}
  #driveBar{padding-block:1px}
  #roadPlayer{top:6px;bottom:auto}
 }
@@ -159,7 +108,7 @@ body[data-camera=driver] #driveBar{left:71.4%}
  #ambience{width:65px}
 }
 
-/* Instrument, steering column, wheel and key have separate pivots. The
+/* Instruments, steering column and wheel have separate pivots. The
    chrome and walnut in the cabin always travel with the working head unit. */
 .driving[data-camera=driver] .cabin{
  transform-origin:50% 85%;
@@ -182,7 +131,7 @@ body[data-camera=driver] #driveBar{left:71.4%}
   linear-gradient(114deg,transparent 30%,#f5cc9e0a 42%,#fff2c210 43%,transparent 44%);
  box-shadow:inset 0 6px 60px #241a102c
 }
-.driving .column,.driving .spokes,.driving .rim,.driving .ignition{
+.driving .column,.driving .spokes,.driving .rim{
  position:absolute;inset:0;pointer-events:none
 }
 .spokes{display:none}
@@ -197,29 +146,13 @@ body[data-camera=driver] #driveBar{left:71.4%}
   background:url(cockpit.webp) 0 0/100% 100% no-repeat;
   clip-path:polygon(33.3% 31%,35.5% 35%,37.45% 41.5%,38.9% 47.4%,39.8% 53.8%,40.35% 60%,40.27% 66%,39.6% 73%,38.2% 79%,35.8% 87%,32.8% 94%,29.8% 100%,46% 100%,46% 31%)
  }
- .driving .ignition{
-  background:url(cockpit.webp) 0 0/100% 100% no-repeat;
-  transform-origin:29.6% 68.8%;transform:rotate(var(--swing,0deg));
-  clip-path:polygon(27% 68%,30.3% 68%,30.3% 72.5%,31% 74%,30.7% 77%,30.9% 86%,30.4% 88%,29% 88.6%,27.7% 88%,27% 84%,27.7% 78%,27.7% 73%,28.9% 72.4%,28.7% 70%,27% 69.5%)
- }
 }
 @media(max-width:559px),(max-aspect-ratio:6/5){
  .interior{background-image:url(tunnel.webp)}
- #driveStart{
-  --hub:min(9vw,calc(.044 * var(--height)));left:17.4%;top:calc(.58 * var(--height) - var(--rise,0px));
-  font-size:clamp(8px,2.4vw,12px);width:calc(2.5 * var(--hub));height:calc(3.2 * var(--hub))
- }
- #driveStart span{top:calc(-.23 * var(--hub));left:calc(.54 * var(--hub));transform:translateX(-50%)}
- #driveStart svg{width:calc(.5 * var(--hub));height:calc(.5 * var(--hub));left:calc(1.06 * var(--hub));top:calc(.23 * var(--hub))}
- #driveStart b{filter:brightness(1.38) drop-shadow(0 3px 3px #020100)}
  .driving main{
   --height:clamp(665px,195vw,1120px);
   --seat:calc(100dvh - .685 * var(--height) - var(--pad) - 41px)
  }
- .driving .notebook{top:calc(var(--seat) + .73 * var(--height));height:calc(.194 * var(--height))}
- body.driving[data-camera=driver] #driveStart{display:block;top:calc(var(--seat) + .58 * var(--height));pointer-events:none}
- .driving #driveStart :is(svg,span),.driving #driveStart:after{display:none}
- .driving #driveStart b{animation:none;transform-origin:61% 8%}
  .driving .interior{
   height:var(--height);aspect-ratio:auto;
   clip-path:polygon(0 16.7%,11.5% 15.92%,26% 16.17%,40% 16.52%,58% 17.25%,69% 17.6%,74% 17.4%,100% 16.45%,100% 100%,0 100%)
@@ -240,9 +173,8 @@ body[data-camera=driver] #driveBar{left:71.4%}
 }
 
 @media(min-width:560px) and (max-width:720px) and (aspect-ratio > 6/5){
- #driveStart{font-size:8px}
  #driveTools button{min-height:32px;min-width:30px}
- #driveExit,#cameraView{padding:0 9px;gap:6px;font-size:12px}
+ #driveNotes,#cameraView{padding:0 9px;gap:6px;font-size:12px}
  #driveBar{gap:2px;padding-inline:3px}
  #ambience{width:52px}
  #driveTools #roadPlayer{font-size:12px}
@@ -261,7 +193,7 @@ body.pov .interior{
  inset:auto 0 0;height:var(--frame);width:100%;aspect-ratio:auto;
  background:none;clip-path:none;mask-image:none
 }
-body.pov .column,body.pov .rim,body.pov #speedDial,body.pov .notebook,body.pov .spokes svg{display:none}
+body.pov .column,body.pov .rim,body.pov #speedDial,body.pov .spokes svg{display:none}
 body.pov .seat-trim{
  position:absolute;display:block;inset:0;
  background:url(seat.webp) center/100% 100% no-repeat;clip-path:url(#windscreenCut)
@@ -278,11 +210,6 @@ body.pov .shaft{
 body.pov .spokes{
  display:block;inset:0;transform-origin:49% 43.8%;background:url(vence-gt.webp) center/100% 100% no-repeat;
  will-change:transform
-}
-body.pov .ignition{
- background:url(seat.webp) center/100% 100% no-repeat;
- transform-origin:54.6% 91.4%;
- clip-path:polygon(54.1% 90.4%,55% 90.4%,56.1% 92.3%,56.3% 100%,53.1% 100%,53.5% 94.6%,53.6% 92.2%)
 }
 #instruments{position:absolute;left:18.8397%;top:60.0425%;width:40.0718%;height:26.5675%}
 body.pov .rear-view{
@@ -317,17 +244,13 @@ body.pov #driveBar{
  background:linear-gradient(#2c231efd,#110e0df5);box-shadow:0 0 0 2px #0e0906,0 1px 0 3px #b79b7196,0 6px 7px #160a0680;
  border-radius:6px;gap:4px;max-width:38vw
 }
-body.pov #driveExit,body.pov #cameraView{font-size:13px;background:#130f0bdd;border-radius:7px}
+body.pov #driveNotes,body.pov #cameraView{font-size:13px;background:#130f0bdd;border-radius:7px}
 body.pov #ambience{width:clamp(52px,5.8vw,106px)}
 body.pov #driveBar>div{padding-left:.42vw}
 body.pov #driveBar button{min-width:clamp(27px,2.7vw,40px)}
 body.pov #speedDisplay{width:clamp(61px,5.65vw,81px)}
-body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-size:14px}
 @media(max-width:1119px){
  body.pov #dashboard{aspect-ratio:3.74}
- body.pov #love span,body.pov #power i{display:none}
- body.pov #power{min-width:45px;font-size:7.6px}
- body.pov .switch{min-height:14px}
  body.pov .glass{padding:0 1cqw .36cqw;grid-template-rows:57% 43%}
  body.pov #station{font-size:11px}
  body.pov #read{font-size:4.55cqw}
@@ -425,7 +348,7 @@ body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-si
 @media(max-height:480px){
  body.pov #driveBar{bottom:6px}
  body.pov #driveBar button{min-height:30px}
- body.pov #cameraView,body.pov #driveExit{padding:0 10px}
+ body.pov #cameraView,body.pov #driveNotes{padding:0 10px}
 }
 @media(max-width:799px) and (min-width:560px) and (aspect-ratio > 6/5){
  body[data-camera=driver] #driveBar{right:1.8%;padding-inline:3px;gap:1px}
@@ -437,7 +360,7 @@ body.pov #alphaRestore{left:1.8vw;bottom:2.6dvh;top:auto;min-height:32px;font-si
 }
 @media(max-width:799px) and (min-width:560px) and (min-aspect-ratio:2/1){
  body[data-camera=driver] #driveBar{right:auto;left:50%;transform:translateX(-50%)}
- body[data-camera=driver] #driveExit,body[data-camera=driver] #cameraView{font-size:12px;padding-inline:6px}
+ body[data-camera=driver] #driveNotes,body[data-camera=driver] #cameraView{font-size:12px;padding-inline:6px}
 }
 /* A little of the rear parcel shelf and the two C pillars are visible in
    the interior mirror. Reflections remain fixed to the moving glass. */
@@ -454,8 +377,8 @@ body.pov .windscreen{
 }
 
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- body.pov #driveExit,body.pov #cameraView{transition:opacity .18s}
- body.pov:not(.parked) #driveTools>:is(#driveExit,#cameraView):not(:hover,:focus-visible){
+ body.pov #driveNotes,body.pov #cameraView{transition:opacity .18s}
+ body.pov:not(.parked) #driveTools>:is(#driveNotes,#cameraView):not(:hover,:focus-visible){
   opacity:.59;transition:opacity 1s 2.8s
  }
 }
@@ -507,7 +430,7 @@ body.pov #driveTools #gazeToggle{
 }
 
 /* Feather the trim into the dark footwell on downward looks. */
-body.pov .seat-trim,body.pov .ignition{
+body.pov .seat-trim{
  mask-image:linear-gradient(#000 93%,transparent 100%)
 }
 body.pov .reflection:before{

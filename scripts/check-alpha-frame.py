@@ -135,26 +135,41 @@ with sync_playwright() as pw:
             probes.append(req.resource_type)
     page.on('request', observe_request)
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
-    assert not page.locator('dialog[open],#world,#globe,#testAlpha,#signalBar,#alphaFrame').count()
+    assert not page.locator('dialog[open],#world,#globe,#testAlpha,#signalBar,'
+                            '#driveStart,#driveExit,.ignition,#power,#ridePower,#love,#saveStation').count()
+    def check_player(connected=True):
+        assert page.locator('#alphaFrame').count()==int(connected)
+        assert page.locator('#reconnect').is_enabled()==connected
+    check_player()
+    assert page.locator('#alphaPanel.stowed').count()==1 and page.locator('#alphaPanel').is_hidden()
+    original=page.locator('#alphaFrame').element_handle().content_frame()
+    page.locator('#driveTools').wait_for()
+    page.wait_for_function("()=>Number(document.getElementById('tripSpeed').textContent)>11")
+    # Start without any interaction. Pause during multi-size layout checks so
+    # the radio's moving buttons have a stable hit target on every device.
+    activate(page.locator('#drivePause'))
+    print('One minimized player and a moving car before first input')
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
-    # The cover is the only control needed to open or close the notebook.
+    # The driver can open the notebook directly from the toolbar.
     assert not page.locator('#book time, #caption, .print-bottom').count()
     assert not page.locator('.album').text_content().strip()
     page.evaluate("document.fonts.ready.then(()=>true)")
     fold = page.locator('#fold')
+    notes_button = page.locator('#driveNotes')
     book = page.locator('#book')
     def check_notebook(opened):
-        fold.wait_for(state='visible')
+        (fold if opened else notes_button).wait_for(state='visible')
         book.wait_for(state='visible' if opened else 'hidden')
-        assert fold.get_attribute('aria-expanded') == str(opened).lower(), page.viewport_size
+        for button in (fold,notes_button):
+            assert button.get_attribute('aria-expanded') == str(opened).lower(), page.viewport_size
         # Measure settled pages, without waiting on any looping cabin motion.
-        page.locator('.notebook').evaluate("""el=>Promise.allSettled(
+        page.locator('#journal').evaluate("""el=>Promise.allSettled(
             el.getAnimations({subtree:true})
               .filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
               .map(a=>a.finished)).then(()=>true)""")
 
     def toggle_notebook(opened):
-        activate(fold)
+        activate(notes_button if opened else fold)
         check_notebook(opened)
 
     def check_mounts():
@@ -193,11 +208,10 @@ with sync_playwright() as pw:
         page.wait_for_function('width=>Math.abs(innerWidth-width)<=1',arg=width,timeout=3500)
         page.evaluate('window.scrollTo(0,0)')
         check_notebook(False)
-        assert page.locator('#driveStart').evaluate("""key=>{
-            const r=key.getBoundingClientRect();
-            const x=r.left+r.width*.2,y=r.top+r.height*.19;
-            return key.contains(document.elementFromPoint(x,y))
-        }"""), ('Key obstructed',width,height)
+        assert notes_button.evaluate("""button=>{
+            const r=button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+        }"""), ('Notebook obstructed',width,height)
         toggle_notebook(True)
         check_mounts()
         for photo in ('#rubaiyat img','#dinhos img'):
@@ -229,17 +243,12 @@ with sync_playwright() as pw:
         toggle_notebook(False)
     page.set_viewport_size(device['viewport'])
     page.evaluate('window.scrollTo(0,0)')
-    print('Both prints, key and external viewer controls reachable at six viewport sizes')
+    print('Both prints, notebook and external viewer controls reachable at six viewport sizes')
     print('Notebook opens and closes, preserves notes and displays two overlapping, taped prints')
-    def check_power(on):
-        for selector in ('#power','#ridePower','#volume'):
-            assert page.locator(selector).get_attribute('aria-pressed')==str(on).lower()
-        assert page.locator('#alphaFrame').count()==int(on)
-    check_power(False)
     activate(page.locator('#station'))
-    check_power(False)
-    activate(page.locator('#power'))
-    check_power(True)
+    page.locator('#alphaPanel').wait_for(state='visible')
+    check_player()
+    assert not original.is_detached(), 'Opening the player replaced the automatic connection'
     frame = page.frame_locator('#alphaFrame')
     frame.locator('button').first.wait_for(state='attached',timeout=15000)
     print('Frame origin', [urlsplit(f.url).hostname for f in page.frames])
@@ -249,7 +258,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':width,'height':height})
         print('Layout',width,frame.locator('body').evaluate("""b=>[innerWidth,innerHeight,b.scrollWidth,b.scrollHeight,
           [...b.querySelectorAll('button')].filter(el=>el.offsetWidth&&el.offsetHeight&&el.getBoundingClientRect().top<innerHeight).map(el=>[el.title.slice(0,30),el.getAttribute('aria-label')?.slice(0,30),el.querySelector('svg')?.getAttribute('class')?.split(' ').slice(0,2),el.offsetWidth,Math.round(el.getBoundingClientRect().top)])]"""))
-    original=page.locator('#alphaFrame').element_handle().content_frame()
     def meter():
         return original.evaluate("""()=>{const m=window.testMeter||document.querySelector('audio');
                return m ? [m.currentTime,m.paused,m.readyState,Math.abs(m.duration-40)<0.2,
@@ -287,7 +295,7 @@ with sync_playwright() as pw:
         print('WebKit official UI reports interruption before audio. Verifying its recovery controls.')
         assert reconnect.is_visible()
         activate(page.locator('#alphaMinimize'))
-        activate(page.locator('#alphaRestore'))
+        activate(page.locator('#officialAlpha'))
         assert not original.is_detached() and len(ctx.pages)==1
         print('WebKit isolated in-frame test begins. The following audio is a separate fixture.')
         def fixture(route):
@@ -317,17 +325,17 @@ with sync_playwright() as pw:
     local=original.evaluate('window.testMeter?.currentSrc===window.testSource && !!window.testSource') if webkit else bool(media_requests)
     assert prior and prior[3] and not prior[1] and local, 'Calibration signal did not start'
     assert after[0]-prior[0]>3.8 and not after[1]
-    activate(page.locator('#alphaRestore'))
+    activate(page.locator('#officialAlpha'))
     assert not original.is_detached() and len(ctx.pages)==1
     page.wait_for_timeout(600)
     restored=meter()
     assert restored and restored[3] and not restored[1] and restored[0]>after[0]
     print('Same local calibration signal after restoring',restored,'WebKit fixture',webkit)
-    for selector in ('#officialAlpha','#station','#read','#tune'):
+    for selector in ('#officialAlpha','#station','#read','#tune','#volume'):
         activate(page.locator('#alphaMinimize'))
         activate(page.locator(selector))
         assert page.locator('#alphaPanel').is_visible()
-        check_power(True)
+        check_player()
         assert not original.is_detached()
     activate(page.locator('#alphaMinimize'))
     toggle_notebook(True)
@@ -344,13 +352,12 @@ with sync_playwright() as pw:
     activate(page.locator('#closePhoto'))
     assert page.locator('.print img').evaluate_all('images=>images.length===2 && images.every(i=>i.naturalWidth>0)')
     toggle_notebook(False)
-    check_power(True)
+    check_player()
     assert not original.is_detached()
     # The embedded-player layout test above finishes at phone width.
     # Restore desktop for Chrome and Firefox. WebKit keeps the iPhone view.
     page.set_viewport_size(device['viewport'])
-    activate(page.locator('#driveStart'))
-    page.locator('#driveExit').wait_for()
+    activate(page.locator('#drivePause'))
     def driver_displays():
         # Compare the actual rendered pixels, independent of CSS cabin movement.
         return page.evaluate("""()=>{
@@ -374,7 +381,7 @@ with sync_playwright() as pw:
                        x>0 && x<innerWidth && y>0 && y<innerHeight;
             }"""), ('Driver view off screen',selector,page.viewport_size)
         assert page.locator('.knees').evaluate('el=>el.getBoundingClientRect().top<innerHeight && el.offsetWidth>0')
-        for selector in ('#volume','#station','#power','#tune','#officialAlpha','#gazeToggle'):
+        for selector in ('#volume','#station','#driveNotes','#tune','#officialAlpha','#gazeToggle'):
             assert page.locator(selector).evaluate("""b=>{
                 const r=b.getBoundingClientRect();
                 return !b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -384,10 +391,12 @@ with sync_playwright() as pw:
         return page.evaluate("""()=>[
             document.querySelector('.cabin').style.transform,
             document.querySelector('.spokes').style.transform,
-            document.querySelector('.ignition').style.transform,
             document.querySelector('#speedDial').style.getPropertyValue('--pointer')
         ]""")
-    page.wait_for_function("()=>Number(document.getElementById('tripSpeed').textContent)>11")
+    # The car may already be cruising. Request a speed change before comparing
+    # the pointer and the motion of the cabin and steering wheel.
+    activate(page.locator('#faster'))
+    page.wait_for_function("()=>Number(document.getElementById('tripSpeed').textContent)>15")
     if not webkit:
         check_driver_layout()
         live=driver_displays()
@@ -403,7 +412,7 @@ with sync_playwright() as pw:
         page.mouse.click(r['x']+r['width']/2,r['y']+r['height']/2)
         page.locator('#alphaPanel').wait_for(state='visible')
         activate(page.locator('#alphaMinimize'))
-        check_power(True)
+        check_player()
         assert not original.is_detached() and not meter()[1]
     activate(page.locator('#drivePause'))
     stopped=cabin_state()
@@ -427,25 +436,22 @@ with sync_playwright() as pw:
         assert still==driver_displays(), 'Mirrors or gauges moving while paused'
         print('Desktop mirrors and gauges advance and pause. Radio reachable from behind the wheel')
     activate(page.locator('#drivePause'))
-    print('Steering, key, suspension and speedometer respond to driving and pause together')
+    print('Steering, suspension and speedometer respond to driving and pause together')
     for view in ['chase','road','driver']:
         activate(page.locator('#cameraView'))
         assert page.locator('body').get_attribute('data-camera')==view
-        check_power(True)
+        check_player()
     activate(page.locator('#drivePause'))
-    activate(page.locator('#drivePause'))
-    activate(page.locator('#driveExit'))
-    assert mileage()[2]>=stopped_meter[2], 'Mileage rolled back at engine off'
-    assert page.locator('#parkMeter').is_visible()
-    print('Odometer, trip and driving time survive pause, camera and engine changes')
+    assert mileage()[2]>stopped_meter[2], 'Mileage did not advance after resume'
+    print('Odometer, trip and driving time survive pause and camera changes')
     check_notebook(False)
-    activate(page.locator('#alphaRestore'))
-    check_power(True)
+    activate(page.locator('#officialAlpha'))
+    check_player()
     assert not original.is_detached() and len(ctx.pages)==1
     resumed=meter()
     assert resumed and not resumed[1] and resumed[0]>restored[0], resumed
     print('Local test audio advanced across dashboard interactions',round(resumed[0]-restored[0],2))
-    print('Same Alpha frame through radio presets, both photos, ignition, three cameras and engine off')
+    print('Same Alpha frame through radio presets, both photos, three cameras and pause')
     assert page.locator('#alphaAuto').is_checked()
     page.evaluate("window.dispatchEvent(new Event('offline'))")
     assert page.locator('#alphaHint').inner_text()=='Offline'
@@ -460,7 +466,15 @@ with sync_playwright() as pw:
     page.evaluate("for (const k of ['offline','online']) window.dispatchEvent(new Event(k))")
     activate(page.locator('#alphaStop'))
     page.wait_for_timeout(1100)
-    check_power(False)
+    check_player(False)
     assert not probes, probes
     print('One tab, same frame on restore, stop cancels pending retry, no signal probes')
+    saved=mileage()[2]
+    page.reload(wait_until='domcontentloaded')
+    check_player()
+    page.wait_for_function("()=>Number(document.getElementById('tripSpeed').textContent)>0")
+    activate(page.locator('#drivePause'))
+    assert mileage()[2]>saved, 'Reload did not continue the accumulated odometer'
+    assert not probes, probes
+    print('Reload preserves and advances the lifetime odometer')
     browser.close()

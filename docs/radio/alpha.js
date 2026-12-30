@@ -1,7 +1,7 @@
 'use strict';
 // The station owns its player. The dash only manages the lifetime of the frame.
 function createAlphaPanel(){
-  const panel=$('alphaPanel'),slot=$('alphaSlot'),mini=$('alphaRestore');
+  const panel=$('alphaPanel'),slot=$('alphaSlot');
   const minimize=$('alphaMinimize'),auto=$('alphaAuto'),hint=$('alphaHint');
   const url='https://aovivo.alphafm.com.br/';
   let frame=null,pending=false,retry=0,deadline=0,attempt=0;
@@ -11,27 +11,28 @@ function createAlphaPanel(){
     clearTimeout(retry);clearTimeout(deadline);
     retry=deadline=0
   }
+  const expanded=()=>!!frame&&!panel.classList.contains('stowed');
   function expand(){
-    if(!frame)return;
+    if(!frame||expanded())return;
     panel.inert=false;
     panel.classList.remove('stowed');
-    mini.hidden=true;
     minimize.focus({preventScroll:true})
   }
   function fold(){
-    if(!frame||!mini.hidden)return;
-    mini.hidden=false;
+    if(!expanded())return;
     panel.inert=true;
     panel.classList.add('stowed');
-    mini.focus({preventScroll:true})
+    const station=$('roadPlayer').hidden?'officialAlpha':'rideStation';
+    $(station).focus({preventScroll:true})
   }
   function destroy(){
     if(!frame)return;
     cancel();pending=false;attempt=0;
+    fold();
     frame.remove();frame=null;
-    panel.hidden=mini.hidden=true;
+    panel.hidden=true;
     hint.textContent='';
-    state('Off')
+    state('Stopped')
   }
   function offline(){
     if(!frame)return;
@@ -63,7 +64,7 @@ function createAlphaPanel(){
     node.title='Alpha FM São Paulo · Official player';
     node.referrerPolicy='no-referrer';
     node.setAttribute('sandbox','allow-scripts allow-same-origin');
-    // Delegate playback only to the station, after the listener opens the player.
+    // The station controls playback and the browser decides whether it may autoplay.
     node.allow="autoplay 'src'; camera 'none'; microphone 'none'; geolocation 'none'";
     node.src=url;
     frame=node;
@@ -73,19 +74,23 @@ function createAlphaPanel(){
       if(node!==frame||pending)return;
       cancel();attempt=0;
       // A cross-origin load event says nothing about actual audio playback.
-      state('On','on');hint.textContent=recovered?'Tap Play if needed':'';
-      if(recovered&&!mini.hidden)notify('Alpha FM reloaded. Tap Play if needed.')
+      state('Ready','on');hint.textContent='Tap Play if needed';
+      if(recovered&&!expanded())notify('Alpha FM reloaded. Tap Play if needed.')
     },{once:true});
     node.addEventListener('error',()=>failed(node),{once:true});
     deadline=setTimeout(()=>failed(node),25000);
     slot.replaceChildren(node);
     if(navigator.onLine===false)offline()
   }
+  // Load the player once without moving focus or covering the road. Reopening
+  // the panel reuses the same player, including a playing broadcast.
+  function connect(){
+    if(frame)return;
+    panel.hidden=false;
+    load()
+  }
   function open(){
-    if(!frame){
-      panel.hidden=false;
-      load()
-    }
+    connect();
     expand()
   }
   function reconnect(){
@@ -108,13 +113,12 @@ function createAlphaPanel(){
       cancel();state('Offline','wait');hint.textContent='Tap Reload'
     }
   };
-  mini.onclick=expand;
   minimize.onclick=fold;
   $('alphaReload').onclick=reconnect;
   document.addEventListener('keydown',e=>{
-    if(frame&&mini.hidden&&e.key==='Escape'&&!$('snapshot').open){
+    if(expanded()&&e.key==='Escape'&&!$('snapshot').open){
       e.preventDefault();e.stopImmediatePropagation();fold()
     }
   },true);
-  return {active:()=>!!frame,open,fold,destroy,reconnect}
+  return {active:()=>!!frame,expanded,connect,open,fold,destroy,reconnect}
 }

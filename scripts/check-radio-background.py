@@ -19,6 +19,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.actions.pointer_input import PointerInput
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import WebDriverException
 
 root = Path('docs/radio').resolve()
@@ -117,13 +118,16 @@ class Site(SimpleHTTPRequestHandler):
               const dash=document.querySelector('iframe');
               dash.onload=async()=>{
                 const doc=dash.contentDocument, wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-                doc.getElementById('officialAlpha').click();
                 const panel=()=>doc.getElementById('alphaFrame'), first=panel();
-                if(!first||!doc.getElementById('alphaAuto').checked)return;
+                const folded=()=>doc.getElementById('alphaPanel').classList.contains('stowed');
+                if(!first||!folded()||!doc.getElementById('alphaAuto').checked)return;
+                doc.getElementById('officialAlpha').click();
+                if(folded()||panel()!==first)return;
                 await wait(500);
                 doc.getElementById('alphaMinimize').click();
-                if(doc.getElementById('alphaRestore').hidden||panel()!==first)return;
-                doc.getElementById('alphaRestore').click();
+                if(!folded()||panel()!==first)return;
+                doc.getElementById('officialAlpha').click();
+                if(folded()||panel()!==first)return;
                 dash.contentWindow.dispatchEvent(new Event('offline'));
                 if(doc.getElementById('alphaHint').textContent!=='Offline')return;
                 dash.contentWindow.dispatchEvent(new Event('online'));
@@ -199,6 +203,11 @@ with launch() as driver:
     driver.get(f'http://127.0.0.1:{site.server_port}/index.html#sao-paulo')
     print('Browser',run('return [navigator.userAgent,innerWidth,innerHeight]'))
     app=driver.current_window_handle
+    frame=el('alphaFrame')
+    def stowed():
+        return run("return document.getElementById('alphaPanel').classList.contains('stowed')")
+    assert stowed() and run("return document.querySelectorAll('#alphaFrame').length===1")
+    WebDriverWait(driver,12).until(lambda d: d.execute_script("return Number(document.getElementById('tripSpeed').textContent)>0"))
     def control(name):
         if iphone:
             run('document.getElementById(arguments[0]).click()',name)
@@ -225,15 +234,15 @@ with launch() as driver:
     else: el('officialAlpha').click()
     if iphone:
         time.sleep(1)
-        if not run("return !!document.getElementById('alphaFrame')"):
+        if stowed():
             el('officialAlpha').click()
             time.sleep(1)
-        if not run("return !!document.getElementById('alphaFrame')"):
+        if stowed():
             print('Native tap did not open the player. Invoking the same button in the DOM.')
             control('officialAlpha')
         else: print('Native tap opened the player')
     assert len(driver.window_handles)==1
-    frame=el('alphaFrame')
+    assert not stowed() and frame==el('alphaFrame'), 'Opening the player replaced the initial frame'
     if iphone:
         time.sleep(1.5)
         touch('alphaFrame')
@@ -261,6 +270,7 @@ with launch() as driver:
             raise SystemExit(0)
     driver.switch_to.default_content()
     control('alphaMinimize')
+    assert stowed() and frame==el('alphaFrame')
     time.sleep(2)
     driver.switch_to.frame(frame)
     folded=run('return sample()')
@@ -269,6 +279,9 @@ with launch() as driver:
     driver.switch_to.default_content()
     # Test switching tabs before switching apps. Leaving Safari can end an iOS
     # automation session. The local audio element also reports its own clock.
+    run("""window.visibilityMileage=[];
+        document.addEventListener('visibilitychange',()=>visibilityMileage.push(
+          [document.hidden,Number(localStorage.getItem('ronu.sdr.odometer-m'))]));""")
     tab=True
     try:
         driver.switch_to.new_window('tab')
@@ -279,8 +292,14 @@ with launch() as driver:
     if tab:
         time.sleep(10)
         driver.switch_to.window(app)
-    control('alphaRestore')
-    assert frame == el('alphaFrame')
+        if not iphone:
+            hidden,shown=run("return window.visibilityMileage.slice(-2)")
+            assert hidden[0] and not shown[0] and hidden[1]>0 and shown[1]==hidden[1], (hidden,shown)
+            WebDriverWait(driver,6).until(lambda d: d.execute_script(
+                "return Number(localStorage.getItem('ronu.sdr.odometer-m'))>arguments[0]",shown[1]))
+            print('Mileage held while hidden and resumed on return')
+    control('officialAlpha')
+    assert not stowed() and frame == el('alphaFrame')
     driver.switch_to.frame(frame)
     end=run('return sample()')
     print('Fixture after minimize',folded,'after return',end)
@@ -316,7 +335,9 @@ with launch() as driver:
             if not warm.is_set(): raise
             print('::warning::Safari ended automation on app switch. Stop was tested in the initial session.')
             raise SystemExit(0)
-    control('power')
+    control('officialAlpha')
+    assert not stowed() and frame==el('alphaFrame')
+    control('alphaStop')
     assert run("return !document.getElementById('alphaFrame')")
     print('Stop removed the frame')
 if iphone: faulthandler.cancel_dump_traceback_later()

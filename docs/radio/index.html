@@ -7,22 +7,24 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#23160e">
 <title>Alpha FM 101.7 · Ronu Radio</title>
-<meta name="description" content="Open Alpha FM’s official São Paulo player in the Maverick dashboard. Take a virtual drive and keep your notes.">
+<meta name="description" content="Ride through the mountains in the Maverick with Alpha FM São Paulo. Keep your notes and track your distance in kilometres.">
 <link rel="icon" href="mark.svg">
+<link rel="preload" href="serra.webp" as="image">
+<link rel="preload" href="flora.webp" as="image">
 <link rel="preload" href="fascia.jpg" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="cockpit.webp" as="image" media="(min-width:560px) and (aspect-ratio > 6/5)">
 <link rel="preload" href="tunnel.webp" as="image" media="(max-width:559px), (max-aspect-ratio:6/5)">
-<link rel="stylesheet" href="radio.css?v=100">
-<link rel="stylesheet" href="drive.css?v=104">
-<script defer src="alpha.js?v=92"></script>
-<script defer src="radio.js?v=100"></script>
-<script defer src="drive-audio.js?v=101"></script>
+<link rel="stylesheet" href="radio.css?v=105">
+<link rel="stylesheet" href="drive.css?v=105">
+<script defer src="alpha.js?v=105"></script>
+<script defer src="radio.js?v=105"></script>
+<script defer src="drive-audio.js?v=105"></script>
 <script defer src="road.js?v=103"></script>
 <script defer src="instruments.js?v=102"></script>
-<script defer src="mileage.js?v=102"></script>
+<script defer src="mileage.js?v=105"></script>
 <script defer src="glances.js?v=103"></script>
-<script defer src="drive.js?v=104"></script>
+<script defer src="drive.js?v=105"></script>
 </head>
 <body>
 <main>
@@ -54,7 +56,6 @@
   </div>
   <div class="column"></div>
   <div id="speedDial"></div>
-  <div class="ignition"></div>
   <div class="knees"></div>
   <div class="shaft"><div class="spokes">
    <svg viewBox="0 0 1585 992" preserveAspectRatio="none" focusable="false">
@@ -82,19 +83,10 @@
  <div id="parkMeter" role="group" aria-label="Odometer" title="Total distance driven in this browser">
   <span id="parkMileage">00000</span><span id="tenths">0</span>
  </div>
- <button id="driveStart" title="Turn the key to start the engine" aria-label="Turn the key to start the engine" hidden>
-  <span>Start</span>
-  <b aria-hidden="true"></b>
-  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8A22 22 0 0 1 45 21M40 18l5 4 2-6"/></svg>
- </button>
  <section id="dashboard" aria-label="Ronu Radio">
   <div class="console">
-   <div id="strip">
-    <button id="power" class="switch" aria-pressed="false" aria-label="Radio power"><i data-ic="power"></i><span>On / Off</span></button>
-    <button id="love" class="switch" aria-label="Add to favorites"><i data-ic="heart"></i><span>Save</span></button>
-   </div>
    <div class="face">
-    <div class="knob-block"><button class="knob" id="volume" aria-label="Radio power" aria-pressed="false" title="Turn on the radio"><b></b></button><span>Power</span></div>
+    <div class="knob-block"><button class="knob" id="volume" aria-label="Open Alpha FM volume controls" title="Volume" aria-controls="alphaPanel"><b></b></button><span>Volume</span></div>
     <div class="glass">
      <div class="readout">
       <div class="location">
@@ -104,14 +96,14 @@
       <button id="read" aria-label="Open Alpha FM 101.7"><span id="bandText">FM</span><strong id="number">101.7</strong><small id="unit">MHz</small></button>
       <div class="maker">
        <span id="home">Ronu <span>Radio</span></span>
-       <div id="status" role="status"><span id="lamp"></span><span id="state">Off</span></div>
+       <div id="status" role="status"><span id="lamp"></span><span id="state">Loading</span></div>
       </div>
      </div>
      <div id="scale" aria-hidden="true"><canvas id="dial"></canvas><div id="needle"></div></div>
     </div>
     <div class="knob-block"><button class="knob" id="tune" aria-label="Show Alpha FM player and volume controls" title="Show player"><b></b></button><span>Player</span></div>
     <div class="keys">
-     <button id="officialAlpha" aria-label="Listen to Alpha FM 101.7" title="Listen to Alpha FM" aria-controls="alphaPanel">
+     <button id="officialAlpha" aria-label="Open Alpha FM player" title="Open Alpha FM player" aria-controls="alphaPanel">
       <span class="key active"><i data-ic="play"></i></span>
       <span class="key">A</span><span class="key">L</span><span class="key">P</span><span class="key">H</span><span class="key">A</span><span class="key">F</span><span class="key">M</span>
      </button>
@@ -125,7 +117,9 @@
    <img src="drivers-notes.webp" width="810" height="507" alt="">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
   </button>
-  <dialog id="journal" aria-label="Driver’s Notes">
+ </section>
+ </div>
+ <dialog id="journal" aria-label="Driver’s Notes">
   <div id="spread">
   <div id="book" hidden>
   <article class="page album" aria-label="São Paulo snapshots">
@@ -139,14 +133,13 @@
     <i class="tape" aria-hidden="true"></i>
    </button>
   </article>
-  <article class="page log-page" aria-label="Favorites and notes">
+  <article class="page log-page" aria-label="Station and notes">
    <div class="paper" aria-hidden="true"></div>
    <div class="log-head"><h2>Driver’s Notes</h2></div>
    <div id="savedList" aria-label="Station">
     <div class="entry">
      <span class="index">01</span>
      <button class="pick" id="notebookStation"><span>Alpha FM</span><em>101.7 FM</em></button>
-     <button id="saveStation" class="remove" aria-label="Save Alpha FM"><i data-ic="heart"></i></button>
     </div>
    </div>
    <div class="writing">
@@ -156,11 +149,10 @@
   </article>
   </div>
   </div>
-  </dialog>
- </section>
- </div>
+ </dialog>
+ <button id="retryRoad" hidden>Retry drive</button>
  <div id="driveTools" hidden role="group" aria-label="Drive controls">
-  <button id="driveExit" title="Turn off the engine (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="5"/><path d="M12 12h10v4m-4-4v3"/></svg>Engine off</button>
+  <button id="driveNotes" title="Open driver’s notebook" aria-label="Open driver’s notebook" aria-haspopup="dialog" aria-controls="journal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/></svg>Notes</button>
   <button id="gazeToggle" title="Automatic glances (G)" aria-label="Automatic glances" aria-pressed="true">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/><path d="M4 3l16 18"/></svg>
   </button>
@@ -187,7 +179,6 @@
   </div>
   <span id="meterHint" hidden>Press to cycle through total distance, trip distance and driving time.</span>
   <div id="roadPlayer" hidden>
-   <button id="ridePower" aria-label="Power on radio"><i data-ic="power"></i></button>
    <button id="rideStation" title="Open Alpha FM player"><span>Alpha FM</span><small>101.7 FM</small></button>
   </div>
  </div>
@@ -203,16 +194,15 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
  </button>
 </dialog>
-<aside id="alphaPanel" hidden aria-label="Alpha FM player">
+<aside id="alphaPanel" hidden class="stowed" inert aria-label="Alpha FM player">
  <header>
   <strong>Alpha FM <span>101.7 · São Paulo</span></strong>
   <button id="alphaMinimize" title="Minimize player" aria-label="Minimize player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17H20"/></svg></button>
-  <button id="alphaStop" title="Turn off the radio" aria-label="Turn off the radio"><i data-ic="power"></i>Off</button>
+  <button id="alphaStop" title="Stop Alpha FM" aria-label="Stop Alpha FM">Stop</button>
  </header>
  <div id="alphaSlot"></div>
  <footer><label><input type="checkbox" id="alphaAuto" checked>Auto reconnect</label><span id="alphaHint" role="status"></span><button id="alphaReload">Reload</button></footer>
 </aside>
-<button id="alphaRestore" hidden aria-label="Show Alpha FM player" aria-controls="alphaPanel">Alpha FM <i data-ic="down"></i></button>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

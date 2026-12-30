@@ -21,22 +21,18 @@ i svg{width:100%;height:100%}
 
 #dashboard{position:relative;container-type:inline-size;isolation:isolate;aspect-ratio:2152/514;width:100%;border-radius:2%/8%;user-select:none;color:#f6e9d0;background:#0b0a08;box-shadow:0 0 0 2px #110e09,0 0 0 4px #1e1812,0 2px 2px 4px #090602,0 3px 1px 5px #d0a26959,0 5px 5px 4px #080501d6,0 11px 25px 6px #0b0502b8}
 .console{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,#00000012,transparent 25%),var(--panel) 40% 50.95%/100.9294% 140.856% no-repeat}
-#strip,.face,.knob-block{display:contents}
-.switch{position:absolute;z-index:2;top:11.85%;width:8.5%;height:11.7%;min-height:25px;transform:translate(-50%,-50%);font-size:clamp(10px,1.07cqw,13px);font-weight:650;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 1px #060504;gap:.54em;border-radius:5px;border:1px solid #171512;box-shadow:inset 0 1px 1px #fff6,0 0 0 1px #0c0907,0 1px 0 2px #cfb59c57,0 3px 4px 1px #000b;background:linear-gradient(#504942,#2a2824 16%,#201f1c 58%,#131311 92%,#2c2621 100%);transition:filter .13s}
-#power{left:8.93%}
-#love{left:91.32%}
-.switch:before{position:absolute;content:"";inset:-4px 0}
-.switch:hover{filter:brightness(1.3)}
-.switch:active{box-shadow:inset 0 2px 4px #000,0 0 0 1px #080704,0 1px 1px #ccc}
-#power i{color:#eaa767}
-#power[aria-pressed=true] i{color:#a9cb90;filter:drop-shadow(0 0 3px #80b467)}
-#love[aria-pressed=true] svg{fill:#ef825c;color:#ef825c}
-#love[aria-pressed=true] span:after{content:'d'}
+.face,.knob-block{display:contents}
 .knob,.knob-block>span{position:absolute;left:8.93%;top:49.8%;transform:translate(-50%,-50%)}
 #tune,#tune+span{left:91.32%}
 .knob-block>span{top:90.4%;font-weight:650;font-size:clamp(10px,1cqw,13px);text-shadow:0 1px 3px black;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
 .knob{width:13.9%;aspect-ratio:1;border-radius:50%;cursor:pointer;touch-action:manipulation}
+/* Extend each dial's tap target across its engraved label. */
+.knob-block>span{pointer-events:none}
+.knob:after{content:"";position:absolute;inset:-20% -9% -34%}
+@media(hover:hover){.knob:hover{filter:brightness(1.17)}}
 .knob:active{filter:brightness(1.35)}
+#volume{--angle:-28deg}
+#tune{--angle:69deg}
 /* The dial face turns inside the stationary milled collar. Its pivot is the centre
    of the metal cap, 200,363 on the left and 1973,363 on the right. */
 .knob b{position:absolute;inset:4.865%;border-radius:50%;background:var(--panel) 3.417% 50.22%/804.4444% 268.148% no-repeat;transform:rotate(var(--angle));pointer-events:none}
@@ -73,9 +69,6 @@ i svg{width:100%;height:100%}
 #officialAlpha:hover .key,#officialAlpha:focus-visible .key{color:#ffc080}
 #officialAlpha:active .key{box-shadow:inset 0 4px 9px 4px #0009}
 #officialAlpha i,#reconnect i{width:1em;height:1em}
-#tune{--angle:69deg}
-#saveStation[aria-pressed=false] svg{fill:none}
-#saveStation{min-width:30px}
 #pin{display:flex;align-items:center;gap:3px}
 #home{display:flex;align-items:center}
 .key{margin-inline:4%;color:#f2e9d9;font-size:clamp(14px,1.67cqw,20px);font-weight:650;text-shadow:-1px -1px 1px #1c1004,1px 1px 1px #050403;line-height:1;letter-spacing:.06em;position:relative;padding-top:1.2cqw;border-radius:8%;transition:background .13s,box-shadow .09s}
@@ -104,9 +97,6 @@ h1,h2{margin:0}
 .entry .pick{flex:1;justify-content:space-between;text-align:left;gap:5px}
 .entry .pick span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:560}
 .entry .pick em{white-space:nowrap;font:14px var(--typed);margin-top:2px}
-.entry .remove{color:var(--rust);width:22px;font-size:12px}
-.entry.active,.entry.active .index{color:var(--rust)}
-.entry .remove svg{fill:currentColor}
 .writing{align-items:flex-start;gap:9px;padding:0 0 1px;flex:none;margin:7px 0 15px;background:repeating-linear-gradient(transparent 0 27px,#57677546 27px 28px)}
 .writing label{cursor:text;color:#705538;margin-top:5px;font-size:13px}
 #notes{width:100%;min-width:0;padding:0;border:0;background:transparent;resize:none;outline:none;overflow:auto;font:16px/28px var(--typed);color:#1f394c;scrollbar-width:thin}
@@ -118,7 +108,7 @@ h1,h2{margin:0}
 #book button:hover{color:#a53722}
 #book .pick:hover{text-decoration:underline;text-underline-offset:3px}
 
-#alphaPanel,#alphaRestore{
+#alphaPanel{
  --rim:0 0 0 1px #160e09,0 0 0 2px #c4ae8a,0 0 0 3px #443931,0 0 0 5px #180f0b,0 10px 30px #110a06a8;
  position:fixed;z-index:6;right:max(19px,env(safe-area-inset-right));color:#fff2d7;
  background:linear-gradient(103deg,#33251b,#1a1613 78%);box-shadow:var(--rim);
@@ -138,7 +128,7 @@ h1,h2{margin:0}
 #alphaPanel button{min-width:38px;min-height:36px;color:#ffe7c4;font-size:14px;border-radius:4px}
 #alphaPanel button:hover{background:#fff2d415}
 #alphaPanel button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;width:18px;height:18px}
-#alphaPanel #alphaStop{color:#f5ab80}
+#alphaPanel #alphaStop{color:#f5ab80;padding:0 8px;white-space:nowrap}
 #alphaSlot{flex:1;min-height:0;background:#171519}
 #alphaFrame{display:block;width:100%;height:100%;border:0}
 #alphaPanel footer{min-height:36px;justify-content:space-between;font-size:12px;line-height:1.2;color:#e9d7b9;border-top:1px solid #79624c}
@@ -146,13 +136,6 @@ h1,h2{margin:0}
 #alphaPanel footer label{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:34px;cursor:pointer}
 #alphaAuto{appearance:auto;accent-color:#df9b58;width:16px;height:16px;margin:0}
 #alphaHint{font-size:11px;color:#efbf86;text-align:center;padding:0 4px}
-#alphaRestore{bottom:max(20px,env(safe-area-inset-bottom));gap:10px;padding:0 13px;min-height:38px;border-radius:6px;font:italic 16px Georgia,serif}
-#alphaRestore i{color:#f6b574;transform:rotate(180deg);width:14px;height:14px}
-.driving #alphaRestore{left:max(18px,env(safe-area-inset-left));right:auto;bottom:max(22px,env(safe-area-inset-bottom))}
-@media(max-width:900px),(max-height:520px){
- .driving #alphaRestore{bottom:auto;top:max(62px,env(safe-area-inset-top));left:15px;min-height:31px;padding-inline:9px;font-size:14px}
- body[data-camera=driver] #alphaRestore{left:50%;transform:translateX(-50%);top:15px}
-}
 @media(max-height:500px){
  #alphaPanel{height:calc(100dvh - 20px)}
  #alphaPanel header,#alphaPanel footer{height:34px;min-height:34px}
@@ -173,7 +156,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
 #savedList{height:0;flex:1 1 0;min-height:62px}
 .entry{font-size:clamp(13px,.95vw,16px);gap:6px}
 .entry .pick em{font-size:clamp(12px,.91vw,15px)}
-.entry .remove{width:19px;font-size:12px}
 .writing{margin:5px 0 0;gap:7px}
 #notes{height:84px;font-size:15px}
 #notes::placeholder{font-size:15px}
@@ -188,7 +170,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  #notes{height:56px}
 }
 @container (max-width:850px){
- .switch{gap:4px;min-height:0;width:10%;height:11.3%;font-size:clamp(9px,1.32cqw,11px);letter-spacing:.06em;border-radius:3px}
  .knob-block>span{font-size:clamp(9px,1.22cqw,11px);letter-spacing:.14em}
  #home{font-size:clamp(11px,1.75cqw,15px);letter-spacing:.08em}
  #station{font-size:clamp(14px,2.23cqw,19px)}
@@ -210,7 +191,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  #pin{font-size:9px}
  #status{font-size:9px;gap:5px}
  #lamp{width:5px;height:5px}
- .switch{min-height:17px;width:12%;font-size:9px;gap:4px}
  .key{font-size:13px}
  .knob-block>span{font-size:8px;letter-spacing:.11em}
  #scale{margin-top:.25cqw}
@@ -237,11 +217,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
 @media(min-width:560px) and (max-width:980px) and (aspect-ratio > 6/5){
  #dashboard{width:52.6%;left:45.4%;aspect-ratio:3.72}
  .knob{aspect-ratio:3.72/4.18677}
- .switch{top:11.3%;width:12%;height:12.1%;font-size:9px}
- #power i{font-size:9px}
- #love span{display:none}
- #love i{font-size:10px}
- #love{width:8.4%}
  .address{line-height:1.1}
  #status{line-height:1.2}
 }
@@ -250,15 +225,12 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  
  #dashboard{height:clamp(188px,44vw,225px);aspect-ratio:auto;border-radius:13px;box-shadow:0 0 0 2px #1a130d,0 1px 0 3px #0d0a07,0 5px 9px 2px #050301ad;background:linear-gradient(148deg,#6f5943,#fff7e9 4%,#817565 10%,#f8f4e9 16%,#4f453b 40%,#d4c1a8 57%,#413828 69%,#fffbeb 79%,#918d83 91%,#fbedd5);padding:4px}
  .console{--cap:15.4cqw;inset:4px;border-radius:10px;background:linear-gradient(108deg,#0003,transparent 52%,#0002),repeating-linear-gradient(#ffffff07 0 1px,#1111 1.2px 2.5px),url(grain.svg),linear-gradient(113deg,#6d5c4e,#27221e 21%,#201d18 54%,#302f2d 88%);background-blend-mode:normal,overlay,overlay,normal;box-shadow:inset 0 0 0 1px #120e0a,inset 0 0 5px 2px #090705}
- .knob{top:38.5%;width:var(--cap);left:10.6%;background:var(--panel) 2.56% 50%/699% 233%;box-shadow:0 1px 1px #352514,1px 6px 6px #000b;isolation:isolate}
+ .knob{top:32%;width:var(--cap);left:10.6%;background:var(--panel) 2.56% 50%/699% 233%;box-shadow:0 1px 1px #352514,1px 6px 6px #000b;isolation:isolate}
  .knob b{inset:6.6%}
  #tune{left:89.4%;background-position:97.62% 50%}
- .knob-block>span,#tune+span{top:61%;left:10.6%;font-size:clamp(9px,2.3cqw,12px);letter-spacing:.1em}
+ .knob-block>span,#tune+span{top:56%;left:10.6%;font-size:clamp(9px,2.3cqw,12px);letter-spacing:.1em}
  #tune+span{left:89.4%}
  .glass{width:58.7%;left:20.65%;top:6%;height:57%;border-radius:5px;grid-template-rows:57% 43%;background:linear-gradient(138deg,#84634166,transparent 33%),radial-gradient(ellipse at 58% 100%,#301f0e,#110e09 40%,#070503 87%);box-shadow:0 -1px 0 1px #877965,0 1px 0 2px #dfd5bb,0 -2px 0 2px #efe4d1,0 2px 4px 3px #090705,inset 0 2px 3px 1px #000;padding:4px 2.3cqw 6px}
- .switch{top:11.6%;width:16.7%;font-size:clamp(9px,2.5cqw,11px);min-height:22px;gap:.38em;letter-spacing:.05em;height:13%;border-radius:4px}
- #power{left:10.6%}
- #love{left:89.4%}
  #scale{margin-top:3px}
  #needle:before{border-top-width:4px;border-inline-width:4px}
  .readout{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;min-height:0;gap:0 4px}
@@ -283,7 +255,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  .log-head h2{font-size:clamp(22px,6cqw,27px)}
  .log-page{padding-top:19px;padding-bottom:23px}
  #savedList{min-height:31px;height:auto;max-height:155px}
- .entry .remove{width:30px}
  .entry .pick em{font-size:14px}
  .writing{margin:5px 0 12px}
 
@@ -294,9 +265,8 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  #read{font-size:20px}
  #read #bandText{display:none}
  #station{font-size:13px}
- .switch{font-size:8.5px;gap:3px}
  .address{font-size:10px}
- .knob-block>span,#tune+span{font-size:8px;letter-spacing:.05em;top:59%}
+ .knob-block>span,#tune+span{font-size:8px;letter-spacing:.05em}
  #status{font-size:8.5px}
  .log-head h2{font-size:21px}
 }
@@ -305,8 +275,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  .interior{background-image:url(tunnel.webp);height:var(--height);width:100%;aspect-ratio:auto}
  #dashboard{width:86.45%;left:10.1%;height:clamp(150px,42.3vw,193px);top:calc(var(--height)*.493);aspect-ratio:auto}
  .console{--cap:min(15.4cqw,68px)}
- .switch{min-height:19px}
- .knob-block>span,#tune+span{top:61.5%}
  #savedList{min-height:62px;flex:0 0 auto}
  .log-head h2{font-size:clamp(19px,5.6vw,25px)}
  #notes{height:56px}
@@ -314,7 +282,6 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  .writing{margin-bottom:0}
  .entry{font-size:14px}
  #needle{top:-2px;bottom:-2px}
- #power i,#love i{width:13px;height:13px}
 }
 @media(max-width:436px){
  #home{font-size:9px}
@@ -325,12 +292,10 @@ main{position:relative;width:100%;min-height:100svh;display:block;isolation:isol
  .address{font-size:10px}
  #scale{margin-top:4px}
  #station:after{margin-left:.35em}
- .switch{font-size:8.5px;letter-spacing:.02em}
  .knob-block>span,#tune+span{font-size:8px;letter-spacing:.04em}
 }
 @media(max-width:374px){
- #love span,#bandText{display:none}
- #power,#love{width:14%}
+ #bandText{display:none}
  #read{font-size:19px}
  #station{font-size:12px}
  .key{font-size:12px}
@@ -378,7 +343,6 @@ body:not(.driving) main{
  .notebook{width:54%;left:32.9%;height:19.4%;top:73%}
  #fold img{transform:perspective(130vw) rotateX(12deg) rotateZ(5deg) skewX(7deg)}
  #fold[aria-expanded=false]::before{inset:28% -4% -1% -2%;transform:rotate(3deg);filter:blur(1.4vw)}
- body:not(.driving) #alphaRestore{bottom:max(12px,env(safe-area-inset-bottom))}
 }
 @media(max-width:559px) and (min-aspect-ratio:6/5){
  body:not(.driving) main{--height:max(472px,119svh);--rise:calc(var(--height) - max(378px,100svh));min-height:max(378px,100svh)}
@@ -389,7 +353,7 @@ body:not(.driving) main{
  body:not(.driving) #read{font-size:19px}
  body:not(.driving) #station{font-size:12px}
  body:not(.driving) #pin{padding:1px}
- body:not(.driving) .knob-block>span,body:not(.driving) #tune+span{font-size:8px;top:62%}
+ body:not(.driving) .knob-block>span,body:not(.driving) #tune+span{font-size:8px}
  body:not(.driving) .key{font-size:12px;padding-top:5px}
 }
 @media(min-width:560px) and (max-width:980px){
@@ -427,7 +391,6 @@ body:has(#journal[open]){overflow:hidden}
 #savedList{height:auto;min-height:31px;flex:0 0 31px}
 #book .entry{font-size:clamp(13px,1.65vw,17px)}
 #book .entry em{font-size:clamp(12px,1.5vw,16px)}
-#book .entry .remove{width:32px;font-size:14px}
 #book .writing{min-height:0;flex:1;margin:3px 0 0;gap:6px;background:repeating-linear-gradient(transparent 0 30px,#57677546 30px 31px)}
 #book #notes{flex:1;height:100%;font-size:16px;line-height:31px}
 #book .album{container-type:size;position:relative;min-width:0}
@@ -460,27 +423,13 @@ body:has(#journal[open]){overflow:hidden}
  @keyframes showPull{from{opacity:0;transform:translateY(10px)}}
 }
 
-/* One latching radio switch, separate from the key. */
-#power{min-width:68px;gap:.4em;letter-spacing:.04em;white-space:nowrap}
-#power span{display:inline}
-#power[aria-pressed=true]{color:#ffe8bf}
-#volume{--angle:-40deg}
-.powered #volume{--angle:45deg}
 .powered .glass{box-shadow:inset 0 0 20px #ee862a2e}
 #dashboard:not(.powered) :is(#scale,#number){filter:saturate(.5) brightness(.82)}
 #dashboard:not(.powered) #read{text-shadow:none}
-#alphaPanel #alphaStop{padding:0 8px;gap:5px;white-space:nowrap}
 #alphaPanel #alphaMinimize{min-width:42px}
 @media(prefers-reduced-motion:no-preference){
- #volume b{transition:transform .22s ease-out}
+ .knob{transition:filter .13s ease-out}
  #scale,#number{transition:filter .25s}
-}
-@container(max-width:555px){
- #power{min-width:53px;font-size:8px;gap:2px;letter-spacing:0}
-}
-@container(max-width:330px){
- #power{min-width:48px;font-size:8.5px}
- #power i{display:none}
 }
 @media(max-width:389px){
  #alphaPanel header{padding-left:9px}
@@ -586,9 +535,6 @@ body:has(#journal[open]){overflow:hidden}
  #station{font-size:10px}
  .address,#status,#pin{font-size:8px;line-height:1.05}
  #pin{padding:0}
- .switch{min-height:13px}
- #power{min-width:43px;font-size:7px}
- #power i{display:none}
  .key{padding-top:4px;font-size:11px}
  .entry{font-size:12px}
 }
