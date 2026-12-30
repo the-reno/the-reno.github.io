@@ -45,13 +45,23 @@
   const wide=matchMedia('(min-width:640px) and (aspect-ratio > 6/5)');
   const panoramic=matchMedia('(min-aspect-ratio:183/100) and (min-width:640px)');
   const rear=$('rearGlass'),wing=$('sideGlass'),right=$('rightGlass');
-  const gaze=new DriverGlances(),reflection=cabin.querySelector('.reflection'),knees=cabin.querySelector('.knees');
-  const optics=window.RonuMirror?new RonuMirror(reflection):null;
+  const gaze=new DriverGlances(),knees=cabin.querySelector('.knees');
+  const glass={rear,wing,right};
+  const preview=$('rightMirrorPreview').getContext('2d');
+  const mirrors=new MirrorControls(key=>{
+    if(active&&full)paintMirror(key);
+  });
+  function paintMirror(key){
+    scene.rear(glass[key],meter.route,speed,key,mirrors.angles[key]);
+    if(key==='right'&&mirrors.isOpen&&mirrors.active===key)preview.drawImage(right,0,0);
+  }
   const watch=window.RonuWatch?new RonuWatch(wheel):null;
   const lamps=cabin.querySelector('.lamps');
   cabin.querySelectorAll('[data-look]').forEach(button=>{
     button.onclick=()=>{
-      if(full&&wide.matches&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
+      const mirrorKey={mirror:'rear',left:'wing',right:'right'}[button.dataset.look];
+      if(mirrorKey&&full&&wide.matches)mirrors.open(mirrorKey,button);
+      else if(full&&wide.matches&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
     };
   });
   for(const event of ['pointermove','pointerdown','focusin']){
@@ -61,7 +71,7 @@
   let seating,cluster,driver,full=false,reflect=0;
   async function loadSeat(){
     if(!seating){
-      const assets=['v5-cabin.webp','v6-driver.webp','v6-eyes.webp','v5-legs.webp'];
+      const assets=['v5-cabin.webp','v6-driver.webp','v5-legs.webp'];
       seating=Promise.all(assets.map(src=>{
         const im=new Image();im.src=src;return im.decode().then(()=>im)
       })).then(()=>{
@@ -72,13 +82,13 @@
   }
   function positionSeat(){
     gaze.reset();
-    optics?.reset();
     full=view===0&&!!cluster;
     if(full&&wide.matches&&!driver&&window.VenceDriver){
       driver=new VenceDriver($('driver3d'));
       driver.mount();
     }
     body.classList.toggle('pov',full);
+    mirrors.setAvailable(full&&wide.matches);
     if(full&&notesButton.parentNode!==cabin)cabin.append(notesButton);
     if(!full&&notesButton.parentNode!==tools)tools.prepend(notesButton);
     reflect=0;
@@ -108,9 +118,9 @@
     if(wide.matches)cluster.paint(speed,meter.total,sound?.rpm||fallback,meter.seconds,dt,scene.lateralG,meter.trip);
     reflect-=dt;
     if(reflect<=0){
-      scene.rear(rear,meter.route,speed);
-      if(wide.matches)scene.rear(wing,meter.route,speed,true);
-      if(panoramic.matches)scene.rear(right,meter.route,speed,'right');
+      paintMirror('rear');
+      if(wide.matches)paintMirror('wing');
+      if(panoramic.matches||(mirrors.isOpen&&mirrors.active==='right'))paintMirror('right');
       reflect=1/24;
     }
   }
@@ -122,9 +132,8 @@
     if(reduced===reduceMotion.matches)return;
     reduced=reduceMotion.matches;
     gaze.reset();
-    optics?.reset();
     lean=pitch=shade=rightShade=0;
-    for(const el of [cabin,light,interior,shaft,mirror,reflection,knees,lamps])el.removeAttribute('style');
+    for(const el of [cabin,light,interior,shaft,mirror,knees,lamps])el.removeAttribute('style');
     dash.style.removeProperty('--shade');
     dash.style.removeProperty('--radio-glow');
   }
@@ -163,8 +172,6 @@
     cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+rise.toFixed(3)+'vmin,0) rotate('+(roll+gx*.34).toFixed(3)+'deg) scale('+zoom+')'+perspective;
     if(full){
       shaft.style.translate=(-look*.16-gx*.52).toFixed(3)+'vw '+(pitch*.15-gy*.59+breath*.45).toFixed(3)+'vmin';
-      if(optics)optics.update({dt,look,x:gx,y:gy,lids:gaze.lids,heave:scene.heave,shade,sun:scene.sun});
-      else reflection.style.setProperty('--blink',gaze.lids.toFixed(2));
       knees.style.setProperty('--pedal',(-pitch*.75+scene.heave*.10).toFixed(3)+'vmin');
       lamps.style.opacity=(.30+shade*.63).toFixed(2);
       dash.style.setProperty('--radio-glow',(.34+rightShade*.59).toFixed(2));
@@ -179,7 +186,7 @@
   function draw(dt=0,accel=0){
     syncMotion();
     if(full&&!reduced&&dt){
-      const busy=official.expanded()||journal.open;
+      const busy=mirrors.isOpen||official.expanded()||journal.open;
       gaze.step(dt,scene,busy,wide.matches);
     }
     scene.draw(meter.route,views[view],speed,full&&wide.matches ? .375 : undefined,gaze.x,gaze.y,full&&panoramic.matches);
@@ -307,7 +314,7 @@
   });
   addEventListener('pageshow',()=>{away=false;syncRun()});
   document.addEventListener('keydown',e=>{
-    if(journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.defaultPrevented||mirrors.isOpen||e.target.closest('#mirrorTools')||journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
     syncMotion();
     if(e.key==='Escape'){if(running)pauseButton.click();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;

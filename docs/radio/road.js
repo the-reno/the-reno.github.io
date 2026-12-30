@@ -13,6 +13,51 @@ window.MountainRoad=(()=>{
   const offset=s=>1.78+.048*sin(s/37)+.016*sin(s/13+.7);
   const track=s=>lateral(s)+offset(s);
   const curvature=s=>(track(s+1)-2*track(s)+track(s-1))/(1+derivative(track,s)**2)**1.5;
+  // Metres in the Blender cabin: +x to the passenger, +y forward, +z up.
+  // Each glass has its own mount and a neutral rearward sight line from the driver's eye.
+  const mirrors={
+    rear:{mount:[.324,.79,1.464],aim:[-.015,-1,-.026],focal:2.70},
+    wing:{mount:[-.599,.85,1.223],aim:[-.194,-1,-.035],focal:4.75},
+    right:{mount:[1.24,.85,1.223],aim:[.194,-1,-.035],focal:4.75}
+  };
+  const normalized=a=>{const d=Math.hypot(...a);return a.map(n=>n/d)};
+  const dot=(a,b)=>a.reduce((sum,n,i)=>sum+n*b[i],0);
+  for(const mirror of Object.values(mirrors)){
+    const incoming=normalized(mirror.mount.map((n,i)=>n-(i===2?1.34:0)));
+    const aim=normalized(mirror.aim);
+    mirror.normal=normalized(aim.map((n,i)=>n-incoming[i]));
+  }
+  function reflectedView(spec,angles,headX,headY){
+    const yaw=(angles?.horizontal||0)*Math.PI/180;
+    const pitch=-(angles?.vertical||0)*Math.PI/180;
+    const [nx,ny,nz]=spec.normal;
+    const py=ny*cos(pitch)-nz*sin(pitch);
+    const normal=[nx*cos(yaw)-py*sin(yaw),nx*sin(yaw)+py*cos(yaw),ny*sin(pitch)+nz*cos(pitch)];
+    const eye=[headX*.008,0,1.34+headY*.005];
+    const ray=spec.mount.map((n,i)=>n-eye[i]);
+    const twice=2*dot(ray,normal);
+    const origin=eye.map((n,i)=>n+twice*normal[i]);
+    const sight=ray.map((n,i)=>n-twice*normal[i]);
+    return {origin,x:sight[0]/-sight[1],z:sight[2]/-sight[1]};
+  }
+  function rearWindow(ctx,W,H,f,optics){
+    // The raked quarter pillars, roof lining and parcel shelf move within the
+    // reflection as the glass tilts. The chrome housing stays fixed.
+    const [eyeX,eyeY,eyeZ]=optics.origin;
+    ctx.beginPath();ctx.rect(0,0,W,H);
+    for(let i=0;i<=48;i++){
+      const a=2*Math.PI*i/48,dx=cos(a),dz=sin(a);
+      const u=Math.sign(dx)*abs(dx)**.52,v=Math.sign(dz)*abs(dz)**.54;
+      const depth=eyeY+1.83-.39*v;
+      const x=W*.5+f*((.33+.578*u-eyeX)/depth-optics.x);
+      const y=H*.5-f*((1.345+.146*v-eyeZ)/depth-optics.z);
+      if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    const lining=ctx.createLinearGradient(0,0,0,H);
+    lining.addColorStop(0,'#302b25');lining.addColorStop(.55,'#211f1a');lining.addColorStop(1,'#4a3d30');
+    ctx.fillStyle=lining;ctx.fill('evenodd');
+  }
   const wheelbase=2.62,steeringRatio=19;
   // Road wavelengths (metres), amplitude (mm) and phase. Solve the response
   // of a damped suspension to each ripple at the current speed. Sampling by
@@ -246,11 +291,11 @@ window.MountainRoad=(()=>{
       this.yaw=yaw;this.pitch=pitch;this.panoramic=panoramic;
       this.render(this.ctx,metres,view,kmh,driverX);
     }
-    rear(canvas,metres,kmh,side=false){
+    rear(canvas,metres,kmh,view,angles){
       if(!canvas?.width||!canvas.height)return;
-      this.render(canvas.getContext('2d',{alpha:false}),metres,side==='right'?'right':side?'wing':'rear',kmh);
+      this.render(canvas.getContext('2d',{alpha:false}),metres,view,kmh,undefined,angles);
     }
-    render(ctx,metres,view,kmh,driverX){
+    render(ctx,metres,view,kmh,driverX,angles){
       const W=ctx.canvas.width,H=ctx.canvas.height;
       const inside=view==='driver',chase=view==='chase';
       const right=view==='right',wing=view==='wing'||right,mirror=wing||view==='rear';
@@ -268,7 +313,8 @@ window.MountainRoad=(()=>{
       }
       // The follow camera moves further back in portrait to keep the car in frame.
       const gap=chase?max(6.2,4.2*H/W,2.54*.74*W/(H*(H<550?.402:.48))):0;
-      const s=metres-gap, x0=lateral(s), y0=height(s);
+      const optics=mirror?reflectedView(mirrors[view],angles,this.yaw,this.pitch):null;
+      const s=metres-gap+(optics?optics.origin[1]:0), x0=lateral(s), y0=height(s);
       let heading=direction*derivative(track,mirror?s:s+8);
       const seated=inside&&driverX!=null;
       if(seated){
@@ -281,16 +327,16 @@ window.MountainRoad=(()=>{
       }else if(!mirror)this.look=0;
       const grade=direction*derivative(height,mirror?s:s+7);
       const bounce=still?0:mirror?suspension(metres,v)*.011:this.heave*(chase?.005:.021);
-      const eye=(wing?1.08:mirror?1.43:chase?2.54:inside?(seated?1.26:1.39):.72)+bounce;
+      const eye=(optics?optics.origin[2]:chase?2.54:inside?(seated?1.26:1.39):.72)+bounce;
       // A wider camera exposes more of both side windows, below the hood.
       const lensH=seated ? H*(this.panoramic ? .6 : .8) : H;
-      const f=mirror?W*(wing?1.06:.83):inside?min(lensH*1.96,max(W*.68,lensH*.868)):max(W*(chase?.74:.79),H*.88);
-      const glance=seated?-this.pitch*(this.pitch>0?.092:.055):mirror?this.pitch*.034:0;
-      const horizon=lensH*glance+lensH*(mirror?.445:inside?(seated?.449:.535):chase?.405:.454)+f*(grade*.42+bounce*.07);
+      const f=mirror?W*mirrors[view].focal:inside?min(lensH*1.96,max(W*.68,lensH*.868)):max(W*(chase?.74:.79),H*.88);
+      const glance=seated?-this.pitch*(this.pitch>0?.092:.055):0;
+      const horizon=lensH*glance+lensH*(mirror?.5:inside?(seated?.449:.535):chase?.405:.454)+f*(grade*.42+bounce*.07+(optics?.z||0));
       // The V5 camera sees the passenger side too. A shallow bend brings
       // the lane towards the middle of the windscreen, above the console.
-      const centre=W*((right?.19:wing?.81:seated?driverX+.125:inside&&W/H>1.32?.432:.5)+(mirror?this.look*.018+this.yaw*.044:0));
-      const lane=offset(s)-(right?-1.04:wing?1.04:inside?.34:0)+(seated ? .035 : mirror ? -.024 : 0)*(this.look+this.yaw*.84);
+      const centre=W*(seated?driverX+.125:inside&&W/H>1.32?.432:.5)-(optics?f*optics.x:0);
+      const lane=offset(s)+(optics?optics.origin[0]-.34:inside?-.34:0)+(seated?.035:0)*(this.look+this.yaw*.84);
       const project=d=>{
         const scale=f/d,at=s+direction*d;
         const x=centre+scale*(lateral(at)-x0-lane-heading*d);
@@ -300,15 +346,15 @@ window.MountainRoad=(()=>{
       // The panorama is the packed Blender plate. The mirrors see the
       // opposite, cooler ridge and never show a second sun.
       const plate=mirror?this.sky:this.sunset;
-      const skyH=mirror?max(horizon/.842,W*.64):max(horizon/.64,W*.449,lensH*.94);
+      const skyH=mirror?max(horizon/.58,(H-horizon)/.32,W*.64):max(horizon/.64,W*.449,lensH*.94);
       const skyW=skyH*plate.width/plate.height;
-      const skyX=mirror?max(W-skyW,min(-skyW*.345,W*.5-skyW*.678-heading*W*.24)):
+      const skyX=mirror?max(W-skyW,min(0,W*.5-skyW*.678-heading*W*.24-f*optics.x)):
         max(W-skyW,min(0,W*.574-skyW*.576-heading*min(f*.41,W*.21)));
-      const skyY=mirror?horizon-skyH*.65-H*.23:horizon-skyH*.472-lensH*.183;
+      const skyY=mirror?min(0,max(H-skyH,horizon-skyH*.65-H*.08)):horizon-skyH*.472-lensH*.183;
       const sunX=skyX+skyW*.576,sunY=skyY+skyH*.472;
       if(!mirror)this.sun=clamp01(sunX/W);
       ctx.drawImage(plate,skyX,skyY,skyW,skyH);
-      const terrain=mirror?195:420,range=mirror?145:330;
+      const terrain=mirror?300:420,range=mirror?220:330;
       const start=project(terrain);
       // Distant earth and shoulder. Use perspective-correct strips over the
       // curved road profile. Grade changes naturally hide the far side of a crest.
@@ -534,22 +580,26 @@ window.MountainRoad=(()=>{
           // quarter panel on its inside edge, below the chrome window trim.
           ctx.save();
           if(right){ctx.translate(W,0);ctx.scale(-1,1)}
+          const shift=(right?-1:1)*f*(mirrors[view].aim[0]-optics.x);
+          const lift=f*(optics.z-mirrors[view].aim[2]);
+          ctx.translate(shift,lift);
+          const outer=W+max(0,-shift),bottom=H+max(0,-lift);
           const trim=ctx.createLinearGradient(0,H*.52,0,H);
           trim.addColorStop(0,'#69251c');trim.addColorStop(.24,'#ac3725');
           trim.addColorStop(.42,'#772116');trim.addColorStop(1,'#260e0c');
           const y=H*.545;
           ctx.beginPath();ctx.moveTo(W*.894,y);
           ctx.quadraticCurveTo(W*.883,H*.63,W*.923,H);
-          ctx.lineTo(W,H);ctx.lineTo(W,H*.54);ctx.closePath();
+          ctx.lineTo(W*.94,bottom);ctx.lineTo(outer,bottom);ctx.lineTo(outer,H*.54);ctx.closePath();
           ctx.fillStyle=trim;ctx.fill();
           // Retain the reflected sky, dimmed by the rear quarter glass.
-          path('#17212ace',[W*.907,y,W,H*.07,W,H*.7,W*.895,H*.57],true);
+          path('#17212ace',[W*.907,y,outer,H*.07,outer,H*.7,W*.895,H*.57],true);
           path('#211916',[W*.893,y,W*.9,H*.516,W,H*.07],false,max(1.8,W*.02));
           path('#cbbd9c',[W*.895,y,W*.898,H*.515,W,H*.05],false,max(.8,W*.006));
           path('#e7c197',[W*.894,H*.566,W*.926,H*.61,W,H*.707],false,max(.9,W*.008));
           path('#ec795a',[W*.902,H*.60,W,H*.757],false,max(.55,W*.004));
           ctx.restore();
-        }
+        }else rearWindow(ctx,W,H,f,optics);
         return;
       }
       // The follow camera is locked to the rear axle. Body height and roll

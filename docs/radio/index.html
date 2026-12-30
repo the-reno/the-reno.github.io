@@ -16,19 +16,19 @@
 <link rel="preload" href="v5-cabin.webp" as="image">
 <link rel="preload" href="v6-driver.webp" as="image">
 <link rel="stylesheet" href="radio.css?v=105">
-<link rel="stylesheet" href="drive.css?v=107">
-<link rel="stylesheet" href="mirror.css?v=107">
+<link rel="stylesheet" href="drive.css?v=108">
+<link rel="stylesheet" href="mirror.css?v=108">
 <script defer src="alpha.js?v=105"></script>
 <script defer src="radio.js?v=105"></script>
 <script defer src="drive-audio.js?v=107"></script>
-<script defer src="road.js?v=106"></script>
+<script defer src="road.js?v=108"></script>
 <script defer src="instruments.js?v=106"></script>
 <script defer src="mileage.js?v=105"></script>
 <script defer src="glances.js?v=107"></script>
 <script defer src="v5-driver.js?v=107"></script>
-<script defer src="ronu-mirror.js?v=107"></script>
+<script defer src="mirror-controls.js?v=108"></script>
 <script defer src="interior.js?v=107"></script>
-<script defer src="drive.js?v=107"></script>
+<script defer src="drive.js?v=108"></script>
 </head>
 <body>
 <main>
@@ -38,7 +38,7 @@
  <div class="windscreen" aria-hidden="true"></div>
  <div class="cabin">
  <div class="rear-view" aria-hidden="true">
-  <div class="rear-field"><canvas id="rearGlass" width="480" height="96"></canvas><div class="reflection"></div></div>
+  <div class="rear-field"><canvas id="rearGlass" width="480" height="96"></canvas></div>
  </div>
  <div class="interior" aria-hidden="true">
   <div class="seat-trim">
@@ -70,8 +70,9 @@
   </div><div class="rim"></div>
   <div class="sunlight"></div>
  </div>
- <button class="look-at" data-look="mirror" aria-label="Look in the rearview mirror" title="Ronu Vence · Look in the rearview mirror (→)"></button>
- <button class="look-at" data-look="left" aria-label="Look in the side mirror" title="Look in the side mirror (←)"></button>
+ <button class="look-at" data-look="mirror" aria-label="Adjust the interior mirror" title="Adjust the interior mirror"></button>
+ <button class="look-at" data-look="left" aria-label="Adjust the left mirror" title="Adjust the left mirror"></button>
+ <button class="look-at" data-look="right" aria-label="Adjust the right mirror" title="Adjust the right mirror"></button>
  <button class="look-at" data-look="dials" aria-label="Look down at the gauges" title="Look down at the gauges (D)"></button>
  <div id="parkMeter" role="group" aria-label="Odometer" title="Total distance driven in this browser">
   <span id="parkMileage">00000</span><span id="tenths">0</span>
@@ -146,6 +147,20 @@
  <button id="retryRoad" hidden>Retry drive</button>
  <div id="driveTools" hidden role="group" aria-label="Drive controls">
   <button id="driveNotes" title="Open driver’s notebook" aria-label="Open driver’s notebook" aria-haspopup="dialog" aria-controls="journal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/></svg>Notes</button>
+  <div id="mirrorTools">
+   <button type="button" id="mirrorAdjust" aria-expanded="false" aria-controls="mirrorPanel">Mirrors</button>
+   <button type="button" id="screenToggle" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+  </div>
+  <section id="mirrorPanel" aria-labelledby="mirrorTitle" hidden>
+   <header><strong id="mirrorTitle">Mirrors</strong><button type="button" id="mirrorClose" aria-label="Close mirror controls">×</button></header>
+   <label class="mirror-select"><select id="mirrorSelect" aria-label="Mirror"><option value="rear">Interior</option><option value="wing">Left</option><option value="right">Right</option></select></label>
+   <canvas id="rightMirrorPreview" width="248" height="120" aria-label="Right mirror from the driver’s seat"></canvas>
+   <label for="mirrorHorizontal">Horizontal <output for="mirrorHorizontal" id="horizontalValue">0°</output></label>
+   <input id="mirrorHorizontal" type="range" min="-7" max="7" step="0.25" value="0">
+   <label for="mirrorVertical">Vertical <output for="mirrorVertical" id="verticalValue">0°</output></label>
+   <input id="mirrorVertical" type="range" min="-4" max="4" step="0.25" value="0">
+   <button type="button" id="mirrorReset">Reset this mirror</button>
+  </section>
   <button id="gazeToggle" title="Automatic glances (G)" aria-label="Automatic glances" aria-pressed="true">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/><path d="M4 3l16 18"/></svg>
   </button>

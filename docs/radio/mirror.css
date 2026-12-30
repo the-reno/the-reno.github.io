@@ -1,21 +1,45 @@
-/* The bevel belongs to the cabin pass. Only the inside of its glass moves. */
-/* Let the live road meet the diagonal edge of Ronu’s temple. */
-body.pov #rearGlass{
- mask-image:linear-gradient(104deg,transparent 19%,#000 27%)
-}
-body.pov .reflection{
- background-image:url(v6-eyes.webp);
- mask-image:linear-gradient(104deg,#000 87%,transparent 93%)
-}
-body.pov .reflection.optics:before,
-body.pov .reflection.optics:after{content:none}
-body.pov .reflection.optics canvas{
- position:absolute;inset:65.882353% auto auto 31.25%;
- width:58.333333%;height:28.235294%;pointer-events:none
-}
 body.pov .rear-field:after{
  content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(116deg,#a0bdd210,transparent 25%,transparent 45%,#ffd09c12 50%,transparent 62%),
-            linear-gradient(#110e0d40,transparent 17%,transparent 87%,#100b0a45);
- box-shadow:inset 0 .09em .3em #140e0a6b
+ background:linear-gradient(116deg,#a0bdd20b,transparent 30%,#ffd09c0a 62%,transparent);
+ box-shadow:inset 0 1px 3px #19120b80
+}
+#driveTools #mirrorTools{left:var(--side);top:max(12px,env(safe-area-inset-top));padding:2px;gap:1px}
+body:not(.pov) #mirrorTools{left:auto;right:var(--side);top:60px}
+#driveTools #mirrorAdjust{padding:0 10px;font:inherit}
+#mirrorAdjust[aria-expanded=true],#screenToggle[aria-pressed=true]{color:#ffd999;background:#60432e}
+#driveTools #screenToggle{display:grid;place-items:center}
+#driveTools #mirrorPanel{
+ top:max(60px,calc(env(safe-area-inset-top) + 56px));left:var(--side);width:min(250px,90vw);
+ display:grid;gap:7px;padding:10px 14px 12px;color:#f8eddd;
+ background:linear-gradient(135deg,#32281ff7,#191612f7);box-shadow:0 6px 20px #160c0655
+}
+#mirrorPanel header,#mirrorPanel label:not(.mirror-select){display:flex;align-items:center;justify-content:space-between}
+#mirrorPanel header strong{font-size:15px}
+#driveTools #mirrorClose{font-size:22px;line-height:1;min-height:30px}
+#mirrorSelect{width:100%;padding:6px 8px;border:1px solid #907356;border-radius:5px;background:#29221b;color:inherit;font:inherit}
+#rightMirrorPreview{display:none;width:100%;max-height:13vh;object-fit:contain;pointer-events:none}
+body[data-adjust-mirror=right] #rightMirrorPreview{display:block}
+#mirrorPanel label{font-size:13px}
+#mirrorPanel output{color:#eac398;font-variant-numeric:tabular-nums}
+#mirrorPanel input{width:100%;height:22px;margin:0;accent-color:#edbd82}
+#driveTools #mirrorReset{justify-self:start;min-height:27px;padding:3px 0;color:#e9c89e;font-size:12px}
+#driveTools #mirrorTools [hidden],#driveTools #mirrorPanel[hidden]{display:none}
+@media(min-width:640px) and (aspect-ratio > 6/5){
+ body.pov .look-at:is([data-look=mirror],[data-look=left]){
+  display:block;position:absolute;min-height:32px;min-width:32px;cursor:pointer;background:transparent
+ }
+ body[data-adjust-mirror=rear] .rear-view,body[data-adjust-mirror=wing] .wing-field,
+ body[data-adjust-mirror=right] #rightGlass{outline:1px solid #ffe1a78c}
+}
+body.pov .look-at[data-look=right]{display:none}
+@media(min-width:640px) and (min-aspect-ratio:183/100){
+ body.pov .look-at[data-look=right]{position:absolute;display:block;left:108%;top:45.4%;width:16.5%;height:10.8%;background:transparent;cursor:pointer}
+}
+@media(hover:hover) and (pointer:fine){
+ body.pov:not(.parked) #driveTools.idle #mirrorTools:not(:hover,:focus-within){opacity:.35}
+}
+
+@media(min-width:640px) and (aspect-ratio > 6/5){
+ body.pov .look-at[data-look=mirror]{left:63%;top:calc(6.2% - var(--extra));width:20.5%;height:10%}
+ body.pov .look-at[data-look=left]{left:2%;top:41%;width:10%;height:13%}
 }
