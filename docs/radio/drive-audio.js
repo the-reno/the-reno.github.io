@@ -63,11 +63,50 @@
     return {rate:source.playbackRate, detune:source.detune, gain:level.gain, cutoff:lp.frequency};
   }
 
+  // Short physical contacts to the right of the driver's seat. Generate each
+  // only on contact, with a fresh grain pattern and a little mechanical play.
+  const lengths={dial:.062,key:.094,shift:.145,book:.188};
+  function contact(ctx,kind){
+    const rate=24000, frames=Math.ceil(rate*lengths[kind]);
+    const buffer=ctx.createBuffer(2,frames,rate);
+    const left=buffer.getChannelData(0),right=buffer.getChannelData(1);
+    const ring=(t,hz,loss)=>t<=0 ? 0 : Math.sin(2*Math.PI*hz*t)*Math.exp(-loss*t);
+    const swell=t=>t>0&&t<1 ? Math.sin(Math.PI*t)**2 : 0;
+    const second=.019+Math.random()*.009,force=.87+Math.random()*.13;
+    let rough=0,slow=0;
+    for(let i=0;i<frames;i++){
+      const t=i/rate;
+      rough+=.59*(Math.random()*2-1-rough);
+      slow+=.12*(rough-slow);
+      const grain=rough-slow;
+      let s;
+      if(kind==='book'){
+        // A page lifting, sliding along the spiral, then settling on the cover.
+        const fold=.056+second;
+        const edge=.7*swell(t/.109)+swell((t-fold)/.101);
+        const flutter=.54+.46*Math.sin(t*(242-730*t))**4;
+        s=.097*edge*flutter*grain+.034*ring(t-fold-.031,144,56);
+      }else if(kind==='shift'){
+        // The linkage takes up slack as the engine unloads.
+        s=.095*ring(t,87,33)+.036*ring(t,208,59)+.13*slow*Math.exp(-87*t);
+      }else{
+        // The preset has a longer return spring than the knob detent.
+        const key=kind==='key',returnTime=key ? second : second*.38;
+        s=.081*ring(t,key?462:854,173)+.043*ring(t,1991,287)
+          +.13*grain*Math.exp(-330*t)+.047*ring(t-returnTime,key?329:620,115);
+      }
+      right[i]=s*force*Math.min(1,i/6,(frames-i-1)/80);
+      if(i>=4)left[i]=.86*right[i-4];
+    }
+    return buffer;
+  }
+
   window.DriveSound=class DriveSound {
     constructor(){
       this.volume=.5;
       this.ctx=null;
       this.running=false;
+      this.contacts=new Set();
     }
     async start(radioPlaying=this.duck){
       clearTimeout(this.timer);
@@ -87,6 +126,7 @@
         this.running=true;
         this.last=null;
         this.shift=-1;
+        this.lastTouch=-1;
         this.load=0;
         this.setVolume(this.volume);
         this.update(0,'driver',this.duck);
@@ -100,10 +140,32 @@
     }
     setVolume(value){
       this.volume=clamp(value);
+      if(!this.volume)this.stopContacts();
       if(this.running) this.master.gain.setTargetAtTime(this.volume*(this.duck ? .53 : 1),this.ctx.currentTime,.04);
+    }
+    touch(kind){
+      const ctx=this.ctx;
+      if(!this.running||!this.volume||this.camera!=='driver'||ctx?.state!=='running')return;
+      if(!Object.hasOwn(lengths,kind)||ctx.currentTime-this.lastTouch<.055)return;
+      this.lastTouch=ctx.currentTime;
+      const source=ctx.createBufferSource();
+      source.buffer=contact(ctx,kind);
+      source.playbackRate.value=.96+.08*Math.random();
+      source.connect(this.master);
+      source.onended=()=>{this.contacts.delete(source);source.disconnect()};
+      this.contacts.add(source);
+      source.start();
+    }
+    stopContacts(){
+      for(const source of this.contacts)source.stop();
+      this.contacts.clear();
     }
     update(kmh,camera,radioPlaying){
       if(!this.running) return;
+      if(camera!==this.camera){
+        this.camera=camera;
+        this.stopContacts();
+      }
       const now=this.ctx.currentTime;
       const first=this.last===null, dt=now-this.last;
       if(!first&&dt<.03) return;
@@ -117,7 +179,10 @@
       const gear=this.gear;
       while(this.gear<3&&v>=up[this.gear]) this.gear++;
       while(this.gear>0&&v<down[this.gear]) this.gear--;
-      if(!first&&gear!==this.gear) this.shift=now;
+      if(!first&&gear!==this.gear){
+        this.shift=now;
+        if(dt<.5&&Math.abs(gear-this.gear)===1)this.touch('shift');
+      }
       this.last=now;
       this.speed=v;
       const lift=Math.max(0,1-(now-this.shift)/.26);
@@ -144,6 +209,7 @@
     pause(){
       if(!this.running) return;
       this.running=false;
+      this.stopContacts();
       const ctx=this.ctx;
       this.master.gain.setTargetAtTime(0,ctx.currentTime,.022);
       this.timer=setTimeout(()=>ctx.suspend().catch(()=>{}),175);
@@ -153,6 +219,7 @@
       if(!ctx) return;
       clearTimeout(this.timer);
       this.running=false;
+      this.stopContacts();
       if(this.master) this.master.gain.setTargetAtTime(0,ctx.currentTime,.018);
       setTimeout(()=>ctx.close().catch(()=>{}),140);
       this.ctx=this.master=this.engine=this.wind=this.road=null;

@@ -121,15 +121,16 @@ def mesh(file, graph, part):
     file.write(bytes(-file.tell() % 4))
 
 
-if "--mesh-only" not in sys.argv:
-    with TemporaryDirectory() as folder:
-        render_passes(Path(folder))
+if __name__ == "__main__":
+    if "--mesh-only" not in sys.argv:
+        with TemporaryDirectory() as folder:
+            render_passes(Path(folder))
 
-deps = bpy.context.evaluated_depsgraph_get()
-projection = cam.calc_matrix_camera(deps, x=1920, y=1080) @ cam.matrix_world.inverted()
-with (out / "v5-driver.bin").open("wb") as stream:
-    # Column-major camera matrix, pivot, axis, then two aligned indexed meshes.
-    stream.write(struct.pack("<16f", *(n for row in projection.transposed() for n in row)))
-    stream.write(struct.pack("<6f", *wheel.matrix_world.translation, *wheel.matrix_world.col[1].xyz.normalized()))
-    for part in ("wheel", "arms"):
-        mesh(stream, deps, part)
+    deps = bpy.context.evaluated_depsgraph_get()
+    projection = cam.calc_matrix_camera(deps, x=1920, y=1080) @ cam.matrix_world.inverted()
+    with (out / "v5-driver.bin").open("wb") as stream:
+        # Column-major camera matrix, pivot, axis, then two aligned indexed meshes.
+        stream.write(struct.pack("<16f", *(n for row in projection.transposed() for n in row)))
+        stream.write(struct.pack("<6f", *wheel.matrix_world.translation, *wheel.matrix_world.col[1].xyz.normalized()))
+        for part in ("wheel", "arms"):
+            mesh(stream, deps, part)

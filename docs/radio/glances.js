@@ -43,14 +43,15 @@ window.DriverGlances=class DriverGlances {
     this.depth=this.amount;
     this.turn=0;
   }
-  step(dt,scene,busy){
+  step(dt,scene,busy,head=true){
     const ease=n=>n*n*n*(10+n*(-15+6*n));
     this.quiet=Math.max(0,this.quiet-dt);
     this.blink-=dt;
-    // A brief two-frame exposure change localized to the eyelids in the glass.
+    // The upper lid descends faster than it opens.
     if(this.blink<0)this.blink=3.1+Math.random()*4.8;
     const lids=Math.min(1,this.blink/.068,(.165-this.blink)/.045);
-    this.lids=Math.max(0,lids);
+    this.lids=ease(Math.max(0,lids));
+    if(!head)return;
     busy=busy||this.quiet>0;
     if(busy&&!this.manual)this.release();
     if(this.target==='forward'){

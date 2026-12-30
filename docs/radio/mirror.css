@@ -1,0 +1,21 @@
+/* The bevel belongs to the cabin pass. Only the inside of its glass moves. */
+/* Let the live road meet the diagonal edge of Ronu’s temple. */
+body.pov #rearGlass{
+ mask-image:linear-gradient(104deg,transparent 19%,#000 27%)
+}
+body.pov .reflection{
+ background-image:url(v6-eyes.webp);
+ mask-image:linear-gradient(104deg,#000 87%,transparent 93%)
+}
+body.pov .reflection.optics:before,
+body.pov .reflection.optics:after{content:none}
+body.pov .reflection.optics canvas{
+ position:absolute;inset:65.882353% auto auto 31.25%;
+ width:58.333333%;height:28.235294%;pointer-events:none
+}
+body.pov .rear-field:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(116deg,#a0bdd210,transparent 25%,transparent 45%,#ffd09c12 50%,transparent 62%),
+            linear-gradient(#110e0d40,transparent 17%,transparent 87%,#100b0a45);
+ box-shadow:inset 0 .09em .3em #140e0a6b
+}

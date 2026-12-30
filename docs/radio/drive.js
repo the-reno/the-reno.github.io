@@ -46,6 +46,9 @@
   const panoramic=matchMedia('(min-aspect-ratio:183/100) and (min-width:640px)');
   const rear=$('rearGlass'),wing=$('sideGlass'),right=$('rightGlass');
   const gaze=new DriverGlances(),reflection=cabin.querySelector('.reflection'),knees=cabin.querySelector('.knees');
+  const optics=window.RonuMirror?new RonuMirror(reflection):null;
+  const watch=window.RonuWatch?new RonuWatch(wheel):null;
+  const lamps=cabin.querySelector('.lamps');
   cabin.querySelectorAll('[data-look]').forEach(button=>{
     button.onclick=()=>{
       if(full&&wide.matches&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
@@ -58,7 +61,7 @@
   let seating,cluster,driver,full=false,reflect=0;
   async function loadSeat(){
     if(!seating){
-      const assets=['v5-cabin.webp','v5-driver.webp','v5-eyes.webp','v5-legs.webp'];
+      const assets=['v5-cabin.webp','v6-driver.webp','v6-eyes.webp','v5-legs.webp'];
       seating=Promise.all(assets.map(src=>{
         const im=new Image();im.src=src;return im.decode().then(()=>im)
       })).then(()=>{
@@ -69,6 +72,7 @@
   }
   function positionSeat(){
     gaze.reset();
+    optics?.reset();
     full=view===0&&!!cluster;
     if(full&&wide.matches&&!driver&&window.VenceDriver){
       driver=new VenceDriver($('driver3d'));
@@ -111,18 +115,31 @@
     }
   }
   let steer=0,lean=0,pitch=0,shade=0,rightShade=0;
-  function resetMotion(){
+  let reduced=reduceMotion.matches;
+  function syncMotion(){
+    // A media query can already match inside a frame before its change
+    // event arrives. Settle the camera immediately, retaining steering.
+    if(reduced===reduceMotion.matches)return;
+    reduced=reduceMotion.matches;
     gaze.reset();
-    steer=lean=pitch=shade=rightShade=0;
-    for(const el of [cabin,light,wheel,interior,shaft,mirror,reflection,knees])el.removeAttribute('style');
+    optics?.reset();
+    lean=pitch=shade=rightShade=0;
+    for(const el of [cabin,light,interior,shaft,mirror,reflection,knees,lamps])el.removeAttribute('style');
     dash.style.removeProperty('--shade');
+    dash.style.removeProperty('--radio-glow');
   }
   function followRoad(dt,accel){
     speedDial.style.setProperty('--pointer',speedAngle(speed)+'deg');
     const follow=(a,b,k)=>a+(b-a)*(-Math.expm1(-dt*k));
     steer=follow(steer,scene.steer*Math.min(1,speed/10),9);
     if(!view)wheel.style.transform='rotate('+steer.toFixed(2)+'deg)';
-    if(full&&wide.matches)driver?.draw(steer);
+    if(full){
+      watch?.update(meter.seconds,steer,shade,scene.sun,reduceMotion.matches);
+      if(wide.matches){
+        const sun=reduceMotion.matches ? .5 : Math.round(scene.sun*128)/128;
+        driver?.draw(steer,watch,sun,Math.round(shade*32)/32);
+      }
+    }
     if(reduceMotion.matches)return;
     lean=follow(lean,scene.lateralG,5.3);
     pitch=follow(pitch,accel/3.6,4.6);
@@ -136,27 +153,34 @@
     // The nearer steering shaft moves a little further than the dash as
     // the driver's head leans. Stay inside the bleed even in tight bends.
     const side=full?(-look*.43+lean*.22-gx*1.25):lean*.55;
-    const rise=lift-(gy>0?2.38:1.55)*gy;
+    // Quiet breathing while looking ahead. A longer release than inhale,
+    // never moving the camera more than one part per thousand of the frame.
+    const phase=meter.seconds*1.36+.22*Math.sin(meter.seconds*.42);
+    const breath=full&&wide.matches ? .075*(Math.sin(phase)+.20*Math.sin(phase*2)) : 0;
+    const rise=lift-(gy>0?2.38:1.55)*gy+breath;
     const zoom=full?(1.017+Math.abs(gx)*.035+Math.max(gy,0)*.062+Math.abs(lean)*.009).toFixed(4):'1.014';
     const perspective=gx?' perspective(140vw) rotateY('+(-gx*2.1).toFixed(3)+'deg)':'';
     cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+rise.toFixed(3)+'vmin,0) rotate('+(roll+gx*.34).toFixed(3)+'deg) scale('+zoom+')'+perspective;
     if(full){
-      shaft.style.translate=(-look*.16-gx*.52).toFixed(3)+'vw '+(pitch*.15-gy*.59).toFixed(3)+'vmin';
-      reflection.style.setProperty('--blink',gaze.lids.toFixed(2));
-      reflection.style.translate=(look*1.35+gx*2.4).toFixed(2)+'% '+(gy*2.25-scene.heave*.38).toFixed(2)+'%';
+      shaft.style.translate=(-look*.16-gx*.52).toFixed(3)+'vw '+(pitch*.15-gy*.59+breath*.45).toFixed(3)+'vmin';
+      if(optics)optics.update({dt,look,x:gx,y:gy,lids:gaze.lids,heave:scene.heave,shade,sun:scene.sun});
+      else reflection.style.setProperty('--blink',gaze.lids.toFixed(2));
       knees.style.setProperty('--pedal',(-pitch*.75+scene.heave*.10).toFixed(3)+'vmin');
+      lamps.style.opacity=(.30+shade*.63).toFixed(2);
+      dash.style.setProperty('--radio-glow',(.34+rightShade*.59).toFixed(2));
     }
-    light.style.opacity=((full ? .16 : .4)*(1-shade)).toFixed(2);
-    light.style.transform='translate3d('+((scene.sun-.33)*85).toFixed(2)+'%,0,0)';
+    light.style.opacity=((full ? .24 : .4)*(1-shade)).toFixed(2);
+    light.style.transform='translate3d('+((scene.sun-(full ? .50 : .33))*85).toFixed(2)+'%,0,0)';
     const dim=(shade*(full ? .21:.35)).toFixed(2);
     interior.style.setProperty('--shade',dim);
     dash.style.setProperty('--shade',(rightShade*.44).toFixed(2));
   }
-  reduceMotion.addEventListener('change',resetMotion);
+  reduceMotion.addEventListener('change',syncMotion);
   function draw(dt=0,accel=0){
-    if(full&&wide.matches&&!reduceMotion.matches&&dt){
+    syncMotion();
+    if(full&&!reduced&&dt){
       const busy=official.expanded()||journal.open;
-      gaze.step(dt,scene,busy);
+      gaze.step(dt,scene,busy,wide.matches);
     }
     scene.draw(meter.route,views[view],speed,full&&wide.matches ? .375 : undefined,gaze.x,gaze.y,full&&panoramic.matches);
     const n=String(Math.round(speed));
@@ -218,6 +242,16 @@
   }
   addEventListener('pointerup',enableAmbience);
   addEventListener('keydown',enableAmbience);
+  // Only the driver's physical interactions make a sound. Automatic
+  // station changes and synthetic clicks should stay quiet.
+  document.addEventListener('click',event=>{
+    if(!event.isTrusted||view!==0||!running)return;
+    const b=event.target.closest('button');
+    if(!b)return;
+    if(b.id==='driveNotes'||b.id==='fold')sound?.touch('book');
+    else if(b.id==='volume'||b.id==='tune')sound?.touch('dial');
+    else if(['officialAlpha','reconnect','read','station'].includes(b.id))sound?.touch('key');
+  },true);
   function syncRun(){
     if(!active)return;
     const on=!paused&&!document.hidden&&!away;
@@ -274,6 +308,7 @@
   addEventListener('pageshow',()=>{away=false;syncRun()});
   document.addEventListener('keydown',e=>{
     if(journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
+    syncMotion();
     if(e.key==='Escape'){if(running)pauseButton.click();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;
     if(full&&wide.matches&&!reduceMotion.matches&&!e.repeat&&!official.expanded()){

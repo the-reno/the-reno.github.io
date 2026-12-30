@@ -14,18 +14,21 @@
 <link rel="preload" href="v5-serra.webp" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="v5-cabin.webp" as="image">
-<link rel="preload" href="v5-driver.webp" as="image">
+<link rel="preload" href="v6-driver.webp" as="image">
 <link rel="stylesheet" href="radio.css?v=105">
-<link rel="stylesheet" href="drive.css?v=106">
+<link rel="stylesheet" href="drive.css?v=107">
+<link rel="stylesheet" href="mirror.css?v=107">
 <script defer src="alpha.js?v=105"></script>
 <script defer src="radio.js?v=105"></script>
-<script defer src="drive-audio.js?v=105"></script>
+<script defer src="drive-audio.js?v=107"></script>
 <script defer src="road.js?v=106"></script>
 <script defer src="instruments.js?v=106"></script>
 <script defer src="mileage.js?v=105"></script>
-<script defer src="glances.js?v=103"></script>
-<script defer src="v5-driver.js?v=106"></script>
-<script defer src="drive.js?v=106"></script>
+<script defer src="glances.js?v=107"></script>
+<script defer src="v5-driver.js?v=107"></script>
+<script defer src="ronu-mirror.js?v=107"></script>
+<script defer src="interior.js?v=107"></script>
+<script defer src="drive.js?v=107"></script>
 </head>
 <body>
 <main>
@@ -42,6 +45,7 @@
    <div class="wing-field"><canvas id="sideGlass" width="248" height="180"></canvas></div>
    <canvas id="rightGlass" width="248" height="120"></canvas>
    <canvas id="instruments" width="1" height="1"></canvas>
+   <div class="lamps"></div>
   </div>
   <div class="column"></div>
   <div id="speedDial"></div>

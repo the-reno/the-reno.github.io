@@ -305,7 +305,7 @@ body.pov .knees:after{clip-path:inset(0 0 0 50%);transform-origin:50% 0;transfor
 body.pov .shaft{position:absolute;inset:0}
 body.pov .spokes{
  display:block;position:absolute;inset:35.18519% auto auto 0;width:75%;height:88.88889%;
- transform-origin:49.87% 34.02%;background:url(v5-driver.webp) center/100% 100% no-repeat
+ transform-origin:49.87% 34.02%;background:url(v6-driver.webp) center/100% 100% no-repeat
 }
 body.pov .mesh-ready .spokes{background:none}
 body.pov .mesh-ready #driver3d{display:block;position:absolute;left:0;top:31.94444%;width:75%;height:68.05556%}
@@ -323,7 +323,7 @@ body.pov .rear-view{
  mask-image:linear-gradient(90deg,transparent 15%,#000 37%)
 }
 body.pov .reflection{
- position:absolute;inset:0 auto 0 0;width:51.81%;background:url(v5-eyes.webp) center/100% 100% no-repeat;
+ position:absolute;inset:0 auto 0 0;width:51.81%;background:url(v6-eyes.webp) center/100% 100% no-repeat;
  mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)
 }
 .reflection:before,.reflection:after{
@@ -435,7 +435,7 @@ body.pov #ambience{width:clamp(55px,4vw,86px);margin:0 5px 0 1px}
  }
  body.pov[data-camera=driver] #road{height:calc(100dvh - var(--height)*.54 - var(--strip))}
  body.pov .mesh-ready #driver3d,body.pov #driveTools #gazeToggle,body.pov .look-at{display:none}
- body.pov .mesh-ready .spokes{background:url(v5-driver.webp) center/100% 100% no-repeat}
+ body.pov .mesh-ready .spokes{background:url(v6-driver.webp) center/100% 100% no-repeat}
  body.pov #driveBar{
   display:flex;left:50%;right:auto;transform:translateX(-50%);padding:2px 4px;gap:1px;
   max-width:calc(100vw - 8px)
@@ -450,4 +450,46 @@ body.pov #ambience{width:clamp(55px,4vw,86px);margin:0 5px 0 1px}
  body.pov #driveNotes{min-height:37px}
  body.pov .shaft{overflow:hidden}
  body.pov .interior:after{mask-image:linear-gradient(transparent 37%,#000 56%)}
+}
+
+/* The automatic watch lives on the wrist mesh, or in the same spot on
+   the steering layer when using the flat, pre-rendered camera. */
+.watch-face{display:none;pointer-events:none}
+body.pov .watch-face{
+ display:block;position:absolute;left:71.805556%;top:43.958333%;
+ width:5.277778%;height:6.666667%
+}
+body.pov .mesh-ready .watch-face{display:none}
+@media(max-width:639px),(max-aspect-ratio:6/5){
+ body.pov .mesh-ready .watch-face{display:block}
+}
+/* Warm instrument bulbs are visible inside the bezels, behind the wheel.
+   The two sides of the cabin pass through tree shadows at different times. */
+body.pov .lamps{
+ position:absolute;inset:0;opacity:.30;pointer-events:none;
+ background:
+ radial-gradient(ellipse 2.12% 3.65% at 26.75% 56.67%,#ffc06707 35%,#ffb15840 84%,transparent 100%),
+ radial-gradient(ellipse 3.68% 6.3% at 32.91% 56.67%,#ffa82d04 38%,#ffb75f38 86%,transparent 100%),
+ radial-gradient(ellipse 3.68% 6.3% at 41.89% 56.67%,#ffa82d04 38%,#ffb75f38 86%,transparent 100%),
+ radial-gradient(ellipse 2.12% 3.65% at 48.05% 56.67%,#ffc06707 35%,#ffb15840 84%,transparent 100%)
+}
+body.pov #dashboard:before{
+ content:"";position:absolute;left:22%;width:56%;top:9%;height:54%;
+ pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse at 49% 50%,#ffb24d44,transparent 75%)
+}
+body.pov #dashboard.powered:before{opacity:var(--radio-glow,.34)}
+body.pov #dashboard button:active{
+ background:#2c130a1e;box-shadow:inset 0 .14vw .38vw #170a0570,0 1px #ffdb964a
+}
+@media(prefers-reduced-motion:no-preference){
+ body.pov #dashboard:before{transition:opacity .23s ease-out}
+}
+body.pov .sunlight{
+ background:
+ radial-gradient(ellipse 22% 49% at 51% 42%,#ffba664d,transparent),
+ linear-gradient(117deg,transparent 33%,#ffdaa928 38%,#ffe3ae5c 41%,#f7b66611 46%,transparent 51%),
+ radial-gradient(ellipse 19% 16% at 70% 17%,#ffe4ab42,transparent),
+ linear-gradient(110deg,transparent 18%,#f9bd7c32 32%,transparent 58%);
+ mask-image:linear-gradient(transparent,#000 15%,#000 71%,transparent)
 }
