@@ -132,6 +132,9 @@ with sync_playwright() as pw:
     page.on('response',headers)
     def observe_request(req):
         if req.resource_type in ('xhr','fetch') and req.frame == page.main_frame:
+            # The wheel and hands use a local mesh. Keep all signal probes forbidden.
+            if req.method=='GET' and req.url.split('?',1)[0]==web+'v5-driver.bin':
+                return
             probes.append(req.resource_type)
     page.on('request', observe_request)
     page.goto(web+'#sao-paulo',wait_until='domcontentloaded')
@@ -150,7 +153,7 @@ with sync_playwright() as pw:
     activate(page.locator('#drivePause'))
     print('One minimized player and a moving car before first input')
     assert page.locator('#station').inner_text().lower() == 'alpha fm'
-    # The driver can open the notebook directly from the toolbar.
+    # The notebook opens from the center console or the compact toolbar.
     assert not page.locator('#book time, #caption, .print-bottom').count()
     assert not page.locator('.album').text_content().strip()
     page.evaluate("document.fonts.ready.then(()=>true)")
@@ -373,6 +376,19 @@ with sync_playwright() as pw:
         }""")
 
     def check_driver_layout():
+        # Compare against the 1920 × 1080 Blender frame, independent of viewport
+        # cropping. Allow for the slight rotation and perspective of a moving cabin.
+        radio,notes=page.locator('body.pov .cabin').evaluate("""cabin=>{
+            const c=cabin.getBoundingClientRect();
+            return ['dashboard','driveNotes'].map(id=>{
+                const r=cabin.querySelector('#'+id).getBoundingClientRect();
+                return [(r.x-c.x)/c.width,(r.y-c.y)/c.height,r.width/c.width,r.height/c.height];
+            });
+        }""")
+        x,y,w,h=radio
+        assert .55<x<.61 and .47<y<.53 and .21<w<.27 and .09<h<.15, ('V5 radio misaligned',radio)
+        x,y,w,h=notes
+        assert .66<x+w/2<.73 and .87<y+h/2<.94 and w>.08 and h>.06, ('V5 notebook misaligned',notes)
         for selector in ('.spokes','#rearGlass','#sideGlass','#instruments','.reflection','#gazeToggle'):
             assert page.locator(selector).evaluate("""el=>{
                 const r=el.getBoundingClientRect(),s=getComputedStyle(el);
@@ -381,7 +397,7 @@ with sync_playwright() as pw:
                        x>0 && x<innerWidth && y>0 && y<innerHeight;
             }"""), ('Driver view off screen',selector,page.viewport_size)
         assert page.locator('.knees').evaluate('el=>el.getBoundingClientRect().top<innerHeight && el.offsetWidth>0')
-        for selector in ('#volume','#station','#driveNotes','#tune','#officialAlpha','#gazeToggle'):
+        for selector in ('#volume','#station','#read','#driveNotes','#tune','#officialAlpha','#reconnect','#gazeToggle'):
             assert page.locator(selector).evaluate("""b=>{
                 const r=b.getBoundingClientRect();
                 return !b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));

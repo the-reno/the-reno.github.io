@@ -11,20 +11,21 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="serra.webp" as="image">
 <link rel="preload" href="flora.webp" as="image">
-<link rel="preload" href="fascia.jpg" as="image">
+<link rel="preload" href="v5-serra.webp" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="cockpit.webp" as="image" media="(min-width:560px) and (aspect-ratio > 6/5)">
-<link rel="preload" href="tunnel.webp" as="image" media="(max-width:559px), (max-aspect-ratio:6/5)">
+<link rel="preload" href="v5-cabin.webp" as="image">
+<link rel="preload" href="v5-driver.webp" as="image">
 <link rel="stylesheet" href="radio.css?v=105">
-<link rel="stylesheet" href="drive.css?v=105">
+<link rel="stylesheet" href="drive.css?v=106">
 <script defer src="alpha.js?v=105"></script>
 <script defer src="radio.js?v=105"></script>
 <script defer src="drive-audio.js?v=105"></script>
-<script defer src="road.js?v=103"></script>
-<script defer src="instruments.js?v=102"></script>
+<script defer src="road.js?v=106"></script>
+<script defer src="instruments.js?v=106"></script>
 <script defer src="mileage.js?v=105"></script>
 <script defer src="glances.js?v=103"></script>
-<script defer src="drive.js?v=105"></script>
+<script defer src="v5-driver.js?v=106"></script>
+<script defer src="drive.js?v=106"></script>
 </head>
 <body>
 <main>
@@ -38,26 +39,14 @@
  </div>
  <div class="interior" aria-hidden="true">
   <div class="seat-trim">
-   <svg width="0" height="0" focusable="false">
-    <defs>
-     <clipPath id="windscreenCut" clipPathUnits="objectBoundingBox">
-      <path transform="scale(0.0005980861 0.0010626993)" clip-rule="evenodd" d="
-       M0 0H125 Q218 308 285 457 Q297 481 312 479 Q471 451 590 446 L712 438
-       Q734 420 764 421 Q829 417 939 425 Q1076 424 1200 435 L1304 439
-       L1540 424 Q1580 424 1672 430 V941 H0 Z
-       M0 410 L12 191 L176 522 Q179 530 173 531 L158 536 L128 514
-       C146 457 131 430 78 424 C36 414 23 431 19 469 C13 531 34 536 73 540
-       Q91 541 109 531 L119 548 L0 587 Z"/>
-     </clipPath>
-    </defs>
-   </svg>
-   <div class="wing-field"><canvas id="sideGlass" width="116" height="140"></canvas></div>
+   <div class="wing-field"><canvas id="sideGlass" width="248" height="180"></canvas></div>
+   <canvas id="rightGlass" width="248" height="120"></canvas>
    <canvas id="instruments" width="1" height="1"></canvas>
   </div>
   <div class="column"></div>
   <div id="speedDial"></div>
   <div class="knees"></div>
-  <div class="shaft"><div class="spokes">
+  <div class="shaft"><canvas id="driver3d" width="1440" height="735"></canvas><div class="spokes">
    <svg viewBox="0 0 1585 992" preserveAspectRatio="none" focusable="false">
     <defs>
      <clipPath id="wheelCut">
@@ -90,10 +79,10 @@
     <div class="glass">
      <div class="readout">
       <div class="location">
-       <button id="station" aria-label="Open Alpha FM player">Alpha FM</button>
+       <button id="station" title="Open Alpha FM" aria-label="Open Alpha FM player">Alpha FM</button>
        <div class="address"><span id="pin"><i data-ic="pin"></i><strong id="city">São Paulo</strong></span></div>
       </div>
-      <button id="read" aria-label="Open Alpha FM 101.7"><span id="bandText">FM</span><strong id="number">101.7</strong><small id="unit">MHz</small></button>
+      <button id="read" title="Open Alpha FM 101.7" aria-label="Open Alpha FM 101.7"><span id="bandText">FM</span><strong id="number">101.7</strong><small id="unit">MHz</small></button>
       <div class="maker">
        <span id="home">Ronu <span>Radio</span></span>
        <div id="status" role="status"><span id="lamp"></span><span id="state">Loading</span></div>

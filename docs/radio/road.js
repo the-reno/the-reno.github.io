@@ -4,7 +4,7 @@
 window.MountainRoad=(()=>{
   const {sin,cos,abs,floor,min,max,round,exp}=Math;
   const frac=n=>n-floor(n),random=n=>frac(sin(n*235.123+2.17)*7919.3);
-  const lateral=s=>16*sin(s/93+.2)-9*sin(s/52+1.92)+30*sin(s/230-1);
+  const lateral=s=>16*sin(s/93+.2)-12*sin(s/48+1.3)+30*sin(s/230-1);
   const height=s=>4*sin(s/138+.56)+1.3*cos(s/77+.32)+.32*sin(s/37);
   const derivative=(fn,s)=>(fn(s+1)-fn(s-1))*.5;
   const clamp01=x=>max(0,min(1,x));
@@ -75,13 +75,13 @@ window.MountainRoad=(()=>{
         const edge=4.21+jag+grit*.0022+noise()*.042;
         let r,b,t;
         if(a<edge){
-          t=70+grit+coarse+wear[x]+(a>3.7?6+grit*.36:0);
-          r=t+6;b=t-2;
+          t=38+grit*.56+coarse*.78+wear[x]*.58+(a>3.7?6+grit*.36:0);
+          r=t+16;b=t-3;
         }else if(a<edge+.63+coarse*.017+noise()*.34){
-          t=92+grit*1.7+coarse*1.2;r=t+33;b=t-26;
+          t=48+grit*.95+coarse*.9;r=t+31;b=t-17;
         }else{
           const earth=fb(x/30,y/128)*24+fb(x/4,y/8)*28;
-          t=91+grit*1.4+coarse*1.85+earth;r=t+7+coarse*.87+earth*.71;b=t-48;
+          t=48+grit*.78+coarse*1.12+earth*.76;r=t+5+coarse*.54+earth*.53;b=t-32;
         }
         pixels[idx++]=r;pixels[idx++]=t;pixels[idx++]=b;pixels[idx++]=min(255,(24-a)*35);
       }
@@ -95,10 +95,27 @@ window.MountainRoad=(()=>{
     }
     return c;
   }
+  // A low sunset reflects off rough aggregate in broken horizontal flecks.
+  // The noise repeats in travel direction, independently of the daylight.
+  function reflection(){
+    const w=512,h=384,img=texture(w,h),g=img.getContext('2d');
+    const light=g.createLinearGradient(0,0,w,0);
+    for(const [off,col] of [[0,'#ff8d4800'],[.29,'#ff8d483f'],[.42,'#ff9d5272'],[.48,'#ffc187bc'],[.5,'#ffdfa8ef'],[.52,'#ffc187bc'],[.58,'#ff9d5272'],[.71,'#ff8d483f'],[1,'#ff8d4800']])light.addColorStop(off,col);
+    g.fillStyle=light;
+    for(let y=0;y<h;y++){
+      g.globalAlpha=.66+random(y)*.34;
+      g.save();g.translate(random(y+11)*6-3,0);g.fillRect(0,y,w,1);g.restore();
+    }
+    return img;
+  }
   // Individual scale levels avoid shimmering in distant foliage.
   function vegetation(im){
     const cells=[[24,0,458,504],[578,0,369,504],[966,0,570,504],[0,510,480,514],[484,553,536,460],[1026,518,510,503]];
-    return cells.map(r=>mipmaps(im,...r));
+    // Shade the crowns once, retaining the sunlit fringes.
+    const shade=texture(im.width,im.height),g=shade.getContext('2d');
+    g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';
+    g.fillStyle='#0c06058f';g.fillRect(0,0,im.width,im.height);
+    return cells.map(r=>mipmaps(shade,...r));
   }
   function makeSign(title,subtitle,km=false){
     const im=texture(km?158:620,km?206:228),g=im.getContext('2d');
@@ -113,12 +130,21 @@ window.MountainRoad=(()=>{
     }
     return mipmaps(im);
   }
-  function bendSign(){
-    const im=texture(150,190),g=im.getContext('2d');
-    g.fillStyle='#201e19';g.fillRect(0,0,150,190);
-    g.fillStyle='#ecad31';
-    g.beginPath();g.moveTo(12,9);g.lineTo(80,9);g.lineTo(143,95);g.lineTo(80,181);g.lineTo(12,181);g.lineTo(75,95);g.fill();
-    return im;
+  function bendSign(reverse=false){
+    const im=texture(256,256),g=im.getContext('2d');
+    const paint=g.createLinearGradient(0,0,170,256);
+    paint.addColorStop(0,'#dc951a');paint.addColorStop(.55,'#ae7108');paint.addColorStop(1,'#845204');
+    g.beginPath();g.moveTo(128,4);g.lineTo(252,128);g.lineTo(128,252);g.lineTo(4,128);g.closePath();
+    g.fillStyle=reverse?'#555049':paint;g.fill();
+    g.lineJoin='round';g.strokeStyle=reverse?'#3d3834':'#2b1806';g.lineWidth=5;g.stroke();
+    if(!reverse){
+      g.save();g.translate(6,6);g.scale(.953,.953);g.stroke();g.restore();
+      g.fillStyle='#170e06';
+      g.beginPath();g.moveTo(76,184);g.bezierCurveTo(76,118,90,91,146,91);
+      g.lineTo(146,66);g.lineTo(196,110);g.lineTo(146,150);g.lineTo(146,125);
+      g.bezierCurveTo(115,125,108,140,108,184);g.closePath();g.fill();
+    }
+    return mipmaps(im);
   }
   function shadowStamp(){
     const el=texture(280,124),g=el.getContext('2d');
@@ -130,20 +156,20 @@ window.MountainRoad=(()=>{
   }
   class Road{
     static async create(canvas){
-      const images=await Promise.all(['serra','flora'].map(name=>fetchImage(name+'.webp')));
+      const images=await Promise.all(['serra','flora','v5-serra'].map(name=>fetchImage(name+'.webp')));
       return new Road(canvas,...images);
     }
-    constructor(canvas,sky,flora){
+    constructor(canvas,sky,flora,sunset){
       this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});
-      this.sky=sky;this.plants=vegetation(flora);this.car=null;
-      this.tile=pavement();this.shadow=shadowStamp();
+      this.sky=sky;this.sunset=sunset;this.plants=vegetation(flora);this.car=null;
+      this.tile=pavement();this.shadow=shadowStamp();this.glint=reflection();
       this.reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
       this.steer=this.lateralG=this.heave=this.shade=0;
       this.sun=.33;this.look=0;
       this.destinations=[
         ['Serra Alta','12 km'],['Boa Vista','8 km'],['Mantiqueira','21 km'],['Pedra Branca','16 km'],['Vale Verde','9 km'],['São Bento','18 km']
       ].map(([name,d])=>makeSign(name,d));
-      this.kmPosts=new Map();this.chevron=bendSign();
+      this.kmPosts=new Map();this.warning=bendSign();this.reverse=bendSign(true);
       this.sectors=new Map();
     }
     // The third-person car is not needed to drive from the cabin. Cap its
@@ -171,8 +197,17 @@ window.MountainRoad=(()=>{
       for(let i=0;i<100;i+=2){
         const s=k*100+i;
         for(let side of [-1,1]){
-          const n=s*3+side, forest=sin(s/188+side*1.3)+cos(s/60+.7*side)-(side<0&&s<135?1.25:0);
-          if(random(n+74)>.35)put(s+random(n),side*(4.67+random(n+21)*1.2),5,.22+random(n+6)*.59);
+          const n=s*3+side, forest=sin(s/188+side*1.3)+cos(s/60+.7*side);
+          const clearing=(s>=0&&s<135)||forest<.18;
+          if(random(n+74)>.35)put(s+random(n),side*(4.87+random(n+21)*1.2),5,.13+random(n+6)*.35);
+          if(s===16)put(s,side<0?-7.35:10.95,0,side<0?4.19:4.17);
+          if(s%4===2&&side===1)put(s,6.24,8,1.12);
+          if(clearing){
+            if(i%6===0)put(s+.85,side*(7+random(n+481)*3),5,.5+random(n+215)*.58);
+            if(i%4===0&&side>0)put(s+.85,8+random(n+481)*5,4,1.35+random(n+237)*2.21);
+            if(s>95&&i%14===0&&random(n+14)>.49)put(s+.45,side*(12+random(n)*8),0,4+random(n+459)*3.3);
+            continue;
+          }
           if(random(n+105)<.27+forest*.084)put(s+.1,side*(5.45+random(n+7)*2.2),4,.48+random(n+83)*1.18);
           if(i%4===0)put(s+.85,side*(7+random(n+481)*3),5,.75+random(n+215)*.85);
           if(i%4===0&&forest>-.7)put(s+.34,side*(11+random(n+480)*4),4,1.12+random(n+237)*2.3);
@@ -183,14 +218,12 @@ window.MountainRoad=(()=>{
           }
           if(i%6===0&&forest>-.33)put(s+.4,side*(13+random(n+18)*6),3,8+random(n+24)*10);
           if(i%8===0&&forest>-.57)put(s+1,side*(20+random(n+53)*4),3,10+random(n+12)*9);
-          if(s%20===0)put(s,side*4.36,6,.89);
-          if(s%40===0&&side===1)put(s,8.7,7,8.6);
-          if(s%10===0)put(s,side*6.45,8,1.19);
+          if(s%40===0&&side===1&&forest>1)put(s,8.7,7,8.6);
         }
-        if((s-70)%800===0)put(s,5.98,9,2.98);
+        if((s-370)%800===0)put(s,5.98,9,2.98);
         if(s>0&&s%1000===0)put(s,4.79,10,1.4);
-        const turn=lateral(s+18)+lateral(s-18)-2*lateral(s);
-        if(abs(turn)>.88&&s%20===10)put(s,turn>0?-4.84:4.84,11,1.65);
+        const turn=curvature(s+16);
+        if(s%100===14&&abs(turn)>.0022)put(s,4.46,turn>0?11:12,2.33);
       }
       items.sort((a,b)=>b.s-a.s);
       // Project the crowns onto the ground once in world coordinates. A tree
@@ -209,18 +242,18 @@ window.MountainRoad=(()=>{
       return this.sectors.get(k);
     }
 
-    draw(metres,view,kmh,driverX,yaw=0,pitch=0){
-      this.yaw=yaw;this.pitch=pitch;
+    draw(metres,view,kmh,driverX,yaw=0,pitch=0,panoramic=false){
+      this.yaw=yaw;this.pitch=pitch;this.panoramic=panoramic;
       this.render(this.ctx,metres,view,kmh,driverX);
     }
     rear(canvas,metres,kmh,side=false){
       if(!canvas?.width||!canvas.height)return;
-      this.render(canvas.getContext('2d',{alpha:false}),metres,side?'wing':'rear',kmh);
+      this.render(canvas.getContext('2d',{alpha:false}),metres,side==='right'?'right':side?'wing':'rear',kmh);
     }
     render(ctx,metres,view,kmh,driverX){
       const W=ctx.canvas.width,H=ctx.canvas.height;
       const inside=view==='driver',chase=view==='chase';
-      const wing=view==='wing',mirror=wing||view==='rear';
+      const right=view==='right',wing=view==='wing'||right,mirror=wing||view==='rear';
       // Looking back reverses depth. Reflection cancels the horizontal
       // reversal of a rear-facing camera, keeping the driver's left on screen left.
       const direction=mirror?-1:1;
@@ -249,31 +282,38 @@ window.MountainRoad=(()=>{
       const grade=direction*derivative(height,mirror?s:s+7);
       const bounce=still?0:mirror?suspension(metres,v)*.011:this.heave*(chase?.005:.021);
       const eye=(wing?1.08:mirror?1.43:chase?2.54:inside?(seated?1.26:1.39):.72)+bounce;
-      const f=mirror?W*(wing?1.06:.83):inside?min(H*1.96,max(W*.68,H*.868)):max(W*(chase?.74:.79),H*.88);
+      // A wider camera exposes more of both side windows, below the hood.
+      const lensH=seated ? H*(this.panoramic ? .6 : .8) : H;
+      const f=mirror?W*(wing?1.06:.83):inside?min(lensH*1.96,max(W*.68,lensH*.868)):max(W*(chase?.74:.79),H*.88);
       const glance=seated?-this.pitch*(this.pitch>0?.092:.055):mirror?this.pitch*.034:0;
-      const horizon=H*glance+H*(mirror?.445:inside?(driverX==null?.535:.395):chase?.405:.454)+f*(grade*.42+bounce*.07);
-      const centre=W*((wing?.81:inside?(driverX??(W/H>1.32?.432:.5)):.5)+(mirror?this.look*.018+this.yaw*.044:0));
-      const lane=offset(s)-(wing?1.04:inside?.34:0)+(seated ? .035 : mirror ? -.024 : 0)*(this.look+this.yaw*.84);
+      const horizon=lensH*glance+lensH*(mirror?.445:inside?(seated?.449:.535):chase?.405:.454)+f*(grade*.42+bounce*.07);
+      // The V5 camera sees the passenger side too. A shallow bend brings
+      // the lane towards the middle of the windscreen, above the console.
+      const centre=W*((right?.19:wing?.81:seated?driverX+.125:inside&&W/H>1.32?.432:.5)+(mirror?this.look*.018+this.yaw*.044:0));
+      const lane=offset(s)-(right?-1.04:wing?1.04:inside?.34:0)+(seated ? .035 : mirror ? -.024 : 0)*(this.look+this.yaw*.84);
       const project=d=>{
         const scale=f/d,at=s+direction*d;
         const x=centre+scale*(lateral(at)-x0-lane-heading*d);
         const y=horizon+scale*(eye+y0-height(at)+grade*d);
         return {x,y,scale};
       };
-      // The opposite mountain ridge is on the cool side of the panorama.
-      const skyH=max(horizon/.842,W*(mirror?.64:driverX!=null?.345:.435)),skyW=skyH*3;
+      // The panorama is the packed Blender plate. The mirrors see the
+      // opposite, cooler ridge and never show a second sun.
+      const plate=mirror?this.sky:this.sunset;
+      const skyH=mirror?max(horizon/.842,W*.64):max(horizon/.64,W*.449,lensH*.94);
+      const skyW=skyH*plate.width/plate.height;
       const skyX=mirror?max(W-skyW,min(-skyW*.345,W*.5-skyW*.678-heading*W*.24)):
-        max(W-skyW,min(0,W*.328-skyW*.242-heading*min(f*.63,W*.39)));
-      const skyY=mirror?horizon-skyH*.65-H*.23:horizon-skyH*.86;
-      const sunX=skyX+skyW*.242,sunY=skyY+skyH*.562;
+        max(W-skyW,min(0,W*.574-skyW*.576-heading*min(f*.41,W*.21)));
+      const skyY=mirror?horizon-skyH*.65-H*.23:horizon-skyH*.472-lensH*.183;
+      const sunX=skyX+skyW*.576,sunY=skyY+skyH*.472;
       if(!mirror)this.sun=clamp01(sunX/W);
-      ctx.drawImage(this.sky,skyX,skyY,skyW,skyH);
+      ctx.drawImage(plate,skyX,skyY,skyW,skyH);
       const terrain=mirror?195:420,range=mirror?145:330;
       const start=project(terrain);
       // Distant earth and shoulder. Use perspective-correct strips over the
       // curved road profile. Grade changes naturally hide the far side of a crest.
       const ground=ctx.createLinearGradient(0,start.y-2,0,H);
-      ground.addColorStop(0,'#72664300');ground.addColorStop(.19,'#8c763e33');ground.addColorStop(.29,'#8c763e');ground.addColorStop(1,'#493c24');
+      ground.addColorStop(0,'#40332100');ground.addColorStop(.19,'#51402044');ground.addColorStop(.29,'#45351c');ground.addColorStop(1,'#2e2415');
       ctx.fillStyle=ground;ctx.fillRect(0,start.y-1,W,H+10);
       let far=start;
       const edges=[];
@@ -297,7 +337,7 @@ window.MountainRoad=(()=>{
       // Fine uninterrupted edges and faded reflective paint.
       for(const mark of [-3.54,-.114,.114,3.54]){
         const amber=abs(mark)<1;
-        ctx.fillStyle=amber?'rgba(252,176,53,.85)':'rgba(254,245,218,.81)';
+        ctx.fillStyle=amber?'#eca22bc7':'#efd6bbb8';
         ctx.beginPath();
         for(const p of edges)ctx.lineTo(p.x+p.scale*(mark-.061),p.y);
         for(let k=edges.length-1;k>=0;k--){
@@ -352,12 +392,22 @@ window.MountainRoad=(()=>{
       ctx.restore();
       if(!mirror){
         this.shade=shade;this.passengerShade=passengerShade;
-        const shine=ctx.createRadialGradient(sunX,horizon,0,sunX,horizon,W*.47);
-        shine.addColorStop(0,'#ffd5a155');shine.addColorStop(1,'#fcab5d00');
-        ctx.fillStyle=shine;ctx.fillRect(0,0,W,H);
+        // Grazing light on the asphalt is clipped to the road edges. Move
+        // the highlight with the sun, independently of the bend and driver.
+        ctx.save();
+        ctx.beginPath();
+        for(const p of edges)ctx.lineTo(p.x-p.scale*3.82,p.y);
+        for(let i=edges.length-1;i>=0;i--)ctx.lineTo(edges[i].x+edges[i].scale*3.82,edges[i].y);
+        ctx.closePath();ctx.clip();
+        const radius=min(.18*W,.21*f);
+        ctx.globalAlpha=(1-shade*.82)*.93;
+        const y=frac(s/48)*H;
+        ctx.drawImage(this.glint,sunX-radius,y-H,2*radius,H);
+        ctx.drawImage(this.glint,sunX-radius,y,2*radius,H);
+        ctx.restore();
       }
       const veil=ctx.createLinearGradient(0,horizon-14,0,horizon+f*.073);
-      veil.addColorStop(0,'#ebc89800');veil.addColorStop(.18,'#f5d3a970');veil.addColorStop(1,'#fcbd6b00');
+      veil.addColorStop(0,'#ebc89800');veil.addColorStop(.18,'#e2966d40');veil.addColorStop(1,'#fcbd6b00');
       ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
       // Reflectors, split-rail fencing, utility poles and roadside signs.
       for(const {it,d,p,x} of list){
@@ -372,18 +422,13 @@ window.MountainRoad=(()=>{
             imageAt(this.shadow,x,y+h*.021,w*.96,h*.05);ctx.globalAlpha/=.48;
           }
           imageAt(source,x,y+.035*a,w,h);
-        }else if(it.type===6){
-          const w=max(1,.11*a);
-          ctx.fillStyle='#372b21';ctx.fillRect(x-w*.5,y-h,w,h);
-          ctx.fillStyle='#e4d6b8';ctx.fillRect(x-w*.5,y-h*.65,w*.78,h*.65);
-          ctx.fillStyle=direction*it.x>0?'#ffba67':'#ebebcb';ctx.fillRect(x-w*.38,y-h*.93,w*.72,h*.145);
         }else if(it.type===7||it.type===8){
           const pole=it.type===7;
-          const other=project(d+(pole?40:10)),x2=other.x+other.scale*it.x;
+          const other=project(d+(pole?40:4)),x2=other.x+other.scale*it.x;
           if(max(x,x2)<-a||min(x,x2)>W+a)continue;
           const w=max(.6,a*(pole?.17:.11));
-          ctx.fillStyle=pole?'#302721':'#473929';ctx.fillRect(x-w*.5,y-h,w,h);
-          ctx.fillStyle='#ad8052';ctx.fillRect(x-w*.5,y-h,w*.26,h);
+          ctx.fillStyle=pole?'#302721':'#21150d';ctx.fillRect(x-w*.5,y-h,w,h);
+          ctx.fillStyle='#744529';ctx.fillRect(x-w*.5,y-h,w*.26,h);
           if(pole){
             ctx.fillStyle='#332921';ctx.fillRect(x-a*.94,y-h+a*.27,a*1.88,.12*a);
             for(const off of [-.76,.76]){
@@ -396,13 +441,18 @@ window.MountainRoad=(()=>{
               path('#33291fd4',coords,false,max(.65,min(1.7,.018*a)));
             }
           }else if(d<132){
-            for(let off of [.34,.71,.96])path('#372c1edb',[x,y-off*a,x2,other.y-off*other.scale],false,max(.52,min(1.75,.014*a)));
+            for(let off of [.28,.58,.91])path('#75462deb',[x,y-off*a,x2,other.y-off*other.scale],false,max(.52,min(2.25,.022*a)));
           }
         }else{
           const big=it.type===9,km=it.type===10;
-          const sh=(big?1.16:km?.65:.75)*a;
+          const sh=(big?1.16:km?.65:1.08)*a;
           if(mirror){
             // The sign just passed presents its dull aluminium back.
+            if(!big&&!km){
+              imageAt(pick(this.reverse,sh),x,y-h+sh,sh,sh);
+              ctx.fillStyle='#3c3630';ctx.fillRect(x-.04*a,y-h+.28*sh,.08*a,h-.28*sh);
+              continue;
+            }
             const sw=sh*(big?620/228:km?158/206:150/190);
             ctx.fillStyle='#473d32';
             for(const off of big?[-.35,.35]:[0])ctx.fillRect(x+sw*off-.05*a,y-h+sh*.8,.1*a,h-.8*sh);
@@ -410,7 +460,7 @@ window.MountainRoad=(()=>{
             continue;
           }
           let sign;
-          if(big)sign=this.destinations[abs(round((it.s-70)/800))%this.destinations.length];
+          if(big)sign=this.destinations[abs(round((it.s-370)/800))%this.destinations.length];
           else if(km){
             const n=floor(it.s/1000);
             if(!this.kmPosts.has(n)){
@@ -418,22 +468,72 @@ window.MountainRoad=(()=>{
               this.kmPosts.set(n,makeSign('km',String(n),true));
             }
             sign=this.kmPosts.get(n);
-          }else sign=this.chevron;
-          if(big||km)sign=pick(sign,sh);
+          }else sign=this.warning;
+          sign=pick(sign,sh);
           const sw=sh*sign.width/sign.height;
           ctx.fillStyle='#51473f';
           if(big)for(const off of [-.35,.35])ctx.fillRect(x+sw*off-.05*a,y-h+sh*.82,.1*a,h-.8*sh);
           else ctx.fillRect(x-.04*a,y-h+sh*.82,.08*a,h-.8*sh);
-          if(!km&&!big&&it.x>0){
+          if(it.type===12){
             ctx.save();ctx.translate(x,0);ctx.scale(-1,1);imageAt(sign,0,y-h+sh,sw,sh);ctx.restore();
           }else imageAt(sign,x,y-h+sh,sw,sh);
         }
       }
       ctx.globalAlpha=1;
+      // Corrugated zinc guardrail on the valley side. Support spacing is
+      // measured in road metres, so reflectors pass with the trip counter.
+      const rail=[],end=mirror?70:94;
+      const railPoint=d=>{
+        const p=project(d);
+        p.x-=4.48*p.scale;
+        return p;
+      };
+      for(let d=end;d>.9;d-=d>42?3:d>17?1:.4){
+        const p=railPoint(d);
+        rail.push(p);
+        if(p.x<-p.scale)break;
+      }
+      const posts=[];
+      for(let d=frac(-direction*s/2)*2;d<end;d+=2){
+        if(d<.9)continue;
+        const {x,y,scale:a}=railPoint(d);
+        if(x< -a||x>W+a)continue;
+        posts.push({x,y,a});
+        ctx.fillStyle='#1c1715';ctx.fillRect(x-.1*a,y-.75*a,a*.15,.75*a);
+        ctx.fillStyle='#6a4e3a';ctx.fillRect(x,y-.75*a,a*.04,.75*a);
+      }
+      const ribs=[[.74,.725,'#754934'],[.725,.662,'#4f3b39'],[.662,.585,'#231719'],[.585,.51,'#4f3735'],[.51,.47,'#231817']];
+      for(const [hi,lo,col] of ribs){
+        ctx.beginPath();
+        for(const p of rail)ctx.lineTo(p.x,p.y-hi*p.scale);
+        for(let i=rail.length-1;i>=0;i--){
+          const p=rail[i];ctx.lineTo(p.x,p.y-lo*p.scale+.72);
+        }
+        ctx.closePath();ctx.fillStyle=col;ctx.fill();
+      }
+      for(const {x,y,a} of posts){
+        ctx.fillStyle='#24170e';ctx.fillRect(x-.03*a,y-.805*a,.079*a,.075*a);
+        ctx.fillStyle='#ffab3d';ctx.fillRect(x-.024*a,y-.797*a,.058*a,.051*a);
+        ctx.fillStyle='#120a06';ctx.fillRect(x-.01*a,y-.617*a,.037*a,.03*a);
+      }
+      // Low profile studs in the painted shoulder and the centre of the
+      // no-passing zone sit on the same surface as the asphalt texture.
+      for(let d=frac(-direction*s/3)*3;d<60;d+=3){
+        if(d<1)continue;
+        const {x,y,scale:a}=project(d);
+        if(y>H+a*.05)continue;
+        for(const mark of [-3.54,0,3.54]){
+          const left=x+(mark-.048)*a;
+          ctx.fillStyle='#281a11';ctx.fillRect(left,y,.096*a,.027*a);
+          ctx.fillStyle=mark?'#f5ddc4':'#ffb742';ctx.fillRect(left,y-.012*a,.079*a,.019*a);
+        }
+      }
       if(mirror){
         if(wing){
           // The outer mirror sees the painted shoulder of the left rear
           // quarter panel on its inside edge, below the chrome window trim.
+          ctx.save();
+          if(right){ctx.translate(W,0);ctx.scale(-1,1)}
           const trim=ctx.createLinearGradient(0,H*.52,0,H);
           trim.addColorStop(0,'#69251c');trim.addColorStop(.24,'#ac3725');
           trim.addColorStop(.42,'#772116');trim.addColorStop(1,'#260e0c');
@@ -448,6 +548,7 @@ window.MountainRoad=(()=>{
           path('#cbbd9c',[W*.895,y,W*.898,H*.515,W,H*.05],false,max(.8,W*.006));
           path('#e7c197',[W*.894,H*.566,W*.926,H*.61,W,H*.707],false,max(.9,W*.008));
           path('#ec795a',[W*.902,H*.60,W,H*.757],false,max(.55,W*.004));
+          ctx.restore();
         }
         return;
       }
@@ -463,8 +564,8 @@ window.MountainRoad=(()=>{
         imageAt(pick(this.car,h),0,h*.012,width,h);
         ctx.restore();
       }
-      const glow=ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,W*.37);
-      glow.addColorStop(0,'#ffc6762e');glow.addColorStop(1,'#ffb45200');
+      const glow=ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,W*.23);
+      glow.addColorStop(0,'#ffca852c');glow.addColorStop(1,'#ff864800');
       ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
     }
   }

@@ -42,22 +42,23 @@
   const light=cabin.querySelector('.sunlight');
   const dash=$('dashboard'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // The full cockpit fits on wide screens.
-  const wide=matchMedia('(min-width:800px) and (aspect-ratio > 6/5)');
-  const rear=$('rearGlass'),wing=$('sideGlass');
+  const wide=matchMedia('(min-width:640px) and (aspect-ratio > 6/5)');
+  const panoramic=matchMedia('(min-aspect-ratio:183/100) and (min-width:640px)');
+  const rear=$('rearGlass'),wing=$('sideGlass'),right=$('rightGlass');
   const gaze=new DriverGlances(),reflection=cabin.querySelector('.reflection'),knees=cabin.querySelector('.knees');
   cabin.querySelectorAll('[data-look]').forEach(button=>{
     button.onclick=()=>{
-      if(full&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
+      if(full&&wide.matches&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
     };
   });
   for(const event of ['pointermove','pointerdown','focusin']){
     dash.addEventListener(event,()=>{gaze.quiet=2.8},{passive:true});
   }
-  let seating,cluster,full=false,reflect=0;
+  const notesButton=$('driveNotes'),tools=$('driveTools');
+  let seating,cluster,driver,full=false,reflect=0;
   async function loadSeat(){
-    if(!wide.matches)return;
     if(!seating){
-      const assets=['seat.webp','vence-gt.webp','vence-mirror.webp','vence-blink.webp','driver-denim.webp','rear-mirror.webp'];
+      const assets=['v5-cabin.webp','v5-driver.webp','v5-eyes.webp','v5-legs.webp'];
       seating=Promise.all(assets.map(src=>{
         const im=new Image();im.src=src;return im.decode().then(()=>im)
       })).then(()=>{
@@ -68,10 +69,28 @@
   }
   function positionSeat(){
     gaze.reset();
-    full=view===0&&wide.matches&&!!cluster;
+    full=view===0&&!!cluster;
+    if(full&&wide.matches&&!driver&&window.VenceDriver){
+      driver=new VenceDriver($('driver3d'));
+      driver.mount();
+    }
     body.classList.toggle('pov',full);
+    if(full&&notesButton.parentNode!==cabin)cabin.append(notesButton);
+    if(!full&&notesButton.parentNode!==tools)tools.prepend(notesButton);
     reflect=0;
+    showTools();
   }
+  // A pointer coming back reveals the small driving controls. Tab and
+  // touch users always have the same controls and hit targets.
+  let idleTimer;
+  function showTools(){
+    if(!full||!wide.matches)return;
+    tools.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer=setTimeout(()=>tools.classList.add('idle'),3200);
+  }
+  for(const event of ['pointermove','pointerdown','keydown','focusin'])
+    addEventListener(event,showTools,{passive:true});
   wide.addEventListener('change',async()=>{
     if(!active)return;
     if(wide.matches&&!cluster)await loadSeat();
@@ -82,11 +101,12 @@
     // Share the motor's current gear and rpm. The dials still work without audio.
     const fallback=speed<32?speed*82+745*Math.exp(-speed*.124):
       speed*(speed<57?52:speed<84?35:26);
-    cluster.paint(speed,meter.total,sound?.rpm||fallback,meter.seconds,dt,scene.lateralG,meter.trip);
+    if(wide.matches)cluster.paint(speed,meter.total,sound?.rpm||fallback,meter.seconds,dt,scene.lateralG,meter.trip);
     reflect-=dt;
     if(reflect<=0){
       scene.rear(rear,meter.route,speed);
-      scene.rear(wing,meter.route,speed,true);
+      if(wide.matches)scene.rear(wing,meter.route,speed,true);
+      if(panoramic.matches)scene.rear(right,meter.route,speed,'right');
       reflect=1/24;
     }
   }
@@ -102,43 +122,43 @@
     const follow=(a,b,k)=>a+(b-a)*(-Math.expm1(-dt*k));
     steer=follow(steer,scene.steer*Math.min(1,speed/10),9);
     if(!view)wheel.style.transform='rotate('+steer.toFixed(2)+'deg)';
+    if(full&&wide.matches)driver?.draw(steer);
     if(reduceMotion.matches)return;
     lean=follow(lean,scene.lateralG,5.3);
     pitch=follow(pitch,accel/3.6,4.6);
     shade=follow(shade,scene.shade,14);
     rightShade=follow(rightShade,scene.passengerShade,13);
     if(view)return;
-    const look=full?scene.look:0;
+    const look=full&&wide.matches?scene.look:0;
     const gx=full?gaze.x:0, gy=full?gaze.y:0;
     const roll=-lean*.87-look*.26;
     const lift=pitch*(full ? .20:.066)-scene.heave*.28;
     // The nearer steering shaft moves a little further than the dash as
     // the driver's head leans. Stay inside the bleed even in tight bends.
-    const side=full?(-look*.61+lean*.22-gx*1.8):lean*.55;
-    const rise=lift-(gy>0?6.1:2.0)*gy;
-    const perspective=gx?' perspective(140vw) rotateY('+(-gx*5.4).toFixed(3)+'deg)':'';
-    cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+rise.toFixed(3)+'vmin,0) rotate('+(roll+gx*.34).toFixed(3)+'deg) scale('+(full?'1.021':'1.014')+')'+perspective;
+    const side=full?(-look*.43+lean*.22-gx*1.25):lean*.55;
+    const rise=lift-(gy>0?2.38:1.55)*gy;
+    const zoom=full?(1.017+Math.abs(gx)*.035+Math.max(gy,0)*.062+Math.abs(lean)*.009).toFixed(4):'1.014';
+    const perspective=gx?' perspective(140vw) rotateY('+(-gx*2.1).toFixed(3)+'deg)':'';
+    cabin.style.transform='translate3d('+side.toFixed(3)+(full?'vw,':'vmin,')+rise.toFixed(3)+'vmin,0) rotate('+(roll+gx*.34).toFixed(3)+'deg) scale('+zoom+')'+perspective;
     if(full){
-      shaft.style.translate=(-look*.46-gx*.78).toFixed(3)+'vw '+(pitch*.17-gy*.9).toFixed(3)+'vmin';
-      mirror.style.translate=(-look*.12-gx*.45).toFixed(3)+'vw '+(-Math.min(0,gy)*1.4).toFixed(3)+'vmin';
+      shaft.style.translate=(-look*.16-gx*.52).toFixed(3)+'vw '+(pitch*.15-gy*.59).toFixed(3)+'vmin';
       reflection.style.setProperty('--blink',gaze.lids.toFixed(2));
-      mirror.style.scale=(1+Math.max(gx,0)*.041).toFixed(3);
-      reflection.style.translate=(look*4.8+gx*9).toFixed(2)+'% '+(gy*6-scene.heave*.5).toFixed(2)+'%';
+      reflection.style.translate=(look*1.35+gx*2.4).toFixed(2)+'% '+(gy*2.25-scene.heave*.38).toFixed(2)+'%';
       knees.style.setProperty('--pedal',(-pitch*.75+scene.heave*.10).toFixed(3)+'vmin');
     }
-    light.style.opacity=(.4*(1-shade)).toFixed(2);
+    light.style.opacity=((full ? .16 : .4)*(1-shade)).toFixed(2);
     light.style.transform='translate3d('+((scene.sun-.33)*85).toFixed(2)+'%,0,0)';
-    const dim=(shade*(full ? .46:.35)).toFixed(2);
+    const dim=(shade*(full ? .21:.35)).toFixed(2);
     interior.style.setProperty('--shade',dim);
     dash.style.setProperty('--shade',(rightShade*.44).toFixed(2));
   }
   reduceMotion.addEventListener('change',resetMotion);
   function draw(dt=0,accel=0){
-    if(full&&!reduceMotion.matches&&dt){
+    if(full&&wide.matches&&!reduceMotion.matches&&dt){
       const busy=official.expanded()||journal.open;
       gaze.step(dt,scene,busy);
     }
-    scene.draw(meter.route,views[view],speed,full ? .382 : undefined,gaze.x,gaze.y);
+    scene.draw(meter.route,views[view],speed,full&&wide.matches ? .375 : undefined,gaze.x,gaze.y,full&&panoramic.matches);
     const n=String(Math.round(speed));
     if(speedText.textContent!==n)speedText.textContent=n;
     followRoad(dt,accel);
@@ -256,7 +276,7 @@
     if(journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
     if(e.key==='Escape'){if(running)pauseButton.click();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;
-    if(full&&!reduceMotion.matches&&!e.repeat&&!official.expanded()){
+    if(full&&wide.matches&&!reduceMotion.matches&&!e.repeat&&!official.expanded()){
       const code=e.key.toLowerCase();
       if(code==='g'){gaze.toggle.click();e.preventDefault();return}
       const glance={arrowleft:'left',arrowright:'mirror',d:'dials'}[code];
