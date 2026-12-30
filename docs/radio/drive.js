@@ -57,6 +57,9 @@
   function paintMirror(key){
     scene.rear(glass[key],meter.route,speed,key,mirrors.angles[key]);
   }
+  for(const trigger of [mirrors.button,...cabin.querySelectorAll('[data-look=mirror],[data-look=left]')]){
+    for(const event of ['pointerenter','focus'])trigger.addEventListener(event,()=>hand.prepare(),{once:true});
+  }
   const watch=window.RonuWatch?new RonuWatch(wheel):null;
   const lamps=cabin.querySelector('.lamps');
   cabin.querySelectorAll('[data-look]').forEach(button=>{
@@ -148,6 +151,7 @@
     if(full){
       watch?.update(meter.seconds,steer,shade,scene.sun,reduceMotion.matches);
       if(wide.matches){
+        hand.updateWatch(watch?.revision);
         const sun=reduceMotion.matches ? .5 : Math.round(scene.sun*128)/128;
         driver?.draw(steer,watch,sun,Math.round(shade*32)/32);
       }
