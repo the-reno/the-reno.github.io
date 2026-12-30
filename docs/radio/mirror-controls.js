@@ -1,7 +1,8 @@
 'use strict';
 // Offsets are physical glass angles in degrees. Store each mirror independently of the trip.
 window.MirrorControls=class MirrorControls{
-  constructor(onChange){
+  constructor(onChange,hand){
+    this.hand=hand;
     this.onChange=onChange;
     this.panel=$('mirrorPanel');
     this.select=$('mirrorSelect');
@@ -9,7 +10,7 @@ window.MirrorControls=class MirrorControls{
     this.inputs={horizontal:$('mirrorHorizontal'),vertical:$('mirrorVertical')};
     this.angles={};
     const saved=read('mirrors.v1',{});
-    for(const key of ['rear','wing','right']){
+    for(const key of ['rear','wing']){
       this.angles[key]={};
       for(const [axis,input] of Object.entries(this.inputs)){
         const val=saved?.[key]?.[axis];
@@ -20,18 +21,45 @@ window.MirrorControls=class MirrorControls{
     this.active='rear';
     this.button.onclick=()=>this.isOpen?this.close(true):this.open(this.active,this.button);
     $('mirrorClose').onclick=()=>this.close(true);
-    this.select.onchange=()=>{this.active=this.select.value;this.showValues();onChange(this.active)};
+    this.select.onchange=()=>{this.active=this.select.value;this.update()};
     for(const [axis,input] of Object.entries(this.inputs)){
       input.oninput=()=>{
         this.angles[this.active][axis]=input.valueAsNumber;
-        this.showValues();
-        onChange(this.active);
+        this.update();
       };
       input.onchange=()=>save('mirrors.v1',this.angles);
     }
+    for(const [look,key] of [['mirror','rear'],['left','wing']]){
+      const glass=document.querySelector('[data-look='+look+']');
+      let drag=null;
+      glass.onpointerdown=event=>{
+        if(!this.available||!event.isPrimary||event.button!==0)return;
+        this.open(key,glass);
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,...this.angles[key]};
+        glass.setPointerCapture(event.pointerId);
+        hand.hold(true);
+      };
+      glass.onpointermove=event=>{
+        if(!drag||drag.id!==event.pointerId||!this.isOpen||key!==this.active)return;
+        const box=glass.getBoundingClientRect();
+        this.setOffset('horizontal',drag.horizontal+14*(event.clientX-drag.x)/box.width);
+        this.setOffset('vertical',drag.vertical-8*(event.clientY-drag.y)/box.height);
+        this.update();
+      };
+      glass.onlostpointercapture=()=>{
+        if(!drag)return;
+        drag=null;
+        save('mirrors.v1',this.angles);
+        hand.hold(false);
+      };
+    }
+    for(const input of Object.values(this.inputs)){
+      input.addEventListener('pointerdown',()=>{this.update();hand.hold(true)});
+    }
+    for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>hand.hold(false));
     $('mirrorReset').onclick=()=>{
       this.angles[this.active]={horizontal:0,vertical:0};
-      this.showValues();save('mirrors.v1',this.angles);onChange(this.active);
+      this.update();save('mirrors.v1',this.angles);
     };
     document.addEventListener('keydown',event=>{
       if(this.isOpen&&event.key==='Escape'){
@@ -58,6 +86,15 @@ window.MirrorControls=class MirrorControls{
     document.addEventListener('fullscreenchange',syncScreen);
     syncScreen();
   }
+  setOffset(axis,value){
+    const input=this.inputs[axis],step=Number(input.step);
+    this.angles[this.active][axis]=limit(Math.round(value/step)*step,+input.min,+input.max);
+  }
+  update(){
+    this.showValues();
+    this.onChange(this.active);
+    this.hand.move(this.active,this.angles[this.active]);
+  }
   get isOpen(){return !this.panel.hidden}
   setAvailable(value){
     this.available=value;
@@ -70,13 +107,13 @@ window.MirrorControls=class MirrorControls{
     this.returnFocus=trigger;
     this.panel.hidden=false;
     this.button.setAttribute('aria-expanded','true');
-    this.showValues();
-    this.onChange(key);
+    this.update();
     this.select.focus({preventScroll:true});
   }
   close(returnFocus){
     if(!this.isOpen)return;
     this.panel.hidden=true;
+    this.hand.release();
     document.body.removeAttribute('data-adjust-mirror');
     this.button.setAttribute('aria-expanded','false');
     if(returnFocus)(this.returnFocus||this.button).focus({preventScroll:true});

@@ -47,19 +47,21 @@
   const rear=$('rearGlass'),wing=$('sideGlass'),right=$('rightGlass');
   const gaze=new DriverGlances(),knees=cabin.querySelector('.knees');
   const glass={rear,wing,right};
-  const preview=$('rightMirrorPreview').getContext('2d');
+  const hand=new MirrorHands($('mirrorHand'),{
+    steering:()=>steer, watch:()=>watch,
+    lift:side=>driver?.liftHand(side)
+  });
   const mirrors=new MirrorControls(key=>{
     if(active&&full)paintMirror(key);
-  });
+  },hand);
   function paintMirror(key){
     scene.rear(glass[key],meter.route,speed,key,mirrors.angles[key]);
-    if(key==='right'&&mirrors.isOpen&&mirrors.active===key)preview.drawImage(right,0,0);
   }
   const watch=window.RonuWatch?new RonuWatch(wheel):null;
   const lamps=cabin.querySelector('.lamps');
   cabin.querySelectorAll('[data-look]').forEach(button=>{
     button.onclick=()=>{
-      const mirrorKey={mirror:'rear',left:'wing',right:'right'}[button.dataset.look];
+      const mirrorKey={mirror:'rear',left:'wing'}[button.dataset.look];
       if(mirrorKey&&full&&wide.matches)mirrors.open(mirrorKey,button);
       else if(full&&wide.matches&&running&&!reduceMotion.matches)gaze.glance(button.dataset.look);
     };
@@ -89,6 +91,7 @@
     }
     body.classList.toggle('pov',full);
     mirrors.setAvailable(full&&wide.matches);
+    if(!full||!wide.matches)hand.stop();
     if(full&&notesButton.parentNode!==cabin)cabin.append(notesButton);
     if(!full&&notesButton.parentNode!==tools)tools.prepend(notesButton);
     reflect=0;
@@ -120,7 +123,7 @@
     if(reflect<=0){
       paintMirror('rear');
       if(wide.matches)paintMirror('wing');
-      if(panoramic.matches||(mirrors.isOpen&&mirrors.active==='right'))paintMirror('right');
+      if(panoramic.matches)paintMirror('right');
       reflect=1/24;
     }
   }

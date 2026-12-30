@@ -17,18 +17,19 @@
 <link rel="preload" href="v6-driver.webp" as="image">
 <link rel="stylesheet" href="radio.css?v=105">
 <link rel="stylesheet" href="drive.css?v=108">
-<link rel="stylesheet" href="mirror.css?v=108">
+<link rel="stylesheet" href="mirror.css?v=109">
 <script defer src="alpha.js?v=105"></script>
 <script defer src="radio.js?v=105"></script>
 <script defer src="drive-audio.js?v=107"></script>
-<script defer src="road.js?v=108"></script>
+<script defer src="road.js?v=109"></script>
 <script defer src="instruments.js?v=106"></script>
 <script defer src="mileage.js?v=105"></script>
 <script defer src="glances.js?v=107"></script>
-<script defer src="v5-driver.js?v=107"></script>
-<script defer src="mirror-controls.js?v=108"></script>
+<script defer src="v5-driver.js?v=109"></script>
+<script defer src="mirror-hands.js?v=109"></script>
+<script defer src="mirror-controls.js?v=109"></script>
 <script defer src="interior.js?v=107"></script>
-<script defer src="drive.js?v=108"></script>
+<script defer src="drive.js?v=109"></script>
 </head>
 <body>
 <main>
@@ -72,7 +73,7 @@
  </div>
  <button class="look-at" data-look="mirror" aria-label="Adjust the interior mirror" title="Adjust the interior mirror"></button>
  <button class="look-at" data-look="left" aria-label="Adjust the left mirror" title="Adjust the left mirror"></button>
- <button class="look-at" data-look="right" aria-label="Adjust the right mirror" title="Adjust the right mirror"></button>
+ <canvas id="mirrorHand" width="1" height="1" aria-hidden="true"></canvas>
  <button class="look-at" data-look="dials" aria-label="Look down at the gauges" title="Look down at the gauges (D)"></button>
  <div id="parkMeter" role="group" aria-label="Odometer" title="Total distance driven in this browser">
   <span id="parkMileage">00000</span><span id="tenths">0</span>
@@ -153,8 +154,7 @@
   </div>
   <section id="mirrorPanel" aria-labelledby="mirrorTitle" hidden>
    <header><strong id="mirrorTitle">Mirrors</strong><button type="button" id="mirrorClose" aria-label="Close mirror controls">×</button></header>
-   <label class="mirror-select"><select id="mirrorSelect" aria-label="Mirror"><option value="rear">Interior</option><option value="wing">Left</option><option value="right">Right</option></select></label>
-   <canvas id="rightMirrorPreview" width="248" height="120" aria-label="Right mirror from the driver’s seat"></canvas>
+   <label class="mirror-select"><select id="mirrorSelect" aria-label="Mirror"><option value="rear">Interior</option><option value="wing">Left</option></select></label>
    <label for="mirrorHorizontal">Horizontal <output for="mirrorHorizontal" id="horizontalValue">0°</output></label>
    <input id="mirrorHorizontal" type="range" min="-7" max="7" step="0.25" value="0">
    <label for="mirrorVertical">Vertical <output for="mirrorVertical" id="verticalValue">0°</output></label>

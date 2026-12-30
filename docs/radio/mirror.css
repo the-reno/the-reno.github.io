@@ -17,8 +17,6 @@ body:not(.pov) #mirrorTools{left:auto;right:var(--side);top:60px}
 #mirrorPanel header strong{font-size:15px}
 #driveTools #mirrorClose{font-size:22px;line-height:1;min-height:30px}
 #mirrorSelect{width:100%;padding:6px 8px;border:1px solid #907356;border-radius:5px;background:#29221b;color:inherit;font:inherit}
-#rightMirrorPreview{display:none;width:100%;max-height:13vh;object-fit:contain;pointer-events:none}
-body[data-adjust-mirror=right] #rightMirrorPreview{display:block}
 #mirrorPanel label{font-size:13px}
 #mirrorPanel output{color:#eac398;font-variant-numeric:tabular-nums}
 #mirrorPanel input{width:100%;height:22px;margin:0;accent-color:#edbd82}
@@ -26,14 +24,9 @@ body[data-adjust-mirror=right] #rightMirrorPreview{display:block}
 #driveTools #mirrorTools [hidden],#driveTools #mirrorPanel[hidden]{display:none}
 @media(min-width:640px) and (aspect-ratio > 6/5){
  body.pov .look-at:is([data-look=mirror],[data-look=left]){
-  display:block;position:absolute;min-height:32px;min-width:32px;cursor:pointer;background:transparent
+  display:block;position:absolute;min-height:32px;min-width:32px;cursor:grab;touch-action:none;background:transparent
  }
- body[data-adjust-mirror=rear] .rear-view,body[data-adjust-mirror=wing] .wing-field,
- body[data-adjust-mirror=right] #rightGlass{outline:1px solid #ffe1a78c}
-}
-body.pov .look-at[data-look=right]{display:none}
-@media(min-width:640px) and (min-aspect-ratio:183/100){
- body.pov .look-at[data-look=right]{position:absolute;display:block;left:108%;top:45.4%;width:16.5%;height:10.8%;background:transparent;cursor:pointer}
+ body[data-adjust-mirror=rear] .rear-view,body[data-adjust-mirror=wing] .wing-field{outline:1px solid #ffe1a78c}
 }
 @media(hover:hover) and (pointer:fine){
  body.pov:not(.parked) #driveTools.idle #mirrorTools:not(:hover,:focus-within){opacity:.35}
@@ -42,4 +35,22 @@ body.pov .look-at[data-look=right]{display:none}
 @media(min-width:640px) and (aspect-ratio > 6/5){
  body.pov .look-at[data-look=mirror]{left:63%;top:calc(6.2% - var(--extra));width:20.5%;height:10%}
  body.pov .look-at[data-look=left]{left:2%;top:41%;width:10%;height:13%}
+}
+
+body.pov .look-at:is([data-look=mirror],[data-look=left]):active{cursor:grabbing}
+#mirrorHand{position:absolute;pointer-events:none;left:0;top:calc(-1 * var(--extra));width:100%;height:calc(100% + var(--extra));visibility:hidden}
+body.pov .cabin[data-lifted-hand] #mirrorHand{visibility:visible}
+/* The flat steering fallback uses the same two Cycles passes as the mesh. */
+body.pov .cabin[data-lifted-hand] .shaft:not(.mesh-ready) .spokes{
+ background:url(v6-wheel.webp) 49.737% 0/47.22222% 68.75% no-repeat
+}
+body.pov .cabin[data-lifted-hand] .shaft:not(.mesh-ready) .spokes:before{
+ content:"";position:absolute;inset:0;background:url(v6-arms.webp) center/100% 100% no-repeat
+}
+body.pov .cabin[data-lifted-hand=rear] .shaft:not(.mesh-ready) .spokes:before{clip-path:inset(0 50% 0 0)}
+body.pov .cabin[data-lifted-hand=wing] .shaft:not(.mesh-ready) .spokes:before{clip-path:inset(0 0 0 50%)}
+body.pov .cabin[data-lifted-hand=rear] .watch-face{display:none}
+
+@media(max-height:700px) and (min-width:640px){
+ body[data-adjust-mirror=wing] #driveTools #mirrorPanel{left:max(var(--side),13vw)}
 }

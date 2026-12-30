@@ -69,7 +69,7 @@ window.VenceDriver=class VenceDriver {
         varying vec3 tint;
         uniform mat4 projection;
         uniform vec3 pivot, axis;
-        uniform float angle, arms;
+        uniform float angle, arms, liftedHand;
         uniform vec4 crop;
         varying vec3 uv;
         vec3 rotateAxis(vec3 v){
@@ -104,6 +104,7 @@ window.VenceDriver=class VenceDriver {
           vec4 clip=projection*vec4(moved,1.);
           vec2 xy=(pixels(clip)-vec2(0.,345.))/vec2(1440.,735.);
           gl_Position=vec4((xy*vec2(2.,-2.)+vec2(-1.,1.))*clip.w,clip.zw);
+          if(arms>.5 && liftedHand*p.x>0.)gl_Position=vec4(2.,2.,2.,1.);
         }`);
       attach(gl.FRAGMENT_SHADER,`
         precision highp float;
@@ -131,6 +132,7 @@ window.VenceDriver=class VenceDriver {
       gl.uniformMatrix4fv(loc('projection'),false,new Float32Array(model,0,16));
       gl.uniform3fv(loc('pivot'),new Float32Array(model,64,3));
       gl.uniform3fv(loc('axis'),new Float32Array(model,76,3));
+      this.handLoc=loc('liftedHand');
       this.angleLoc=loc('angle');this.arms=loc('arms');this.crop=loc('crop');
       this.position=gl.getAttribLocation(prog,'position');
       this.normal=gl.getAttribLocation(prog,'normal');
@@ -185,6 +187,13 @@ window.VenceDriver=class VenceDriver {
     }
   }
 
+  liftHand(side){
+    if(this.liftedHand===side)return;
+    this.liftedHand=side;
+    this.last=null;
+    this.draw(this.angle);
+  }
+
   draw(degrees,watch=this.watch,sun=this.sun??.5,shade=this.shade??0){
     this.angle=degrees;
     this.watch=watch;
@@ -204,6 +213,7 @@ window.VenceDriver=class VenceDriver {
     }
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(this.angleLoc,degrees*Math.PI/180);
+    gl.uniform1f(this.handLoc,this.liftedHand||0);
     gl.uniform2f(this.daylight,(sun-.5)*2.4,1-.78*shade);
     this.parts.forEach(({vertex,normal,index,tex,count,crop},i)=>{
       gl.uniform1f(this.arms,i);

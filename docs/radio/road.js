@@ -40,24 +40,6 @@ window.MountainRoad=(()=>{
     const sight=ray.map((n,i)=>n-twice*normal[i]);
     return {origin,x:sight[0]/-sight[1],z:sight[2]/-sight[1]};
   }
-  function rearWindow(ctx,W,H,f,optics){
-    // The raked quarter pillars, roof lining and parcel shelf move within the
-    // reflection as the glass tilts. The chrome housing stays fixed.
-    const [eyeX,eyeY,eyeZ]=optics.origin;
-    ctx.beginPath();ctx.rect(0,0,W,H);
-    for(let i=0;i<=48;i++){
-      const a=2*Math.PI*i/48,dx=cos(a),dz=sin(a);
-      const u=Math.sign(dx)*abs(dx)**.52,v=Math.sign(dz)*abs(dz)**.54;
-      const depth=eyeY+1.83-.39*v;
-      const x=W*.5+f*((.33+.578*u-eyeX)/depth-optics.x);
-      const y=H*.5-f*((1.345+.146*v-eyeZ)/depth-optics.z);
-      if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-    }
-    ctx.closePath();
-    const lining=ctx.createLinearGradient(0,0,0,H);
-    lining.addColorStop(0,'#302b25');lining.addColorStop(.55,'#211f1a');lining.addColorStop(1,'#4a3d30');
-    ctx.fillStyle=lining;ctx.fill('evenodd');
-  }
   const wheelbase=2.62,steeringRatio=19;
   // Road wavelengths (metres), amplitude (mm) and phase. Solve the response
   // of a damped suspension to each ripple at the current speed. Sampling by
@@ -346,9 +328,9 @@ window.MountainRoad=(()=>{
       // The panorama is the packed Blender plate. The mirrors see the
       // opposite, cooler ridge and never show a second sun.
       const plate=mirror?this.sky:this.sunset;
-      const skyH=mirror?max(horizon/.58,(H-horizon)/.32,W*.64):max(horizon/.64,W*.449,lensH*.94);
+      const skyH=mirror?max(H+2,(W+2)*plate.height/(plate.width*.60),horizon/.58,(H-horizon)/.32,W*.75):max(horizon/.64,W*.449,lensH*.94);
       const skyW=skyH*plate.width/plate.height;
-      const skyX=mirror?max(W-skyW,min(0,W*.5-skyW*.678-heading*W*.24-f*optics.x)):
+      const skyX=mirror?max(W-skyW,min(-skyW*.38,W*.5-skyW*.678-heading*W*.24-f*optics.x)):
         max(W-skyW,min(0,W*.574-skyW*.576-heading*min(f*.41,W*.21)));
       const skyY=mirror?min(0,max(H-skyH,horizon-skyH*.65-H*.08)):horizon-skyH*.472-lensH*.183;
       const sunX=skyX+skyW*.576,sunY=skyY+skyH*.472;
@@ -580,7 +562,9 @@ window.MountainRoad=(()=>{
           // quarter panel on its inside edge, below the chrome window trim.
           ctx.save();
           if(right){ctx.translate(W,0);ctx.scale(-1,1)}
-          const shift=(right?-1:1)*f*(mirrors[view].aim[0]-optics.x);
+          // The near edge of the door leaves the field before it can fill the glass.
+          const sweep=(right?-1:1)*f*(mirrors[view].aim[0]-optics.x);
+          const shift=max(-W*.10,min(W*.26,sweep));
           const lift=f*(optics.z-mirrors[view].aim[2]);
           ctx.translate(shift,lift);
           const outer=W+max(0,-shift),bottom=H+max(0,-lift);
@@ -599,7 +583,7 @@ window.MountainRoad=(()=>{
           path('#e7c197',[W*.894,H*.566,W*.926,H*.61,W,H*.707],false,max(.9,W*.008));
           path('#ec795a',[W*.902,H*.60,W,H*.757],false,max(.55,W*.004));
           ctx.restore();
-        }else rearWindow(ctx,W,H,f,optics);
+        }
         return;
       }
       // The follow camera is locked to the rear axle. Body height and roll
