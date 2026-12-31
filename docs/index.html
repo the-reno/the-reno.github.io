@@ -12,7 +12,7 @@
 <meta content="Triathlon, science, markets and making. Ideas to explore. Models to test. Things to build." name="description"/>
 <title>Ronu.one — Explore</title>
 
-<meta content="index, follow" name="robots"/><link rel="canonical" href="https://ronu.one/"/><meta content="no-referrer" name="referrer"/><meta content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://ronu-records.rafatreno.workers.dev https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/><link href="/styles.css?v=20260924-live1" rel="stylesheet"/><link href="/main-pages.css?v=20261229-nest1" rel="stylesheet"/><link href="/components.css?v=20261020-directional1" rel="stylesheet"/><link href="/narrative.css?v=20261126-cash-article1" rel="stylesheet"/><link href="/feedback.css?v=20260926-feedback-top1" rel="stylesheet"/><link href="/project.css?v=20261229-nest9" rel="stylesheet"/><style>
+<meta content="index, follow" name="robots"/><link rel="canonical" href="https://ronu.one/"/><meta content="no-referrer" name="referrer"/><meta content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://ronu-records.rafatreno.workers.dev https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://aovivo.alphafm.com.br; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/><link href="/styles.css?v=20260924-live1" rel="stylesheet"/><link href="/main-pages.css?v=20261231-radio1" rel="stylesheet"/><link href="/components.css?v=20261020-directional1" rel="stylesheet"/><link href="/narrative.css?v=20261126-cash-article1" rel="stylesheet"/><link href="/feedback.css?v=20260926-feedback-top1" rel="stylesheet"/><link href="/project.css?v=20261229-nest9" rel="stylesheet"/><style>
 #browse-page:not([data-page="all"]) #westfield-feature{display:none}
 #westfield-feature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;font:15px/1.5 "Segoe UI",Arial,sans-serif}
 #westfield-feature h2{font:30px/1.2 Consolas,monospace;letter-spacing:-1px}
@@ -53,7 +53,20 @@
 </header>
 <div class="reading-progress" hidden id="reading-progress"><span></span></div>
 <main id="main" tabindex="-1">
-<div class="wrap" data-page="all" id="browse-page"><section class="index-hero" id="page-intro" aria-labelledby="page-title"><div class="index-copy home-hero-copy"><div class="home-hero-heading"><h1 class="index-title" id="page-title" tabindex="-1">Explore<span>.</span></h1><p class="index-statement is-inline">Stay <em>curious.</em></p></div><div class="index-intro home-hero-intro"><p class="home-welcome">Welcome to my lab.</p><p>Ideas to explore. Models to test. Things to build.</p></div></div></section><article id="westfield-feature" aria-label="Featured project"><div><div class=tag>FEATURED PROJECT</div><h2>Westfield <span>⇄</span> New York</h2><p>When my train was late, I couldn’t always find what I needed on the <a href="https://www.njtransit.com/">NJ Transit website</a>. So I built this page to check delays and connections in one place.</p><p>It’s still a work in progress, but it’s working well for me.</p><a class=cta href="/trains/">Check the trains →</a><small>Data from <a href="https://www.njtransit.com/" style="text-decoration:underline">NJ TRANSIT</a> · <a style="text-decoration:underline" href="https://www.njtransit.com/dv-to">DepartureVision ↗</a> · Independent project by Ronu.one</small></div>
+<div class="wrap" data-page="all" id="browse-page"><section class="index-hero" id="page-intro" aria-labelledby="page-title"><div class="index-copy home-hero-copy"><div class="home-hero-heading"><h1 class="index-title" id="page-title" tabindex="-1">Explore<span>.</span></h1><p class="index-statement is-inline">Stay <em>curious.</em></p></div><div class="index-intro home-hero-intro"><p class="home-welcome">Welcome to my lab.</p><p>Ideas to explore. Models to test. Things to build.</p></div></div><ronu-radio aria-label="Ronu Radio" role="region">
+    <div class="radio-strip">
+      <img class="radio-cover" src="/radio/banner.webp" width="164" height="112" alt="">
+      <div class="radio-track"><span>Ronu Radio</span><h2>Alpha FM</h2><p>São Paulo <b>·</b> <span>101.7 FM</span></p></div>
+      <div class="radio-scale" aria-hidden="true"><div><i></i></div><span>88</span><span>98</span><span>108 MHz</span></div>
+      <a class="radio-listen" href="https://aovivo.alphafm.com.br/" target="_blank" rel="noopener" aria-label="Listen to Alpha FM" aria-controls="home-radio-player"><i aria-hidden="true"></i><span>Listen</span></a>
+      <a class="radio-drive" href="/radio" target="_blank" rel="noopener">Open driver <span aria-hidden="true">↗</span><span class="sr-only"> in a new tab</span></a>
+    </div>
+    <section class="radio-float" id="home-radio-player" popover aria-label="Alpha FM official player">
+      <header><strong>Alpha FM <small>101.7</small></strong><button type="button" data-stop>Stop</button><button type="button" popovertarget="home-radio-player" popovertargetaction="hide" autofocus>Minimize</button></header>
+      <div class="radio-frame"></div>
+      <footer><a href="https://aovivo.alphafm.com.br/" target="_blank" rel="noopener">Official station player ↗</a></footer>
+    </section>
+  </ronu-radio></section><article id="westfield-feature" aria-label="Featured project"><div><div class=tag>FEATURED PROJECT</div><h2>Westfield <span>⇄</span> New York</h2><p>When my train was late, I couldn’t always find what I needed on the <a href="https://www.njtransit.com/">NJ Transit website</a>. So I built this page to check delays and connections in one place.</p><p>It’s still a work in progress, but it’s working well for me.</p><a class=cta href="/trains/">Check the trains →</a><small>Data from <a href="https://www.njtransit.com/" style="text-decoration:underline">NJ TRANSIT</a> · <a style="text-decoration:underline" href="https://www.njtransit.com/dv-to">DepartureVision ↗</a> · Independent project by Ronu.one</small></div>
 <figure><a href="/trains/" aria-label="Open Westfield Trains"><svg viewBox="0 0 500 205" role=img aria-label="Illustration of the route from Westfield through Newark to New York Penn">
 <g fill="none" stroke="#603214" stroke-width="1.4" stroke-linejoin="round"><path d="M10 131h9v-19l19-16 19 16v19h8V99h5V85l6-12 6 12v14h6v32h14v-17l16-12 16 12v17h94v-18h7V94h18v37h6V83h7v-9h9v9h6v48h9V96h13v35h26v-21h20v21h8V86h12v45h6V65h5v-9h8v9h5v66h5V82h14v49h8V60h5V47h4V32h3V17v15h3v15h4v13h5v71h6V77h12v54h6V51h6V41l8-8v98h12"/><path stroke="#80421c" d="M26 131v-15h23v15m57 0v-12h23v12m111-31h8m-8 6h8m-8 6h8m185-46v47m-6-46v47m-6-46v47m-39-38v42M16 138h469"/></g>
 <path id="rail" d="M38 149H462" stroke="#141416" stroke-width="3"/><g stroke="#141416" fill="#ffb277" stroke-width="2.5"><circle cx="38" cy="149" r="6"/><circle cx="85" cy="149" r="3.5"/><circle cx="132" cy="149" r="3.5"/><circle cx="179" cy="149" r="3.5"/><circle cx="226" cy="149" r="3.5"/><circle cx="273" cy="149" r="6"/><circle cx="367" cy="149" r="3.5"/><circle cx="462" cy="149" r="6"/></g>
@@ -85,9 +98,9 @@
 <script defer src="/routes.js?v=20260930-paths1"></script>
 <script defer src="/project.js?v=20261229-nest9"></script>
 <script defer src="/narrative.js?v=20261229-nest9"></script>
-<script defer src="/main-pages.js?v=20261229-nest1"></script>
+<script defer src="/main-pages.js?v=20261231-radio1"></script>
 <script defer src="/carousel.js?v=20261020-images1"></script>
-<script defer src="/app.js?v=20261229-nest9"></script>
+<script defer src="/app.js?v=20261231-radio1"></script>
 <script defer src="/records-config.js?v=20260925-records4"></script>
 <script defer src="/analytics-config.js?v=20260930-ga1"></script>
 <script defer src="/privacy-controls.js?v=20260930-always1"></script>

@@ -3,7 +3,7 @@
 .driving main{
  --pad:max(17px,env(safe-area-inset-bottom));--side:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
  --seat:min(65dvh,calc(100dvh - 33.9vw - var(--pad) - 54px));
- height:100dvh;min-height:0;padding:0;background:#0d0906
+ height:100vh;height:100dvh;min-height:0;padding:0;background:#0d0906
 }
 .driving:not([data-camera=driver]) .cabin{display:none}
 .driving .notebook{display:none}
@@ -253,15 +253,15 @@ body[data-camera=driver] #driveBar{left:71.4%}
    empty strip of glass on taller windows, keeping the wheel circular. */
 .seat-trim,.rear-view,.knees,#driver3d,.look-at,#driveTools #gazeToggle{display:none}
 body.pov main{
- --extra:clamp(0px,100dvh - 56.25vw,23dvh);
+ --extra:max(0px,100dvh - 56.25vw);
  --v5:url(v5-cabin.webp)
 }
-body.pov[data-camera=driver] #road{height:calc(75dvh + var(--extra)*.875)}
+body.pov[data-camera=driver] #road{height:min(100%,calc(75dvh + var(--extra)*.875))}
 body.pov[data-camera=driver] .cabin{
  top:var(--extra);width:min(100vw,177.778dvh);margin-inline:auto;transform-origin:50% 53%
 }
 #rightGlass{display:none}
-@media(min-aspect-ratio:183/100) and (min-width:640px){
+@media(min-aspect-ratio:183/100) and (min-width:560px){
  body.pov[data-camera=driver] #road{height:100dvh}
  body.pov #rightGlass{
   display:block;position:absolute;left:108%;top:45.4%;width:16.5%;height:10.8%;
@@ -386,7 +386,7 @@ body.pov #ambience{width:clamp(55px,4vw,86px);margin:0 5px 0 1px}
  body.pov #drivePause{width:100%}
 }
 @media(max-width:1090px){
- body.pov #driveBar{gap:0;padding:1px 3px;right:1vw}
+ body.pov #driveBar{gap:0;padding:1px 3px;right:max(1vw,env(safe-area-inset-right))}
  body.pov #driveBar button{min-width:30px;min-height:31px}
  body.pov #driveBar>div{padding:0}
  body.pov #speedDisplay{width:56px;font-size:10px}
@@ -397,7 +397,7 @@ body.pov #ambience{width:clamp(55px,4vw,86px);margin:0 5px 0 1px}
 @media(max-width:859px){
  body.pov #driveTools #meter{font-size:10px;min-width:60px;padding-inline:0}
  body.pov #ambience{width:58px;margin:0}
- body.pov #cameraView,body.pov #driveTools #gazeToggle{top:7px}
+ body.pov #cameraView,body.pov #driveTools #gazeToggle{top:max(7px,env(safe-area-inset-top))}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  body.pov #driveTools>:is(#gazeToggle,#cameraView,#driveBar){transition:opacity .18s}
@@ -408,10 +408,10 @@ body.pov #ambience{width:clamp(55px,4vw,86px);margin:0 5px 0 1px}
 
 /* In portrait, frame the passenger side of the same cabin. Keep the
    station, watch and book together above a separate touch control strip. */
-@media(max-width:639px),(max-aspect-ratio:6/5){
+@media(max-width:559px),(max-aspect-ratio:6/5){
  body.pov main{
   --strip:calc(var(--pad) + 55px);
-  --width:min(244vw,151dvh);
+  --width:min(244vw,151dvh,calc((100dvh - var(--strip)) * 16 / 9));
   --height:calc(var(--width) * .5625);
   --extra:calc(100dvh - var(--height) - var(--strip))
  }
@@ -424,13 +424,13 @@ body.pov #ambience{width:clamp(55px,4vw,86px);margin:0 5px 0 1px}
  body.pov .mesh-ready .spokes{background:url(v6-driver.webp) center/100% 100% no-repeat}
  body.pov #driveBar{
   display:flex;left:50%;right:auto;transform:translateX(-50%);padding:2px 4px;gap:1px;
-  max-width:calc(100vw - 8px)
+  max-width:calc(100% - 2 * var(--side))
  }
  body.pov #driveBar button{min-height:36px;min-width:32px}
  body.pov #driveBar #drivePause{width:34px}
  body.pov #driveBar #meter{min-width:66px}
  body.pov #ambience{width:clamp(37px,calc(100vw - 298px),95px);margin:0 4px 0 0}
- body.pov #cameraView{right:6px;top:max(8px,env(safe-area-inset-top));min-width:34px;padding:0 7px}
+ body.pov #cameraView{right:max(6px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));min-width:34px;padding:0 7px}
  body.pov #driveTools.idle>:is(#cameraView,#driveBar){opacity:1!important}
  body.pov #dashboard #officialAlpha,body.pov #dashboard #reconnect{height:max(35%,32px)}
  body.pov #driveNotes{min-height:37px}
@@ -446,7 +446,7 @@ body.pov .watch-face{
  width:5.277778%;height:6.666667%
 }
 body.pov .mesh-ready .watch-face{display:none}
-@media(max-width:639px),(max-aspect-ratio:6/5){
+@media(max-width:559px),(max-aspect-ratio:6/5){
  body.pov .mesh-ready .watch-face{display:block}
 }
 /* Warm instrument bulbs are visible inside the bezels, behind the wheel.

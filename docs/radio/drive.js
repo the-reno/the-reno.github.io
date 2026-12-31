@@ -42,8 +42,8 @@
   const light=cabin.querySelector('.sunlight');
   const dash=$('dashboard'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // The full cockpit fits on wide screens.
-  const wide=matchMedia('(min-width:640px) and (aspect-ratio > 6/5)');
-  const panoramic=matchMedia('(min-aspect-ratio:183/100) and (min-width:640px)');
+  const wide=matchMedia('(min-width:560px) and (aspect-ratio > 6/5)');
+  const panoramic=matchMedia('(min-aspect-ratio:183/100) and (min-width:560px)');
   const rear=$('rearGlass'),wing=$('sideGlass'),right=$('rightGlass');
   const gaze=new DriverGlances(),knees=cabin.querySelector('.knees');
   const glass={rear,wing,right};

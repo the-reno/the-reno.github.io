@@ -10,6 +10,7 @@ body:not(.pov) #mirrorTools{left:auto;right:var(--side);top:60px}
 #driveTools #screenToggle{display:grid;place-items:center}
 #driveTools #mirrorPanel{
  top:max(60px,calc(env(safe-area-inset-top) + 56px));left:var(--side);width:min(250px,90vw);
+ max-height:calc(100dvh - max(60px,env(safe-area-inset-top) + 56px) - var(--pad));overflow-y:auto;overscroll-behavior:contain;
  display:grid;gap:7px;padding:10px 14px 12px;color:#f8eddd;
  background:linear-gradient(135deg,#32281ff7,#191612f7);box-shadow:0 6px 20px #160c0655
 }
@@ -22,7 +23,7 @@ body:not(.pov) #mirrorTools{left:auto;right:var(--side);top:60px}
 #mirrorPanel input{width:100%;height:22px;margin:0;accent-color:#edbd82}
 #driveTools #mirrorReset{justify-self:start;min-height:27px;padding:3px 0;color:#e9c89e;font-size:12px}
 #driveTools #mirrorTools [hidden],#driveTools #mirrorPanel[hidden]{display:none}
-@media(min-width:640px) and (aspect-ratio > 6/5){
+@media(min-width:560px) and (aspect-ratio > 6/5){
  body.pov .look-at:is([data-look=mirror],[data-look=left]){
   display:block;position:absolute;min-height:32px;min-width:32px;cursor:grab;touch-action:none;background:transparent
  }
@@ -32,7 +33,7 @@ body:not(.pov) #mirrorTools{left:auto;right:var(--side);top:60px}
  body.pov:not(.parked) #driveTools.idle #mirrorTools:not(:hover,:focus-within){opacity:.35}
 }
 
-@media(min-width:640px) and (aspect-ratio > 6/5){
+@media(min-width:560px) and (aspect-ratio > 6/5){
  body.pov .look-at[data-look=mirror]{left:63%;top:calc(6.2% - var(--extra));width:20.5%;height:10%}
  body.pov .look-at[data-look=left]{left:2%;top:41%;width:10%;height:13%}
 }
@@ -51,7 +52,7 @@ body.pov .cabin[data-lifted-hand=rear] .shaft:not(.mesh-ready) .spokes:before{cl
 body.pov .cabin[data-lifted-hand=wing] .shaft:not(.mesh-ready) .spokes:before{clip-path:inset(0 0 0 50%)}
 body.pov .cabin[data-lifted-hand=rear] .watch-face{display:none}
 
-@media(max-height:700px) and (min-width:640px){
+@media(max-height:700px) and (min-width:560px){
  body[data-adjust-mirror=wing] #driveTools #mirrorPanel{left:max(var(--side),13vw)}
 }
 
