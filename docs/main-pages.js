@@ -23,7 +23,7 @@ function mainHero(pageId, {slide = false} = {}) {
   const page = MAIN_PAGES[pageId];
   if (pageId === 'all' && !slide) {
     const [welcome, ...purpose] = page.intro.split('\n');
-    return `<div class="index-copy home-hero-copy"><div class="home-hero-heading"><h1 class="index-title" id="page-title" tabindex="-1">${esc(page.name)}<span>.</span></h1><p class="index-statement is-inline">${esc(page.start)}<em>${esc(page.end)}</em></p></div><div class="index-intro home-hero-intro"><p class="home-welcome">${esc(welcome)}</p><p>${esc(purpose.join(' '))}</p></div></div>${homeRadio()}`;
+    return `<div class="home-hero-bar">${homeRadio()}</div><div class="index-copy home-hero-copy"><div class="home-hero-heading"><h1 class="index-title" id="page-title" tabindex="-1">${esc(page.name)}<span>.</span></h1><p class="index-statement is-inline">${esc(page.start)}<em>${esc(page.end)}</em></p></div><div class="index-intro home-hero-intro"><p class="home-welcome">${esc(welcome)}</p><p>${esc(purpose.join(' '))}</p></div></div>`;
   }
   const heading = slide ? 'h3' : 'h1';
   const id = slide ? 'section-title-' + pageId : 'page-title';

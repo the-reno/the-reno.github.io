@@ -94,7 +94,9 @@ body[data-page-mode="landing"] .site-footer {padding-bottom:24px}
 }
 
 /* Explore-only hierarchy, illustrations and section index. */
-#browse-page[data-page="all"] .index-hero {border-top-width:1px;padding:40px 0 42px}
+#browse-page[data-page="all"] .index-hero {border-top:0;padding:0 0 42px}
+.home-hero-bar {display:flex;align-items:center;justify-content:flex-end;margin-bottom:clamp(12px,1.5vw,22px)}
+.home-hero-bar::before {content:"";flex:1;height:1px;background:var(--accent)}
 #browse-page[data-page="all"] .home-hero-copy {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 72px;align-items:center;max-width:none}
 #browse-page[data-page="all"] .home-hero-heading .index-title {font-size:clamp(38px,4.5vw,54px);letter-spacing:-2px}
 #browse-page[data-page="all"] .home-hero-heading .index-title span {color:var(--faint)}
@@ -128,7 +130,7 @@ body[data-page-mode="landing"] .site-footer {padding-bottom:24px}
   #browse-page[data-page="all"] .home-section-icon {width:60px;height:44px}
 }
 @media(max-width:580px) {
-  #browse-page[data-page="all"] .index-hero {padding:28px 0 32px}
+  #browse-page[data-page="all"] .index-hero {padding:0 0 32px}
   #browse-page[data-page="all"] .home-hero-copy {grid-template-columns:1fr;gap:24px}
   #browse-page[data-page="all"] .home-hero-heading .index-title {font-size:40px;letter-spacing:-1.6px}
   #browse-page[data-page="all"] .home-hero-heading .index-statement {font-size:29px;margin-top:10px}
@@ -241,9 +243,9 @@ dialog,.small-cta{border-color:var(--accent-border)}
   #browse-page[data-page="all"] .home-featured-read:is(:hover,:focus-visible) {transform:none}
 }
 
-/* A compact FM receiver beneath the Explore introduction. */
+/* Compact player at the right end of the Explore divider. */
 body[data-page-mode="landing"]:has(#browse-page[data-page="all"]:not([hidden])) {--page-width:clamp(1080px,88vw,1440px)}
-ronu-radio {display:block;width:fit-content;max-width:100%;margin-top:18px;color:#f2ece2}
+ronu-radio {display:block;width:fit-content;max-width:100%;color:#f2ece2}
 .radio-strip {display:inline-flex;max-width:100%;vertical-align:top;align-items:stretch;border:1px solid #49413b;border-radius:8px;background:#1b1b1d}
 .radio-listen,.radio-drive {display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font:600 13px/1.2 var(--sans)}
 .radio-listen {gap:6px;padding:0 8px 0 6px;border-radius:7px 0 0 7px}
@@ -266,9 +268,8 @@ ronu-radio {display:block;width:fit-content;max-width:100%;margin-top:18px;color
 .radio-frame iframe {display:block;width:100%;height:100%;border:0}
 .radio-float footer a {color:#d7c7b6}
 @media(min-width:520px) and (max-width:900px) and (max-height:500px) {
-  #browse-page[data-page="all"] .index-hero {padding-block:16px}
+  #browse-page[data-page="all"] .index-hero {padding-bottom:16px}
   #browse-page[data-page="all"] .home-hero-copy {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
   #browse-page[data-page="all"] .home-hero-heading .index-title {font-size:36px}
   #browse-page[data-page="all"] .home-hero-heading .index-statement {font-size:24px;margin-top:5px}
-  ronu-radio {margin-top:15px}
 }
