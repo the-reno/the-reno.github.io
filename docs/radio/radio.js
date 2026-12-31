@@ -22,11 +22,14 @@ const official=createAlphaPanel();
 function state(text,light=''){
   $('state').textContent=text;
   $('lamp').className=light;
+  $('alphaPanel').dataset.signal=light||'off';
   $('dashboard').classList.toggle('powered',official.active());
   $('reconnect').disabled=!official.active()
 }
 for(const id of ['officialAlpha','read','station','rideStation','volume','tune']){
-  $(id).onclick=official.open;
+  const trigger=$(id);
+  trigger.setAttribute('aria-controls','alphaPanel');
+  trigger.onclick=()=>official.open(trigger);
 }
 $('reconnect').onclick=official.reconnect;
 $('alphaStop').onclick=official.destroy;

@@ -109,37 +109,49 @@ h1,h2{margin:0}
 #book .pick:hover{text-decoration:underline;text-underline-offset:3px}
 
 #alphaPanel{
- --rim:0 0 0 1px #160e09,0 0 0 2px #c4ae8a,0 0 0 3px #443931,0 0 0 5px #180f0b,0 10px 30px #110a06a8;
- position:fixed;z-index:6;right:max(19px,env(safe-area-inset-right));color:#fff2d7;
- background:linear-gradient(103deg,#33251b,#1a1613 78%);box-shadow:var(--rim);
-}
-#alphaPanel{top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 38px));height:min(808px,calc(100dvh - 32px));border-radius:7px;display:flex;flex-direction:column;overflow:hidden}
-@media(min-width:800px) and (min-height:675px) and (max-height:804px){
- #alphaPanel{width:350px;height:770px;transform-origin:center right;transform:translateY(-50%) scale(.84)}
-}
-@media(min-width:800px) and (min-height:744px) and (max-height:804px){
- #alphaPanel{transform:translateY(-50%) scale(.92)}
+ position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);
+ width:min(376px,calc(100vw - 36px));height:min(780px,calc(100dvh - 36px));
+ display:flex;flex-direction:column;overflow:hidden;color:#f6ead6;background:#271e18;
+ border:1px solid #aa9280;border-radius:11px;box-shadow:0 0 0 2px #211812,0 8px 28px #110a0780
 }
 #alphaPanel.stowed{visibility:hidden;pointer-events:none}
-#alphaPanel header,#alphaPanel footer{display:flex;align-items:center;padding:0 6px 0 15px;flex:none}
-#alphaPanel header{background:linear-gradient(#41291d,#261a15);border-bottom:1px solid #947657;height:44px}
-#alphaPanel strong{margin-right:auto;font:italic 19px Georgia,serif}
-#alphaPanel strong span{font:14px var(--typed);margin-left:6px;color:#efbf86}
-#alphaPanel button{min-width:38px;min-height:36px;color:#ffe7c4;font-size:14px;border-radius:4px}
-#alphaPanel button:hover{background:#fff2d415}
-#alphaPanel button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;width:18px;height:18px}
-#alphaPanel #alphaStop{color:#f5ab80;padding:0 8px;white-space:nowrap}
+#alphaPanel header,#alphaPanel footer{flex:none}
+#alphaPanel header{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 8px 15px;
+ background:linear-gradient(104deg,#493327,#2a211b);border-bottom:1px solid #8c7156
+}
+.station-id{display:grid;gap:2px}
+.station-id strong{font:italic 21px/1.05 Georgia,serif}
+.station-id span{font:12px var(--typed);color:#e9bd87;white-space:nowrap}
+#alphaPanel button,#alphaPanel footer label{min-height:44px}
+#alphaPanel :focus-visible{outline:2px solid #ffe3ab;outline-offset:-3px}
+#alphaPanel button{padding:0 10px;color:#f2dfc6;border-radius:6px;font-size:13px}
+#alphaPanel button:hover{background-color:#fff0d818}
+#alphaPanel #alphaMinimize{border:1px solid #a18361;background:#f7cb8c0a;font-weight:600}
+#alphaPanel button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:15px;height:15px}
 #alphaSlot{flex:1;min-height:0;background:#171519}
 #alphaFrame{display:block;width:100%;height:100%;border:0}
-#alphaPanel footer{min-height:36px;justify-content:space-between;font-size:12px;line-height:1.2;color:#e9d7b9;border-top:1px solid #79624c}
-#alphaPanel #alphaReload{font-size:12px;font-weight:650;padding:0 9px}
-#alphaPanel footer label{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:34px;cursor:pointer}
-#alphaAuto{appearance:auto;accent-color:#df9b58;width:16px;height:16px;margin:0}
-#alphaHint{font-size:11px;color:#efbf86;text-align:center;padding:0 4px}
+#alphaPanel footer{padding:0 10px;background:#271e18;color:#e7d5ba;font-size:13px}
+.player-connection,.player-settings{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.player-connection{border-bottom:1px solid #70594173}
+#alphaHint{display:flex;align-items:center;gap:8px;padding-left:4px;color:#f4dfbc}
+#alphaHint:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#ce9c54;box-shadow:0 0 0 2px #0c0807}
+#alphaPanel[data-signal=on] #alphaHint:before{background:#a7c58e}
+#alphaPanel footer label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;padding-inline:4px}
+#alphaAuto{appearance:auto;accent-color:#dfad70;width:16px;height:16px;margin:0}
+#alphaPanel #alphaStop{color:#e3b698}
+@media(max-width:639px) and (orientation:portrait){
+ #alphaPanel{
+  inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  top:auto;transform:none;width:auto;height:min(80dvh,740px);border-radius:14px 14px 9px 9px
+ }
+}
 @media(max-height:500px){
- #alphaPanel{height:calc(100dvh - 20px)}
- #alphaPanel header,#alphaPanel footer{height:34px;min-height:34px}
- #alphaPanel button{min-height:32px}
+ #alphaPanel{height:calc(100dvh - 16px)}
+ #alphaPanel header{padding-block:3px}
+ #alphaPanel footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ .player-settings,.player-connection{flex:1 1 auto}
+ .player-connection{border:0}
 }
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;z-index:4;pointer-events:none;color:#fbecd1;background:#2a251ffd;box-shadow:0 4px 18px #170d07ad;border:1px solid #87785d;border-radius:4px;padding:11px 18px;font-size:14px;text-align:center}
 /* Camera framing. Keep the head unit registered to the walnut fascia.
@@ -426,23 +438,10 @@ body:has(#journal[open]){overflow:hidden}
 .powered .glass{box-shadow:inset 0 0 20px #ee862a2e}
 #dashboard:not(.powered) :is(#scale,#number){filter:saturate(.5) brightness(.82)}
 #dashboard:not(.powered) #read{text-shadow:none}
-#alphaPanel #alphaMinimize{min-width:42px}
 @media(prefers-reduced-motion:no-preference){
  .knob{transition:filter .13s ease-out}
  #scale,#number{transition:filter .25s}
 }
-@media(max-width:389px){
- #alphaPanel header{padding-left:9px}
- #alphaPanel strong{font-size:16px}
- #alphaPanel strong span{font-size:10px;margin-left:1px}
- #alphaPanel footer{padding-left:8px}
- #alphaPanel #alphaReload{padding:0 4px}
- #alphaHint{font-size:10px}
-}
-@media(max-width:332px){
- #alphaPanel strong span{display:none}
-}
-
 /* Both sizes use the same narrow, rounded photo paper. */
 .album{container-type:size}
 .photo-paper{

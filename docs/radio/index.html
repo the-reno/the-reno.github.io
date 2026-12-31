@@ -12,16 +12,17 @@
 <link rel="preload" href="serra.webp" as="image">
 <link rel="preload" href="flora.webp" as="image">
 <link rel="preload" href="v5-serra.webp" as="image">
+<link rel="preload" href="asphalt.webp" as="image">
 <link rel="preload" href="CourierPrime.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="v5-cabin.webp" as="image">
 <link rel="preload" href="v6-driver.webp" as="image">
-<link rel="stylesheet" href="radio.css?v=105">
+<link rel="stylesheet" href="radio.css?v=111">
 <link rel="stylesheet" href="drive.css?v=108">
 <link rel="stylesheet" href="mirror.css?v=109">
-<script defer src="alpha.js?v=105"></script>
-<script defer src="radio.js?v=105"></script>
+<script defer src="alpha.js?v=111"></script>
+<script defer src="radio.js?v=111"></script>
 <script defer src="drive-audio.js?v=107"></script>
-<script defer src="road.js?v=109"></script>
+<script defer src="road.js?v=111"></script>
 <script defer src="instruments.js?v=106"></script>
 <script defer src="mileage.js?v=105"></script>
 <script defer src="glances.js?v=107"></script>
@@ -205,12 +206,14 @@
 </dialog>
 <aside id="alphaPanel" hidden class="stowed" inert aria-label="Alpha FM player">
  <header>
-  <strong>Alpha FM <span>101.7 · São Paulo</span></strong>
-  <button id="alphaMinimize" title="Minimize player" aria-label="Minimize player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17H20"/></svg></button>
-  <button id="alphaStop" title="Stop Alpha FM" aria-label="Stop Alpha FM">Stop</button>
+  <div class="station-id"><strong>Alpha FM</strong><span>101.7 FM · São Paulo</span></div>
+  <button type="button" id="alphaMinimize" title="Minimize player" aria-label="Back to drive, minimize player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h15"/></svg>Back to drive</button>
  </header>
  <div id="alphaSlot"></div>
- <footer><label><input type="checkbox" id="alphaAuto" checked>Auto reconnect</label><span id="alphaHint" role="status"></span><button id="alphaReload">Reload</button></footer>
+ <footer>
+  <div class="player-connection"><span id="alphaHint" role="status"></span><button type="button" id="alphaReload" title="Reload player">Reload</button></div>
+  <div class="player-settings"><label><input type="checkbox" id="alphaAuto" checked>Auto reconnect</label><button type="button" id="alphaStop" aria-label="Stop Alpha FM">Stop radio</button></div>
+ </footer>
 </aside>
 <div id="toast" role="status" hidden></div>
 </body>

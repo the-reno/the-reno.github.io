@@ -4,7 +4,7 @@ function createAlphaPanel(){
   const panel=$('alphaPanel'),slot=$('alphaSlot');
   const minimize=$('alphaMinimize'),auto=$('alphaAuto'),hint=$('alphaHint');
   const url='https://aovivo.alphafm.com.br/';
-  let frame=null,pending=false,retry=0,deadline=0,attempt=0;
+  let opener=null,frame=null,pending=false,retry=0,deadline=0,attempt=0;
   auto.checked=read('alphaAuto',true)!==false;
 
   function cancel(){
@@ -23,7 +23,9 @@ function createAlphaPanel(){
     panel.inert=true;
     panel.classList.add('stowed');
     const station=$('roadPlayer').hidden?'officialAlpha':'rideStation';
-    $(station).focus({preventScroll:true})
+    const target=opener?.getClientRects().length?opener:$(station);
+    target.focus({preventScroll:true});
+    opener=null
   }
   function destroy(){
     if(!frame)return;
@@ -89,7 +91,8 @@ function createAlphaPanel(){
     panel.hidden=false;
     load()
   }
-  function open(){
+  function open(trigger){
+    if(!expanded())opener=trigger;
     connect();
     expand()
   }

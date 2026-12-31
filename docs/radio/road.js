@@ -75,53 +75,6 @@ window.MountainRoad=(()=>{
   function pick(chain,size){
     return chain[min(chain.length-1,max(0,floor(Math.log2(chain[0].height/max(1,size)))))];
   }
-  // Tileable pavement with coarse aggregate, tyre tracks, worn paint and
-  // crumbling shoulders. Build once, never read pixels during the drive.
-  function pavement(){
-    const W=3072,H=768,c=texture(W,H),g=c.getContext('2d');
-    const data=g.createImageData(W,H),pixels=data.data;
-    let seed=912483;
-    function noise(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296-.5}
-    const field=Float32Array.from({length:65536},noise);
-    function fb(x,y){
-      const i=floor(x),j=floor(y),u=x-i,v=y-j;
-      const a=(j&255)*256,b=((j+1)&255)*256,l=i&255,r=(i+1)&255;
-      return (field[a+l]*(1-u)+field[a+r]*u)*(1-v)+(field[b+l]*(1-u)+field[b+r]*u)*v;
-    }
-    const wear=Float32Array.from({length:W},(_,x)=>{
-      const m=abs((x-W/2)/64);
-      return 10*exp(-((m-1.78)**2)*1.9)-8*exp(-((m-.99)**2)*9)-7*exp(-((m-2.55)**2)*8)+noise()*3;
-    });
-    let idx=0;
-    for(let y=0;y<H;y++){
-      const jag=fb(33,y/32)*.14;
-      for(let x=0;x<W;x++){
-        let a=abs(x-W/2)/64;
-        const coarse=fb(x/130,y/128)*17+fb(x/34,y/32)*15+fb(x/7,y/8)*10;
-        const grit=(noise()+noise())*23;
-        const edge=4.21+jag+grit*.0022+noise()*.042;
-        let r,b,t;
-        if(a<edge){
-          t=38+grit*.56+coarse*.78+wear[x]*.58+(a>3.7?6+grit*.36:0);
-          r=t+16;b=t-3;
-        }else if(a<edge+.63+coarse*.017+noise()*.34){
-          t=48+grit*.95+coarse*.9;r=t+31;b=t-17;
-        }else{
-          const earth=fb(x/30,y/128)*24+fb(x/4,y/8)*28;
-          t=48+grit*.78+coarse*1.12+earth*.76;r=t+5+coarse*.54+earth*.53;b=t-32;
-        }
-        pixels[idx++]=r;pixels[idx++]=t;pixels[idx++]=b;pixels[idx++]=min(255,(24-a)*35);
-      }
-    }
-    g.putImageData(data,0,0);
-    for(let n=0;n<70;n++){
-      let x=W/2-243+random(n)*486,y=random(n+12)*H;
-      g.beginPath();g.moveTo(x,y);
-      for(let j=0;j<16;j++){x+=noise()*7;y+=noise()*10+4;g.lineTo(x,y)}
-      g.strokeStyle='rgba(30,25,21,.38)';g.lineWidth=1.2;g.stroke();
-    }
-    return c;
-  }
   // A low sunset reflects off rough aggregate in broken horizontal flecks.
   // The noise repeats in travel direction, independently of the daylight.
   function reflection(){
@@ -183,13 +136,13 @@ window.MountainRoad=(()=>{
   }
   class Road{
     static async create(canvas){
-      const images=await Promise.all(['serra','flora','v5-serra'].map(name=>fetchImage(name+'.webp')));
+      const images=await Promise.all(['serra','flora','v5-serra','asphalt'].map(name=>fetchImage(name+'.webp')));
       return new Road(canvas,...images);
     }
-    constructor(canvas,sky,flora,sunset){
+    constructor(canvas,sky,flora,sunset,asphalt){
       this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});
       this.sky=sky;this.sunset=sunset;this.plants=vegetation(flora);this.car=null;
-      this.tile=pavement();this.shadow=shadowStamp();this.glint=reflection();
+      this.tile=asphalt;this.shadow=shadowStamp();this.glint=reflection();
       this.reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
       this.steer=this.lateralG=this.heave=this.shade=0;
       this.sun=.33;this.look=0;
