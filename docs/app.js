@@ -27,7 +27,7 @@ function renderBrowse(pageId) {
   $('#browse-page').dataset.page = pageId;
   // Every landing page uses this exact structure; only the data and collection vary.
   $('#page-intro').innerHTML = mainHero(pageId);
-  if (pageId === 'all') import('/radio/banner.js');
+  if (pageId === 'all') import('/radio/banner.js?v=2');
   const collection = pageCollection(pageId);
   $('#page-collection').innerHTML = collection;
   $('#page-collection').hidden = !collection;

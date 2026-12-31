@@ -9,14 +9,11 @@ function introMarkup(page, {slide = false} = {}) {
 function homeRadio() {
   return `<ronu-radio aria-label="Ronu Radio" role="region">
     <div class="radio-strip">
-      <img class="radio-cover" src="/radio/banner.webp" width="164" height="112" alt="">
-      <div class="radio-track"><span>Ronu Radio</span><h2>Alpha FM</h2><p>São Paulo <b>·</b> <span>101.7 FM</span></p></div>
-      <div class="radio-scale" aria-hidden="true"><div><i></i></div><span>88</span><span>98</span><span>108 MHz</span></div>
-      <a class="radio-listen" href="https://aovivo.alphafm.com.br/" target="_blank" rel="noopener" aria-label="Listen to Alpha FM" aria-controls="home-radio-player"><i aria-hidden="true"></i><span>Listen</span></a>
-      <a class="radio-drive" href="/radio" target="_blank" rel="noopener">Open driver <span aria-hidden="true">↗</span><span class="sr-only"> in a new tab</span></a>
+      <a class="radio-listen" href="https://aovivo.alphafm.com.br/" target="_blank" rel="noopener" aria-label="Listen to Ronu Radio" aria-controls="home-radio-player"><i aria-hidden="true"></i><span>Ronu Radio</span></a>
+      <a class="radio-drive" href="/radio" target="_blank" rel="noopener">Driver View <span aria-hidden="true">↗</span><span class="sr-only"> in a new tab</span></a>
     </div>
-    <section class="radio-float" id="home-radio-player" popover aria-label="Alpha FM official player">
-      <header><strong>Alpha FM <small>101.7</small></strong><button type="button" data-stop>Stop</button><button type="button" popovertarget="home-radio-player" popovertargetaction="hide" autofocus>Minimize</button></header>
+    <section class="radio-float" id="home-radio-player" popover aria-label="Ronu Radio player">
+      <header><strong>Ronu Radio</strong><button type="button" data-stop>Stop</button><button type="button" popovertarget="home-radio-player" popovertargetaction="hide" autofocus>Minimize</button></header>
       <div class="radio-frame"></div>
       <footer><a href="https://aovivo.alphafm.com.br/" target="_blank" rel="noopener">Official station player ↗</a></footer>
     </section>

@@ -1,4 +1,4 @@
-// Alpha owns the audio controls. The homepage manages only the player window and its lifetime.
+// The station owns the audio controls. The homepage manages only the player window and its lifetime.
 class RonuRadio extends HTMLElement {
   connectedCallback() {
     this.listeners = new AbortController();
@@ -12,8 +12,7 @@ class RonuRadio extends HTMLElement {
 
     function sync() {
       const loaded = !!slot.firstChild;
-      listen.querySelector('span').textContent = loaded ? 'Player' : 'Listen';
-      listen.setAttribute('aria-label', loaded ? 'Show Alpha FM player' : 'Listen to Alpha FM');
+      listen.setAttribute('aria-label', loaded ? 'Show Ronu Radio player' : 'Listen to Ronu Radio');
       listen.setAttribute('aria-expanded', String(panel.matches(':popover-open')));
       listen.classList.toggle('has-player', loaded);
     }
@@ -27,7 +26,7 @@ class RonuRadio extends HTMLElement {
       event.preventDefault();
       if (!slot.firstChild) {
         const frame = document.createElement('iframe');
-        frame.title = 'Alpha FM São Paulo official player';
+        frame.title = 'Radio station player';
         frame.referrerPolicy = 'no-referrer';
         frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
         frame.allow = "autoplay 'src'; camera 'none'; microphone 'none'; geolocation 'none'";
