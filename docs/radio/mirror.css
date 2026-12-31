@@ -54,3 +54,8 @@ body.pov .cabin[data-lifted-hand=rear] .watch-face{display:none}
 @media(max-height:700px) and (min-width:640px){
  body[data-adjust-mirror=wing] #driveTools #mirrorPanel{left:max(var(--side),13vw)}
 }
+
+#mirrorPanel .mirror-actions{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#driveTools #mirrorGlance{min-height:29px;padding:2px 9px;color:#f6e6ca}
+body[data-adjust-mirror=wing] #mirrorGlance{display:none}
+@media(prefers-reduced-motion:reduce){#mirrorGlance{display:none}}

@@ -226,11 +226,11 @@ window.MountainRoad=(()=>{
       this.yaw=yaw;this.pitch=pitch;this.panoramic=panoramic;
       this.render(this.ctx,metres,view,kmh,driverX);
     }
-    rear(canvas,metres,kmh,view,angles){
+    rear(canvas,metres,kmh,view,angles,portrait,gaze){
       if(!canvas?.width||!canvas.height)return;
-      this.render(canvas.getContext('2d',{alpha:false}),metres,view,kmh,undefined,angles);
+      this.render(canvas.getContext('2d',{alpha:false}),metres,view,kmh,undefined,angles,portrait,gaze);
     }
-    render(ctx,metres,view,kmh,driverX,angles){
+    render(ctx,metres,view,kmh,driverX,angles,portrait,gaze){
       const W=ctx.canvas.width,H=ctx.canvas.height;
       const inside=view==='driver',chase=view==='chase';
       const right=view==='right',wing=view==='wing'||right,mirror=wing||view==='rear';
@@ -536,6 +536,8 @@ window.MountainRoad=(()=>{
           path('#e7c197',[W*.894,H*.566,W*.926,H*.61,W,H*.707],false,max(.9,W*.008));
           path('#ec795a',[W*.902,H*.60,W,H*.757],false,max(.55,W*.004));
           ctx.restore();
+        }else if(portrait){
+          portrait.draw(ctx.canvas,optics,mirrors.rear.focal,gaze,this.shade);
         }
         return;
       }

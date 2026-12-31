@@ -47,6 +47,7 @@
   const rear=$('rearGlass'),wing=$('sideGlass'),right=$('rightGlass');
   const gaze=new DriverGlances(),knees=cabin.querySelector('.knees');
   const glass={rear,wing,right};
+  const portrait=new RonuMirror(()=>{if(active&&full)paintMirror('rear')});
   const hand=new MirrorHands($('mirrorHand'),{
     steering:()=>steer, watch:()=>watch,
     lift:side=>driver?.liftHand(side)
@@ -55,7 +56,7 @@
     if(active&&full)paintMirror(key);
   },hand);
   function paintMirror(key){
-    scene.rear(glass[key],meter.route,speed,key,mirrors.angles[key]);
+    scene.rear(glass[key],meter.route,speed,key,mirrors.angles[key],full&&wide.matches?portrait:null,gaze);
   }
   for(const trigger of [mirrors.button,...cabin.querySelectorAll('[data-look=mirror],[data-look=left]')]){
     for(const event of ['pointerenter','focus'])trigger.addEventListener(event,()=>hand.prepare(),{once:true});
@@ -193,16 +194,34 @@
   function draw(dt=0,accel=0){
     syncMotion();
     if(full&&!reduced&&dt){
-      const busy=mirrors.isOpen||official.expanded()||journal.open;
+      const busy=!running||mirrors.isOpen||official.expanded()||journal.open;
       gaze.step(dt,scene,busy,wide.matches);
     }
     scene.draw(meter.route,views[view],speed,full&&wide.matches ? .375 : undefined,gaze.x,gaze.y,full&&panoramic.matches);
     const n=String(Math.round(speed));
     if(speedText.textContent!==n)speedText.textContent=n;
     followRoad(dt,accel);
-    sound?.update(speed,views[view],official.active());
+    if(running)sound?.update(speed,views[view],official.active());
     updateDisplays(dt);
   }
+  let parkedLookFrame=0,parkedLookTime=0;
+  function drawParkedLook(now){
+    parkedLookFrame=0;
+    if(running||!paused||!full||!wide.matches||reduceMotion.matches||document.hidden||away)return;
+    const dt=Math.min(.1,Math.max(0,(now-parkedLookTime)/1000));
+    parkedLookTime=now;
+    draw(dt);
+    if(gaze.target!=='forward')parkedLookFrame=requestAnimationFrame(drawParkedLook);
+  }
+  function lookAtMirror(){
+    if(!full||!wide.matches||reduceMotion.matches)return;
+    gaze.glance('mirror');
+    if(paused&&!running&&!parkedLookFrame){
+      parkedLookTime=performance.now();
+      parkedLookFrame=requestAnimationFrame(drawParkedLook);
+    }
+  }
+  $('mirrorGlance').onclick=lookAtMirror;
   function resize(){
     if(!active)return;
     scene.resize(canvas.clientWidth,canvas.clientHeight);draw();
@@ -321,7 +340,7 @@
   });
   addEventListener('pageshow',()=>{away=false;syncRun()});
   document.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||mirrors.isOpen||e.target.closest('#mirrorTools')||journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.defaultPrevented||mirrors.isOpen||(e.target.closest('#mirrorTools')&&e.key!=='ArrowRight')||journal.open||snapshot.open||!active||e.altKey||e.metaKey||e.ctrlKey)return;
     syncMotion();
     if(e.key==='Escape'){if(running)pauseButton.click();return}
     if(e.target.closest('input,textarea,[role=slider]'))return;
@@ -329,6 +348,7 @@
       const code=e.key.toLowerCase();
       if(code==='g'){gaze.toggle.click();e.preventDefault();return}
       const glance={arrowleft:'left',arrowright:'mirror',d:'dials'}[code];
+      if(glance==='mirror'){lookAtMirror();e.preventDefault();return}
       if(glance&&running){gaze.glance(glance);e.preventDefault();return}
     }
     switch(e.key.toLowerCase()){

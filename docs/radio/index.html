@@ -18,20 +18,21 @@
 <link rel="preload" href="v6-driver.webp" as="image">
 <link rel="stylesheet" href="radio.css?v=111">
 <link rel="stylesheet" href="drive.css?v=108">
-<link rel="stylesheet" href="mirror.css?v=109">
+<link rel="stylesheet" href="mirror.css?v=113">
 <script defer src="alpha.js?v=111"></script>
 <script defer src="radio.js?v=111"></script>
 <script defer src="drive-audio.js?v=107"></script>
-<script defer src="road.js?v=111"></script>
+<script defer src="ronu-mirror.js?v=113"></script>
+<script defer src="road.js?v=113"></script>
 <script defer src="instruments.js?v=106"></script>
 <script defer src="mileage.js?v=105"></script>
-<script defer src="glances.js?v=107"></script>
+<script defer src="glances.js?v=113"></script>
 <script defer src="v5-driver.js?v=109"></script>
 <script defer src="arm-pose.js?v=112"></script>
 <script defer src="mirror-hands.js?v=112"></script>
 <script defer src="mirror-controls.js?v=109"></script>
 <script defer src="interior.js?v=107"></script>
-<script defer src="drive.js?v=110"></script>
+<script defer src="drive.js?v=113"></script>
 </head>
 <body>
 <main>
@@ -161,7 +162,8 @@
    <input id="mirrorHorizontal" type="range" min="-7" max="7" step="0.25" value="0">
    <label for="mirrorVertical">Vertical <output for="mirrorVertical" id="verticalValue">0°</output></label>
    <input id="mirrorVertical" type="range" min="-4" max="4" step="0.25" value="0">
-   <button type="button" id="mirrorReset">Reset this mirror</button>
+   <div class="mirror-actions"><button type="button" id="mirrorReset">Reset this mirror</button>
+   <button type="button" id="mirrorGlance" title="Look at the interior mirror and back to the road (Right Arrow)">Preview glance</button></div>
   </section>
   <button id="gazeToggle" title="Automatic glances (G)" aria-label="Automatic glances" aria-pressed="true">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/><path d="M4 3l16 18"/></svg>

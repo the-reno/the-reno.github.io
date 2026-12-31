@@ -20,17 +20,26 @@ window.DriverGlances=class DriverGlances {
     this.delay=3.4+Math.random()*2.5;
     this.target='forward';
     this.x=this.y=this.amount=this.t=0;
-    this.last='';this.pending=[];
+    this.mirrorHead=this.mirrorEyes=0;
+    this.returnPose=null;
+    this.last='';this.pending=[];this.nextMirror=false;
     this.quiet=0;
     this.blink=2.2+Math.random()*3.7;
     this.lids=0;
     delete document.body.dataset.glance;
   }
   glance(target,manual=true){
-    if(this.target!=='forward')return;
+    if(this.target!=='forward'){
+      if(manual&&target==='mirror'&&this.target!=='mirror'){
+        this.nextMirror=true;
+        this.release();
+      }
+      return;
+    }
     this.target=this.last=target;
     this.manual=manual;
     this.t=0;
+    this.returnPose=null;
     this.turn=.41+Math.random()*.12;
     this.hold=this.turn+(manual ? .78 : .27+Math.random()*.38);
     this.back=.54+Math.random()*.14;
@@ -38,6 +47,10 @@ window.DriverGlances=class DriverGlances {
     document.body.dataset.glance=target;
   }
   release(){
+    if(this.target==='mirror'){
+      if(!this.returnPose)this.returnPose={at:this.t,head:this.mirrorHead,eyes:this.mirrorEyes};
+      return;
+    }
     if(this.target==='forward'||this.t>=this.hold)return;
     this.hold=this.t;
     this.depth=this.amount;
@@ -66,19 +79,44 @@ window.DriverGlances=class DriverGlances {
       this.glance(target,false);
     }
     this.t+=dt;
-    const progress=this.t-this.hold;
-    if(progress>=this.back){
+    let done=false;
+    if(this.target==='mirror'){
+      // cottonbro studio, Pexels 4607438, approx. 5.4–8.4 s.
+      // The head starts aligning first. The eyes finish the check and return
+      // to the road while the head is still easing back to its driving pose.
+      const ramp=(t,from,length)=>ease(Math.max(0,Math.min(1,(t-from)/length)));
+      if(this.returnPose){
+        const since=this.t-this.returnPose.at;
+        this.mirrorHead=this.returnPose.head*(1-ramp(since,0,.56));
+        this.mirrorEyes=this.returnPose.eyes*(1-ramp(since,0,.22));
+        done=since>=.56;
+      }else{
+        const t=this.t/(this.manual?1:.88);
+        this.mirrorHead=this.depth*ramp(t,0,1.04)*(1-ramp(t,1.71,1.22));
+        this.mirrorEyes=this.depth*ramp(t,.52,.52)*(1-ramp(t,1.72,.39));
+        done=t>=2.93;
+      }
+      this.amount=this.mirrorHead;
+    }else{
+      const progress=this.t-this.hold;
+      done=progress>=this.back;
+      this.amount=this.depth*(this.t<this.turn?ease(this.t/this.turn):
+        progress<=0?1:1-ease(Math.min(1,progress/this.back)));
+    }
+    if(done){
       this.target='forward';
       document.body.dataset.glance='forward';
       this.delay=4.6+Math.random()*5.8;
-      this.amount=0;
-    }else{
-      this.amount=this.depth*(this.t<this.turn?ease(this.t/this.turn):
-        progress<=0?1:1-ease(progress/this.back));
+      this.amount=this.mirrorHead=this.mirrorEyes=0;
+      this.returnPose=null;
+      if(this.nextMirror){
+        this.nextMirror=false;
+        this.glance('mirror');
+      }
     }
     // Positive yaw looks to the right, positive pitch down.
     const a=this.amount;
-    this.x=this.target==='mirror'?a:this.target==='left'?-a:0;
-    this.y=this.target==='dials'?a:this.target==='mirror'?-a:this.target==='left' ? .16*a : 0;
+    this.x=this.target==='mirror'?a*.76:this.target==='left'?-a:0;
+    this.y=this.target==='dials'?a:this.target==='mirror'?-a*.60:this.target==='left' ? .16*a : 0;
   }
 };
