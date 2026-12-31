@@ -15,6 +15,16 @@ window.RonuArmPose=(()=>{
   const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
   const radians=n=>n*Math.PI/180;
 
+  function reachPhase(key,progress){
+    // TREEDEO.ST, Pexels 9474637: the wrist settles at the rim before the
+    // pads finish closing. On release the fingers separate before the arm drops.
+    const rear=key==='rear';
+    const u=rear?Math.min(1,progress/.82):progress;
+    const travel=u*u*u*(10+u*(-15+6*u));
+    const pinch=rear?smooth((progress-.78)/.22):smooth((travel-.65)/.35);
+    return {travel,pinch};
+  }
+
   function joints(key,t,steer,contact,angles){
     const right=key==='rear',side=right?1:-1;
     const rest=closed[key].map(([x,y])=>[x,y+380]);
@@ -89,7 +99,7 @@ window.RonuArmPose=(()=>{
     }
   }
 
-  function draw(g,img,key,mode,pose,t,watch){
+  function draw(g,img,key,mode,pose,t,watch,pinch){
     const isOpen=mode==='open',ref=(isOpen?open:closed)[key],right=key==='rear';
     const width=isOpen?1536:1440,height=isOpen?1024:960,density=img.width/width;
     const x0=right?width/2:0,x1=x0+width/2;
@@ -102,7 +112,7 @@ window.RonuArmPose=(()=>{
     };
     const hand=(end,matrix)=>{
       if(!isOpen){strip(0,end,matrix);return}
-      const gripY=ref[0][1],pinch=smooth((t-.65)/.35);
+      const gripY=ref[0][1];
       const flex=y=>{
         const d=y-gripY;
         return y-.42*pinch*d*Math.exp(-((d/58)**2));
@@ -141,5 +151,5 @@ window.RonuArmPose=(()=>{
       g.restore();
     }
   }
-  return {joints,draw,smooth};
+  return {joints,draw,smooth,reachPhase};
 })();

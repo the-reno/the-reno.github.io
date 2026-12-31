@@ -7,7 +7,7 @@ const vm=require('node:vm');
 
 const scope={window:{}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../docs/radio/arm-pose.js'),'utf8'),scope);
-const {joints}=scope.window.RonuArmPose;
+const {joints,reachPhase}=scope.window.RonuArmPose;
 
 for(const [mirror,x,y,width] of [['rear',1346,158,371],['wing',208,530,166]]){
   test(mirror+' reaches the bezel from the turning wheel without a folding wrist',()=>{
@@ -30,3 +30,19 @@ for(const [mirror,x,y,width] of [['rear',1346,158,371],['wing',208,530,166]]){
     }
   });
 }
+
+test('center fingertips release before the wrist leaves the frame',()=>{
+  const samples=Array.from({length:101},(_,i)=>reachPhase('rear',i/100));
+  assert.equal(samples[0].travel,0);
+  assert.equal(samples[0].pinch,0);
+  assert.equal(samples[100].pinch,1);
+  for(let i=1;i<samples.length;i++){
+    assert.ok(samples[i].travel>=samples[i-1].travel-1e-12);
+    assert.ok(samples[i].pinch>=samples[i-1].pinch);
+  }
+  assert.equal(samples[78].pinch,0);
+  assert.equal(samples[82].travel,1);
+  assert.ok(samples[82].pinch<.1);
+  assert.equal(samples[92].travel,1);
+  assert.ok(samples[92].pinch>samples[82].pinch);
+});

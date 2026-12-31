@@ -88,7 +88,7 @@ window.MirrorHands=class MirrorHands{
     const dt=Math.min(.15,(time-(this.last||time-16))/1000);
     this.last=time;
     const reaching=this.current===this.wanted,interior=this.current==='rear';
-    const duration=reaching?(interior?.76:.57):(interior?.68:.53);
+    const duration=reaching?(interior?.96:.57):(interior?.80:.53);
     this.progress=this.motion.matches?(reaching?1:0):
       Math.max(0,Math.min(1,this.progress+(reaching?dt:-dt)/duration));
     let settling=false;
@@ -100,15 +100,11 @@ window.MirrorHands=class MirrorHands{
       else this.follow[axis]=goal;
     }
     if(this.progress===0)this.lift(null);
-    else{
-      // Minimum-jerk travel leaves a short, quiet pause at the contact point.
-      const u=this.progress;
-      this.paint(u*u*u*(10+u*(-15+6*u)));
-    }
+    else this.paint(RonuArmPose.reachPhase(this.current,this.progress));
     if(this.current!==this.wanted||(this.progress>0&&this.progress<1)||settling)this.schedule();
     else this.last=0;
   }
-  paint(t){
+  paint({travel:t,pinch}){
     const canvas=this.canvas,cabin=this.cabin,glass=this.glass[this.current];
     const w=cabin.clientWidth,h=cabin.clientHeight,extra=-canvas.offsetTop;
     if(!w||!h)return;
@@ -116,7 +112,7 @@ window.MirrorHands=class MirrorHands{
     const width=Math.round(w*ratio),height=Math.round((h+extra)*ratio);
     const right=this.current==='rear';
     const contact={
-      x:(glass.offsetLeft+glass.offsetWidth*(right?.34:.98))*1920/w+this.follow.horizontal*.42,
+      x:(glass.offsetLeft+glass.offsetWidth*(right?.80:.98))*1920/w+this.follow.horizontal*.42,
       y:(glass.offsetTop+glass.offsetHeight*(right?.995:.60))*1080/h-this.follow.vertical*.55,
       width:glass.offsetWidth*1920/w
     };
@@ -131,13 +127,13 @@ window.MirrorHands=class MirrorHands{
       return g;
     };
     const g=layer(canvas),watch=this.driver.watch();
-    if(blend<1)RonuArmPose.draw(g,this.wheel,this.current,'closed',pose,t,watch);
+    if(blend<1)RonuArmPose.draw(g,this.wheel,this.current,'closed',pose,t,watch,pinch);
     if(blend===0)return;
-    if(blend===1){RonuArmPose.draw(g,this.reach,this.current,'open',pose,t,watch);return}
+    if(blend===1){RonuArmPose.draw(g,this.reach,this.current,'open',pose,t,watch,pinch);return}
     // Interpolate premultiplied pixels, retaining the opacity of the skin
     // where the two registered grip silhouettes overlap.
     const next=layer(this.blendCanvas);
-    RonuArmPose.draw(next,this.reach,this.current,'open',pose,t,watch);
+    RonuArmPose.draw(next,this.reach,this.current,'open',pose,t,watch,pinch);
     g.save();g.setTransform(1,0,0,1,0,0);
     g.globalCompositeOperation='destination-in';g.fillStyle='rgba(0,0,0,'+(1-blend)+')';g.fillRect(0,0,width,height);
     g.globalCompositeOperation='lighter';g.globalAlpha=blend;g.drawImage(this.blendCanvas,0,0);g.restore();
