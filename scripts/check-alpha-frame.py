@@ -389,7 +389,11 @@ with sync_playwright() as pw:
         assert .55<x<.61 and .47<y<.53 and .21<w<.27 and .09<h<.15, ('V5 radio misaligned',radio)
         x,y,w,h=notes
         assert .66<x+w/2<.73 and .87<y+h/2<.94 and w>.08 and h>.06, ('V5 notebook misaligned',notes)
-        for selector in ('.spokes','#rearGlass','#sideGlass','#instruments','.reflection','#gazeToggle'):
+        # The two mirror canvases render the rearward road from the driver's seat.
+        assert page.locator('#mirrorSelect option').evaluate_all(
+            'options=>options.map(option=>option.value)'
+        ) == ['rear','wing']
+        for selector in ('.spokes','#rearGlass','#sideGlass','#instruments','#mirrorAdjust','#gazeToggle'):
             assert page.locator(selector).evaluate("""el=>{
                 const r=el.getBoundingClientRect(),s=getComputedStyle(el);
                 const x=r.x+r.width/2,y=r.y+r.height/2;
